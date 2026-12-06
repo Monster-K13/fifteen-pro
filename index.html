@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050505">
+<title>KnightsWatch</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800;900&display=swap">
+<link rel="stylesheet" href="styles.css"></head><body>
+<div id="intro"><div id="tw"><video id="vd" muted playsinline preload="auto"></video><canvas id="tn"></canvas><canvas id="gl"></canvas></div><div id="iw">KnightsWatch</div><img id="ik" class="k" alt=""><button id="skip">Skip</button></div>
+<main>
+<section id="flip"><div class="stage" id="sg">
+<div class="hd"><span class="ic"></span>KnightsWatch</div>
+<img id="kb" class="k" alt="Black knight"><img id="kw" class="k" alt="White knight">
+<div class="hint" id="ht">Scroll to switch platform</div>
+<form class="panel" id="f" autocomplete="off">
+<div class="lbl">Connect your account</div>
+<div class="pills"><button type="button" data-p="chess">chess.com</button><button type="button" data-p="lichess">lichess</button></div>
+<div class="row"><input id="u" autocapitalize="none" spellcheck="false" placeholder="chess.com username" aria-label="Username"><button class="go">Connect</button></div>
+<p id="msg"></p></form>
+</div></section>
+<section id="next"><div><h2>What’s next</h2><div class="cards">
+<div class="card"><b>Game analysis</b><span>Pull your games and see the key mistakes. Soon.</span></div>
+<div class="card"><b>Openings</b><span>Train the lines you actually play. Soon.</span></div>
+<div class="card"><b>Endgames</b><span>Unlocks after openings. Soon.</span></div></div></div></section>
+</main>
+<script src="intro.js"></script></body></html>
