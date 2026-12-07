@@ -689,6 +689,17 @@
     return S;
   }
 
+  // Where people land when a recap is shared. Prefer the live site we are on,
+  // and fall back to the known public address when running locally.
+  const SITE_NAME = "KnightsWatch";
+  const SITE_FALLBACK = "https://fifteen-pro-qu9z.vercel.app/";
+  function siteUrl() {
+    const h = location.hostname;
+    if (!/^https?:$/.test(location.protocol) || /^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(h)) return SITE_FALLBACK;
+    return location.origin + location.pathname.replace(/[^/]*$/, "");
+  }
+  const PROMO = `Recap made with ${SITE_NAME} \u2014 free chess.com recaps for any player: ${siteUrl()}`;
+
   const STORY_MS = 7000, TAP_MS = 320;
   let slideData = [], cur = 0, count = 0;
   let playing = false, pos = 0, lastTick = 0, raf = 0, endOpen = false, press = null;
@@ -765,6 +776,7 @@
           <h3 class="headline">${s.h}</h3>
           ${s.m ? `<p class="meta">${s.m}</p>` : ""}
           <div class="slide-content">${s.b || ""}</div>
+          <p class="slide-credit" aria-hidden="true"><span>\u265e</span>${SITE_NAME}</p>
         </div>
       </section>`).join("");
     barsEl.innerHTML = slideData.map((_, i) => `<button type="button" data-go="${i}" aria-current="false" aria-label="Card ${i + 1} of ${count}"><i></i></button>`).join("");
@@ -852,39 +864,100 @@
     else if (!views.story.hidden && !endOpen) play();
   });
 
-  async function downloadCard() {
-    const btn = $("#dl-btn");
-    const slide = document.querySelector(`#stage .slide[data-i="${cur}"]`);
-    if (!slide) return;
-    if (typeof html2canvas !== "function") { btn.textContent = "Image library blocked"; setTimeout(() => (btn.textContent = "⬇ Save image"), 1800); return; }
+  function flash(btn, msg) {
+    if (!btn) return;
+    if (!btn.dataset.label) btn.dataset.label = btn.textContent;
+    btn.textContent = msg;
+    clearTimeout(btn._t);
+    btn._t = setTimeout(() => { btn.textContent = btn.dataset.label; }, 1800);
+  }
+
+  async function grabCard(i) {
+    const slide = document.querySelector(`#stage .slide[data-i="${i}"]`);
+    if (!slide || typeof html2canvas !== "function") return null;
     const w = slide.offsetWidth, h = slide.offsetHeight;
     const clone = slide.cloneNode(true);
     clone.style.cssText += `;position:fixed;left:-12000px;top:0;width:${w}px;height:${h}px;margin:0;transform:none;visibility:visible;opacity:1;transition:none;`;
     document.body.appendChild(clone);
     try {
-      const canvas = await html2canvas(clone, { backgroundColor: null, scale: 2, logging: false, useCORS: true });
-      canvas.toBlob((blob) => {
-        if (!blob) return;
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = `knightswatch-${state ? state.user : "recap"}-${cur + 1}.png`;
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-        playSound("success");
-        btn.textContent = "Saved!";
-        setTimeout(() => (btn.textContent = "⬇ Save image"), 1600);
-      }, "image/png");
+      return await html2canvas(clone, { backgroundColor: null, scale: 2, logging: false, useCORS: true });
     } catch (_) {
-      btn.textContent = "Save failed";
-      setTimeout(() => (btn.textContent = "⬇ Save image"), 1800);
+      return null;
     } finally {
       clone.remove();
     }
+  }
+  function canvasBlob(canvas) {
+    return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+  }
+
+  // Caption used when a single card is shared: the headline plus the pitch.
+  function captionFor(i) {
+    const s = slideData[i];
+    const n = state && state.games ? state.games.length : 0;
+    const head = s ? s.h : "My chess.com recap";
+    return `${head}\n${s && s.t ? `${s.t} \u00b7 ` : ""}chess.com recap of my last ${n || 25} games\n\n${PROMO}`;
+  }
+
+  async function shareCard(btn) {
+    const text = captionFor(cur);
+    const canvas = await grabCard(cur);
+    const blob = canvas ? await canvasBlob(canvas) : null;
+    const file = blob ? new File([blob], `knightswatch-${state ? state.user : "recap"}-${cur + 1}.png`, { type: "image/png" }) : null;
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], text }); return flash(btn, "Shared!"); }
+      catch (e) { if (e && e.name === "AbortError") return flash(btn, "Cancelled"); }
+    }
+    if (navigator.share) {
+      try { await navigator.share({ text, url: siteUrl() }); return flash(btn, "Shared!"); }
+      catch (e) { if (e && e.name === "AbortError") return flash(btn, "Cancelled"); }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      flash(btn, "Link copied");
+    } catch (_) { flash(btn, "Couldn't share"); }
+  }
+
+  async function downloadCard() {
+    const btn = $("#dl-btn");
+    const canvas = await grabCard(cur);
+    if (!canvas) { flash(btn, "Image library blocked"); return; }
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `knightswatch-${state ? state.user : "recap"}-${cur + 1}.png`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      playSound("success");
+      flash(btn, "Saved!");
+    }, "image/png");
+  }
+
+  function recapText() {
+    const d = derive(), L = [`My chess.com recap (last ${state.games.length} games)`];
+    if (state.stats) L.push(`All-time: ${state.stats.win} wins, ${state.stats.draw} draws, ${state.stats.loss} losses`);
+    if (d.bigWin) L.push(`Highest-rated win: ${d.bigWin.oppName} (${d.bigWin.oppRating})`);
+    if (d.bestAcc) L.push(`Best accuracy: ${d.bestAcc.acc.toFixed(1)}% vs ${d.bestAcc.g.oppName}`);
+    if (!state.engineFailed) L.push(`Brilliant moves: ${d.brill.length}`);
+    if (d.fastMate) L.push(`Fastest checkmate: ${d.fastMate.myMoves} moves vs ${d.fastMate.oppName}`);
+    L.push("", PROMO);
+    return L.join("\n");
   }
 
   $("#open-story").addEventListener("click", buildStory);
   $("#close-story").addEventListener("click", closeStory);
   $("#dl-btn").addEventListener("click", downloadCard);
+  $("#share-btn").addEventListener("click", (e) => { pause(); shareCard(e.currentTarget); });
+  $("#share-end").addEventListener("click", async (e) => {
+    const btn = e.currentTarget, text = recapText();
+    if (navigator.share) {
+      try { await navigator.share({ text, url: siteUrl() }); return flash(btn, "Shared!"); }
+      catch (err) { if (err && err.name === "AbortError") return flash(btn, "Cancelled"); }
+    }
+    try { await navigator.clipboard.writeText(text); flash(btn, "Link copied"); }
+    catch (_) { flash(btn, "Couldn't share"); }
+  });
   $("#improve").addEventListener("click", () => {
     closeStory();
     const panel = $("#pz-board") && $("#pz-board").closest(".panel");
@@ -901,13 +974,7 @@
     show("dash");
   });
   $("#copy").addEventListener("click", async (e) => {
-    const d = derive(), L = [`My chess.com recap (last ${state.games.length} games)`];
-    if (state.stats) L.push(`All-time: ${state.stats.win} wins, ${state.stats.draw} draws, ${state.stats.loss} losses`);
-    if (d.bigWin) L.push(`Highest-rated win: ${d.bigWin.oppName} (${d.bigWin.oppRating})`);
-    if (d.bestAcc) L.push(`Best accuracy: ${d.bestAcc.acc.toFixed(1)}% vs ${d.bestAcc.g.oppName}`);
-    if (!state.engineFailed) L.push(`Brilliant moves: ${d.brill.length}`);
-    if (d.fastMate) L.push(`Fastest checkmate: ${d.fastMate.myMoves} moves vs ${d.fastMate.oppName}`);
-    try { await navigator.clipboard.writeText(L.join("\n")); e.target.textContent = "Copied"; } catch (_) { e.target.textContent = "Couldn't copy"; }
+    try { await navigator.clipboard.writeText(recapText()); e.target.textContent = "Copied"; } catch (_) { e.target.textContent = "Couldn't copy"; }
     setTimeout(() => (e.target.textContent = "Copy recap as text"), 1800);
   });
 
