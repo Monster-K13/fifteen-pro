@@ -214,6 +214,7 @@
       $("#badge").textContent = `⚡ @${user}: ${d.wins.length} wins, ${state.games.length} games`;
       if (cached.realPuzzle) setRealPuzzle(cached.realPuzzle);
       $("#banner").hidden = false;
+      openRecapIfHere();
       return;
     }
 
@@ -266,6 +267,14 @@
     }
     saveSummary();
     $("#banner").hidden = false;
+    openRecapIfHere();
+  }
+
+  // Open the recap as soon as the analysis is done, unless the user has
+  // already switched to another tab while it was running.
+  function openRecapIfHere() {
+    if (views.analyze.hidden || views.story.hidden === false) return;
+    buildStory();
   }
 
   function update() {
@@ -735,10 +744,10 @@
   }
   function advance(silent) {
     if (endOpen) return;
-    if (cur >= count - 1) { pos = STORY_MS; paintBars(); finish(); return; }
+    if (cur >= count - 1) { pos = STORY_MS; paintBars(); endStory(); return; }
     go(cur + 1, silent);
   }
-  function finish() {
+  function endStory() {
     pause();
     endOpen = true;
     endEl.hidden = false;
