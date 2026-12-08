@@ -13,6 +13,8 @@
     :root {
       --bg: #050505; --panel: #0d0e0f; --line: #1d2023;
       --lime: #a3ff12; --text: #f4f4f1; --muted: #8e949b;
+      /* Board colours, merged from daily5.html */
+      --sq-light: #eeeed2; --sq-dark: #769656;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
     body { 
@@ -54,11 +56,81 @@
     .btn-unlock { background: var(--lime); color: #000; font-weight: 900; font-size: 1.1rem; width: 100%; padding: 16px; border: none; border-radius: 8px; cursor: pointer; text-transform: uppercase; }
 
     /* DASHBOARD */
-    .dashboard-box { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 40px 20px; text-align: center; border-top: 4px solid var(--lime); }
-    .dashboard-box h2 { font-size: 1.5rem; color: var(--lime); margin-bottom: 10px; }
-    .dashboard-box p { color: var(--muted); font-size: 0.9rem; margin-bottom: 20px; }
+    .dashboard-box { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px 18px; text-align: center; border-top: 4px solid var(--lime); }
+    .dash-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+    .dash-top h2 { font-size: 1.35rem; color: var(--lime); }
+    .dash-user { color: var(--muted); font-size: 0.8rem; margin-bottom: 16px; }
+    .dash-user span { color: #fff; font-weight: 700; }
     
-    .btn-logout { background: transparent; border: 1px solid #ff6b6b; color: #ff6b6b; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    .btn-logout { background: transparent; border: 1px solid #ff6b6b; color: #ff6b6b; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 0.75rem; white-space: nowrap; }
+
+    /* STREAK + PROGRESS CIRCLES */
+    .streak-row { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 12px; }
+    .streak-flame { font-size: 1.05rem; }
+    .streak-label { color: var(--muted); font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.09em; }
+    .streak-value { font-size: 1.1rem; font-weight: 900; color: var(--lime); text-shadow: 0 0 16px rgba(163, 255, 18, 0.35); }
+    .progress-row { display: flex; gap: 10px; justify-content: center; margin-bottom: 18px; }
+    .dot {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: #1d2023; border: 2px solid #333;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 0.85rem; color: #555; transition: 0.3s;
+    }
+    .dot.solved {
+      background: var(--lime); border-color: var(--lime); color: #000;
+      box-shadow: 0 0 15px rgba(163, 255, 18, 0.4);
+    }
+
+    /* MASCOT */
+    .mentor { display: flex; gap: 12px; align-items: flex-start; text-align: left; margin-bottom: 16px; }
+    .mentor-avatar {
+      flex: 0 0 42px; width: 42px; height: 42px; border-radius: 50%;
+      background: radial-gradient(circle at 30% 25%, #1f2a10, #0d0e0f);
+      border: 1px solid rgba(163, 255, 18, 0.45); color: var(--lime);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem; box-shadow: 0 0 18px rgba(163, 255, 18, 0.18);
+    }
+    .mentor-bubble {
+      flex: 1; min-height: 64px;
+      background: #131517; border: 1px solid #2a2e32; border-left: 3px solid var(--lime);
+      border-radius: 12px; padding: 12px 14px;
+      color: #fff; font-size: 0.88rem; line-height: 1.45;
+    }
+    .mentor-bubble::after {
+      content: ""; display: inline-block; width: 7px; height: 1em; margin-left: 2px;
+      background: var(--lime); vertical-align: -2px; opacity: 0;
+    }
+    .mentor-bubble.typing::after { opacity: 1; animation: caret 1s steps(1) infinite; }
+    @keyframes caret { 50% { opacity: 0; } }
+
+    /* SETUP / TRAINING */
+    .setup-copy { color: var(--muted); font-size: 0.85rem; line-height: 1.5; }
+    .btn { background: var(--lime); color: #000; font-weight: 900; font-size: 1rem; width: 100%; padding: 14px; border: none; border-radius: 8px; cursor: pointer; text-transform: uppercase; margin-top: 15px; }
+    .btn:disabled { background: #333; color: #888; cursor: not-allowed; }
+    .btn-ghost { background: transparent; border: 1px solid #2a2e32; color: var(--muted); }
+    .btn-ghost:hover { color: #fff; border-color: #3f444a; }
+
+    /* DAILY 5 BOARD (merged from daily5.html) */
+    .board {
+      width: 100%; aspect-ratio: 1; margin: 0 auto;
+      background: var(--sq-light); border-radius: 4px; border: 4px solid #2a2e32;
+      display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
+      overflow: hidden; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+    }
+    .sq {
+      position: relative; width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .board:empty { display: none; }
+    .sq.light { background: var(--sq-light); }
+    .sq.dark { background: var(--sq-dark); }
+    .sq.hl { box-shadow: inset 0 0 0 4px rgba(255, 235, 59, 0.8); }
+    .piece-img { width: 90%; height: 90%; object-fit: contain; pointer-events: none; }
+    .coord { position: absolute; font-size: 10px; font-weight: 800; pointer-events: none; opacity: 0.8; }
+    .coord.file { bottom: 2px; right: 3px; }
+    .coord.rank { top: 2px; left: 3px; }
+    .sq.light .coord { color: var(--sq-dark); }
+    .sq.dark .coord { color: var(--sq-light); }
 
     /* ERROR BANNER */
     .auth-error { display: none; width: 100%; max-width: 400px; padding: 12px 14px; border: 1px solid #ff6b6b; border-radius: 10px; background: #1a0d0d; color: #ffb3b3; font-size: 0.78rem; line-height: 1.5; }
@@ -114,11 +186,44 @@
   <!-- PAGE 3: DASHBOARD -->
   <div id="page-dashboard" class="page">
     <div class="dashboard-box">
-      <h2>Premium Active</h2>
-      <p>Welcome, <span id="user-email" style="color:#fff; font-weight:bold;">User</span>!<br><br>Mentor Dashboard (Under Construction)</p>
-      <button class="btn-logout" onclick="logoutUser()">Sign Out</button>
+      <div class="dash-top">
+        <h2>Premium Active</h2>
+        <button class="btn-logout" onclick="logoutUser()">Sign Out</button>
+      </div>
+      <p class="dash-user">Welcome, <span id="user-email">User</span></p>
+
+      <div class="streak-row">
+        <span class="streak-flame" aria-hidden="true">🔥</span>
+        <span class="streak-label">Day streak</span>
+        <span class="streak-value" id="streak-count">0</span>
+      </div>
+      <div class="progress-row" aria-label="Daily 5 progress">
+        <div class="dot" id="circle-0">1</div>
+        <div class="dot" id="circle-1">2</div>
+        <div class="dot" id="circle-2">3</div>
+        <div class="dot" id="circle-3">4</div>
+        <div class="dot" id="circle-4">5</div>
+      </div>
+
+      <div class="mentor">
+        <div class="mentor-avatar" aria-hidden="true">♞</div>
+        <p class="mentor-bubble" id="mentor-text" aria-live="polite">Ready for today's five puzzles?</p>
+      </div>
+
+      <div id="setup-area">
+        <p class="setup-copy">Five puzzles picked from Lichess, easy to hard. Solve all of them to grow your streak.</p>
+        <button class="btn" id="load-daily5" type="button" onclick="startDaily5()">Load Daily 5</button>
+      </div>
+
+      <div id="training-area" hidden>
+        <div class="board" id="board"></div>
+        <button class="btn btn-ghost" id="again-btn" type="button" onclick="startDaily5()" hidden>Load a new Daily 5</button>
+      </div>
     </div>
   </div>
+
+  <!-- Load Chess.js Library (needed by the Daily 5 board) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 
   <script>
     // ==========================================
@@ -212,6 +317,7 @@
         
         if (isPremium) {
           showPage('page-dashboard');
+          greetMentor(session.user.email);
         } else {
           showPage('page-paywall');
         }
@@ -253,6 +359,230 @@
       // For testing right now, clicking this will "unlock" the dashboard
       localStorage.setItem('kw-premium-active', 'true');
       showPage('page-dashboard');
+      greetMentor(document.getElementById('user-email').textContent);
+    }
+
+    // ==========================================
+    // 4. THE MASCOT (typewriter effect)
+    // ==========================================
+    let mentorTimer = null;
+
+    function mentorSpeak(text) {
+      const el = document.getElementById('mentor-text');
+      if (!el) return;
+      clearTimeout(mentorTimer);
+      el.textContent = "";
+      el.classList.add('typing');
+      const full = String(text);
+      let at = 0;
+      const type = () => {
+        el.textContent = full.slice(0, ++at);
+        if (at < full.length) {
+          mentorTimer = setTimeout(type, 18);
+        } else {
+          el.classList.remove('typing');
+        }
+      };
+      type();
+    }
+
+    function greetMentor(email) {
+      const name = email && email !== 'User' ? email.split('@')[0] : '';
+      mentorSpeak(`${name ? name : 'Welcome back'}. Tap Load Daily 5 and I'll fetch five puzzles for you, easiest first.`);
+    }
+
+    // ==========================================
+    // 5. DAILY 5 ENGINE (merged from daily5.html)
+    // ==========================================
+    const DAILY_TOTAL = 5;
+    const BOARD_FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+
+    let dailyPuzzles = [];
+    let dailyIndex = 0;
+    let dailyGame = new Chess();
+    let dailySelected = null;
+    let dailyOrientation = 'w';
+    let dailyLoading = false;
+
+    // Lichess' open-source cburnett piece set, served as plain SVGs.
+    function getPieceImage(color, type) {
+      return `https://lichess1.org/assets/piece/cburnett/${color}${type.toUpperCase()}.svg`;
+    }
+
+    function setProgressCircles(reset) {
+      for (let i = 0; i < DAILY_TOTAL; i++) {
+        const circle = document.getElementById('circle-' + i);
+        if (!circle) continue;
+        if (reset) circle.classList.remove('solved');
+      }
+    }
+
+    async function startDaily5() {
+      if (dailyLoading) return;
+      if (typeof Chess === 'undefined') {
+        mentorSpeak("The chess library didn't load. Check your connection and reload the page.");
+        return;
+      }
+
+      dailyLoading = true;
+      const loadBtn = document.getElementById('load-daily5');
+      const againBtn = document.getElementById('again-btn');
+      document.getElementById('setup-area').hidden = true;
+      document.getElementById('training-area').hidden = false;
+      document.getElementById('board').innerHTML = "";
+      againBtn.hidden = true;
+      if (loadBtn) { loadBtn.disabled = true; loadBtn.textContent = "Fetching…"; }
+      setProgressCircles(true);
+      mentorSpeak("Connecting to Lichess and fetching puzzles…");
+
+      try {
+        // Lichess' /puzzle/next is random per call, so ask for 20 and take a spread.
+        const requests = Array.from({ length: 20 }, () =>
+          fetch('https://lichess.org/api/puzzle/next')
+            .then((res) => (res.ok ? res.json() : null))
+            .catch(() => null)
+        );
+        const responses = (await Promise.all(requests)).filter(Boolean);
+
+        const seen = new Map();
+        for (const data of responses) {
+          const p = data && data.puzzle;
+          if (!p || !p.fen || !Array.isArray(p.solution) || !p.solution.length) continue;
+          seen.set(p.id, { fen: p.fen, solution: p.solution, rating: p.rating || 0 });
+        }
+
+        // Sort by rating (easiest to hardest) and pick 5 spread across that range.
+        const sorted = [...seen.values()].sort((a, b) => a.rating - b.rating);
+        if (sorted.length < DAILY_TOTAL) throw new Error('not-enough-puzzles');
+
+        const step = (sorted.length - 1) / (DAILY_TOTAL - 1);
+        const picked = [];
+        for (let i = 0; i < DAILY_TOTAL; i++) {
+          const puzzle = sorted[Math.round(i * step)];
+          if (puzzle && !picked.includes(puzzle)) picked.push(puzzle);
+        }
+
+        dailyPuzzles = picked;
+        dailyIndex = 0;
+        mentorSpeak("Puzzles loaded!");
+        loadPuzzle();
+      } catch (err) {
+        mentorSpeak("I couldn't load puzzles from Lichess. Check your connection and try again.");
+        document.getElementById('training-area').hidden = true;
+        document.getElementById('setup-area').hidden = false;
+        if (loadBtn) { loadBtn.disabled = false; loadBtn.textContent = "Load Daily 5"; }
+      } finally {
+        dailyLoading = false;
+      }
+    }
+
+    function loadPuzzle() {
+      if (dailyIndex >= dailyPuzzles.length) {
+        completeDaily5();
+        return;
+      }
+
+      const puzzle = dailyPuzzles[dailyIndex];
+      dailyGame = new Chess(puzzle.fen);
+      dailySelected = null;
+      dailyOrientation = dailyGame.turn() === 'b' ? 'b' : 'w';
+
+      mentorSpeak(`Puzzle ${dailyIndex + 1} of ${dailyPuzzles.length} (rating ${puzzle.rating}). You play ${dailyOrientation === 'w' ? 'White' : 'Black'} — find the best move.`);
+      renderBoard();
+    }
+
+    function renderBoard() {
+      const boardEl = document.getElementById('board');
+      if (!boardEl) return;
+      boardEl.innerHTML = "";
+
+      const board = dailyGame.board();
+      const rows = dailyOrientation === 'w' ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0];
+      const cols = dailyOrientation === 'w' ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0];
+
+      for (const r of rows) {
+        for (const c of cols) {
+          const piece = board[r][c];
+          const sqName = BOARD_FILES[c] + (8 - r);
+
+          const sq = document.createElement('div');
+          sq.className = `sq ${(r + c) % 2 === 0 ? 'light' : 'dark'}`;
+          if (dailySelected === sqName) sq.classList.add('hl');
+
+          if (piece) {
+            const img = document.createElement('img');
+            img.className = "piece-img";
+            img.src = getPieceImage(piece.color, piece.type);
+            img.alt = "";
+            sq.appendChild(img);
+          }
+
+          // Coordinates on the outer edge, like a real board
+          if ((dailyOrientation === 'w' && r === 7) || (dailyOrientation === 'b' && r === 0)) {
+            const fileLabel = document.createElement('span');
+            fileLabel.className = "coord file";
+            fileLabel.textContent = BOARD_FILES[c];
+            sq.appendChild(fileLabel);
+          }
+          if ((dailyOrientation === 'w' && c === 0) || (dailyOrientation === 'b' && c === 7)) {
+            const rankLabel = document.createElement('span');
+            rankLabel.className = "coord rank";
+            rankLabel.textContent = 8 - r;
+            sq.appendChild(rankLabel);
+          }
+
+          sq.onclick = () => handleSquareClick(sqName);
+          boardEl.appendChild(sq);
+        }
+      }
+    }
+
+    function completeDaily5() {
+      document.getElementById('board').innerHTML = "";
+      const streakEl = document.getElementById('streak-count');
+      streakEl.textContent = parseInt(streakEl.textContent, 10) + 1;
+      document.getElementById('again-btn').hidden = false;
+      mentorSpeak("Daily 5 Complete! Streak increased!");
+    }
+
+    function handleSquareClick(square) {
+      if (dailyIndex >= dailyPuzzles.length) return;
+      const puzzle = dailyPuzzles[dailyIndex];
+      const piece = dailyGame.get(square);
+
+      if (piece && piece.color === dailyGame.turn()) {
+        dailySelected = square;
+        renderBoard();
+        return;
+      }
+
+      if (!dailySelected) return;
+
+      const solutionUci = puzzle.solution[0] || "";
+      const promotion = solutionUci.length > 4 ? solutionUci[4] : 'q';
+      const move = dailyGame.move({ from: dailySelected, to: square, promotion });
+      dailySelected = null;
+
+      if (!move) {
+        renderBoard();
+        return;
+      }
+
+      const userMoveUci = move.from + move.to + (move.promotion ? move.promotion : '');
+
+      if (userMoveUci === solutionUci) {
+        document.getElementById('circle-' + dailyIndex).classList.add('solved');
+        mentorSpeak("Correct! Well done.");
+        renderBoard();
+        setTimeout(() => {
+          dailyIndex++;
+          loadPuzzle();
+        }, 1000);
+      } else {
+        dailyGame.undo();
+        mentorSpeak("Incorrect, try again!");
+        renderBoard();
+      }
     }
 
     // ==========================================
