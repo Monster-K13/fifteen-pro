@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KnightsWatch Premium</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+
+  <!-- Supabase Library -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    :root {
+      --bg: #050505; --panel: #0d0e0f; --line: #1d2023;
+      --lime: #a3ff12; --text: #f4f4f1; --muted: #8e949b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+    body { 
+      background-color: var(--bg); 
+      color: var(--text); 
+      min-height: 100vh; 
+      display: flex; 
+      flex-direction: column; 
+      align-items: center; 
+      justify-content: center; 
+      background: radial-gradient(circle at 50% 0%, #111a05 0%, #050505 60%); 
+    }
+    
+    /* Pages */
+    .page { display: none; width: 100%; max-width: 400px; padding: 20px; }
+    .page.active { display: block; }
+
+    /* AUTH BOXES */
+    .auth-box { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 30px; text-align: center; }
+    .logo { font-weight: 900; font-size: 1.5rem; margin-bottom: 10px; }
+    .logo span { color: var(--lime); }
+    .auth-box p { color: var(--muted); font-size: 0.9rem; margin-bottom: 24px; }
+    
+    .btn-google { background: #fff; color: #000; font-weight: 800; font-size: 1rem; width: 100%; padding: 14px; border: none; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; transition: transform 0.1s; }
+    .btn-google:active { transform: scale(0.98); }
+    
+    .auth-toggle { margin-top: 20px; font-size: 0.8rem; color: var(--muted); cursor: pointer; }
+    .auth-toggle:hover { color: var(--lime); }
+
+    /* PAYWALL */
+    .paywall-box { background: var(--panel); border: 1px solid var(--lime); border-radius: 16px; padding: 24px; text-align: center; box-shadow: 0 0 40px rgba(163, 255, 18, 0.1); }
+    .price-container { margin: 20px 0; }
+    .price { font-size: 3.5rem; font-weight: 900; color: var(--lime); line-height: 1; text-shadow: 0 0 20px rgba(163, 255, 18, 0.4); }
+    .price span { font-size: 1rem; color: var(--muted); font-weight: 600; text-shadow: none; }
+    .features-box { background: #131517; border: 1px solid #2a2e32; border-radius: 12px; padding: 10px; text-align: left; margin-bottom: 24px; }
+    .feature-item { color: #fff; font-size: 0.9rem; padding: 10px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #1d2023; }
+    .feature-item:last-child { border-bottom: none; }
+    .feature-item::before { content: "✓"; color: var(--lime); font-weight: 900; }
+    .btn-unlock { background: var(--lime); color: #000; font-weight: 900; font-size: 1.1rem; width: 100%; padding: 16px; border: none; border-radius: 8px; cursor: pointer; text-transform: uppercase; }
+
+    /* DASHBOARD */
+    .dashboard-box { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 40px 20px; text-align: center; border-top: 4px solid var(--lime); }
+    .dashboard-box h2 { font-size: 1.5rem; color: var(--lime); margin-bottom: 10px; }
+    .dashboard-box p { color: var(--muted); font-size: 0.9rem; margin-bottom: 20px; }
+    
+    .btn-logout { background: transparent; border: 1px solid #ff6b6b; color: #ff6b6b; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+  <!-- PAGE 1A: SIGN UP -->
+  <div id="page-signup" class="page active">
+    <div class="auth-box">
+      <div class="logo">KNIGHTS<span>WATCH</span></div>
+      <p>Create an account to train with your Personal Mentor.</p>
+      <button class="btn-google" onclick="signInWithGoogle()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M23.52 12.29C23.52 11.43 23.44 10.71 23.32 10H12V14.51H18.46C18.18 15.99 17.25 17.25 15.86 18.09V21.09H19.82C22.14 18.95 23.52 15.85 23.52 12.29Z" fill="#4285F4"/><path d="M12 24C15.24 24 17.95 22.92 19.82 21.09L15.86 18.09C14.77 18.82 13.46 19.25 12 19.25C8.87 19.25 6.21 17.14 5.26 14.29H1.18V17.39C3.08 21.16 7.22 24 12 24Z" fill="#34A853"/><path d="M5.26 14.29C5.02 13.56 4.88 12.79 4.88 12C4.88 11.21 5.02 10.44 5.26 9.71V6.61H1.18C0.43 8.1 0 9.99 0 12C0 14.01 0.43 15.9 1.18 17.39L5.26 14.29Z" fill="#FBBC05"/><path d="M12 4.75C13.76 4.75 15.34 5.35 16.58 6.54L20.02 3.1C17.95 1.18 15.24 0 12 0C7.22 0 3.08 2.84 1.18 6.61L5.26 9.71C6.21 6.86 8.87 4.75 12 4.75Z" fill="#EA4335"/></svg>
+        Sign up with Google
+      </button>
+      <div class="auth-toggle" onclick="showPage('page-login')">Already have an account? Sign in</div>
+    </div>
+  </div>
+
+  <!-- PAGE 1B: LOG IN -->
+  <div id="page-login" class="page">
+    <div class="auth-box">
+      <div class="logo">KNIGHTS<span>WATCH</span></div>
+      <p>Welcome back. Sign in to continue your training.</p>
+      <button class="btn-google" onclick="signInWithGoogle()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M23.52 12.29C23.52 11.43 23.44 10.71 23.32 10H12V14.51H18.46C18.18 15.99 17.25 17.25 15.86 18.09V21.09H19.82C22.14 18.95 23.52 15.85 23.52 12.29Z" fill="#4285F4"/><path d="M12 24C15.24 24 17.95 22.92 19.82 21.09L15.86 18.09C14.77 18.82 13.46 19.25 12 19.25C8.87 19.25 6.21 17.14 5.26 14.29H1.18V17.39C3.08 21.16 7.22 24 12 24Z" fill="#34A853"/><path d="M5.26 14.29C5.02 13.56 4.88 12.79 4.88 12C4.88 11.21 5.02 10.44 5.26 9.71V6.61H1.18C0.43 8.1 0 9.99 0 12C0 14.01 0.43 15.9 1.18 17.39L5.26 14.29Z" fill="#FBBC05"/><path d="M12 4.75C13.76 4.75 15.34 5.35 16.58 6.54L20.02 3.1C17.95 1.18 15.24 0 12 0C7.22 0 3.08 2.84 1.18 6.61L5.26 9.71C6.21 6.86 8.87 4.75 12 4.75Z" fill="#EA4335"/></svg>
+        Sign in with Google
+      </button>
+      <div class="auth-toggle" onclick="showPage('page-signup')">Don't have an account? Sign up</div>
+    </div>
+  </div>
+
+  <!-- PAGE 2: PAYWALL -->
+  <div id="page-paywall" class="page">
+    <div class="paywall-box">
+      <div class="paywall-title">Unlock Premium Mentor</div>
+      <div class="price-container"><div class="price">$5<span>/month</span></div></div>
+      <div class="features-box">
+        <div class="feature-item">Daily 5 personalized puzzles</div>
+        <div class="feature-item">Spaced repetition training</div>
+        <div class="feature-item">Tactical pattern diagnosis</div>
+        <div class="feature-item">Infinite blunder analysis</div>
+      </div>
+      <button class="btn-unlock" onclick="payUser()">Subscribe Now</button>
+    </div>
+  </div>
+
+  <!-- PAGE 3: DASHBOARD -->
+  <div id="page-dashboard" class="page">
+    <div class="dashboard-box">
+      <h2>Premium Active</h2>
+      <p>Welcome, <span id="user-email" style="color:#fff; font-weight:bold;">User</span>!<br><br>Mentor Dashboard (Under Construction)</p>
+      <button class="btn-logout" onclick="logoutUser()">Sign Out</button>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. SUPABASE CONFIGURATION
+    // ==========================================
+    const SUPABASE_URL = 'https://svbhicghmnczkksvjxcy.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_ACJWlAOM3dRsZlUGHUgGgPhsAia';
+    
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // ==========================================
+    // 2. AUTH LOGIC
+    // ==========================================
+    
+    // Check if user is already logged in when page loads
+    async function checkAuth() {
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (session) {
+        // User is logged in.
+        document.getElementById('user-email').textContent = session.user.email;
+        
+        // Check if they are premium (using a fake check for now)
+        // In the future, we will ask Supabase: "Does this user have an active subscription?"
+        const isPremium = localStorage.getItem('kw-premium-active') === 'true';
+        
+        if (isPremium) {
+          showPage('page-dashboard');
+        } else {
+          showPage('page-paywall');
+        }
+      } else {
+        // Not logged in, show signup
+        showPage('page-signup');
+      }
+    }
+
+    // Trigger Google Login
+    async function signInWithGoogle() {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.href // Reload the same page after login
+        }
+      });
+      if (error) alert("Error: " + error.message);
+    }
+
+    // Sign Out
+    async function logoutUser() {
+      await supabase.auth.signOut();
+      localStorage.removeItem('kw-premium-active'); // Clear fake premium status
+      showPage('page-signup');
+    }
+
+    // ==========================================
+    // 3. PAYMENT LOGIC (Placeholder for now)
+    // ==========================================
+    function payUser() {
+      // We will replace this with Stripe checkout soon!
+      // For testing right now, clicking this will "unlock" the dashboard
+      localStorage.setItem('kw-premium-active', 'true');
+      showPage('page-dashboard');
+    }
+
+    // ==========================================
+    // UTILS
+    // ==========================================
+    function showPage(pageId) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      const target = document.getElementById(pageId);
+      if (target) target.classList.add('active');
+    }
+
+    // Listen for auth changes (like when they come back from Google)
+    supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_IN') {
+        checkAuth();
+      }
+    });
+
+    // Run auth check on load
+    checkAuth();
+  </script>
+</body>
+</html>
