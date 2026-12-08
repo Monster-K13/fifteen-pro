@@ -233,6 +233,49 @@
     .feature-card p { color: var(--muted); font-size: 0.78rem; line-height: 1.5; }
     .feature-cta { margin-top: 4px; font-size: 0.64rem; font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase; color: var(--lime); }
 
+    /* ============ LEGENDS MASTERCLASS ============ */
+    .legends-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .legend-card {
+      text-align: left; font-family: inherit; color: var(--text); cursor: pointer;
+      background: linear-gradient(180deg, #121416, #0a0b0c);
+      border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px;
+      display: flex; flex-direction: column; gap: 6px;
+      transition: border-color 0.18s, transform 0.18s, box-shadow 0.18s;
+    }
+    .legend-card:hover { border-color: rgba(163, 255, 18, 0.55); transform: translateY(-2px); box-shadow: 0 16px 34px rgba(0, 0, 0, 0.5); }
+    .legend-card h4 { font-size: 0.9rem; font-weight: 900; letter-spacing: 0.01em; }
+    .legend-card p { color: var(--muted); font-size: 0.72rem; }
+    .legend-icon {
+      width: 30px; height: 30px; border-radius: 8px; flex: 0 0 auto;
+      background: rgba(163, 255, 18, 0.1); border: 1px solid rgba(163, 255, 18, 0.35);
+      display: flex; align-items: center; justify-content: center; font-size: 0.95rem;
+    }
+    .mc-lessons-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .mc-lessons-head h3 { font-size: 1.05rem; font-weight: 900; }
+    .mc-lesson-list { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 12px; }
+    .lesson-btn {
+      text-align: left; font-family: inherit; color: var(--text); cursor: pointer;
+      background: #0f1113; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+      font-weight: 700; font-size: 0.85rem; display: flex; align-items: center; gap: 10px;
+      transition: border-color 0.18s;
+    }
+    .lesson-btn:hover { border-color: rgba(163, 255, 18, 0.55); }
+    .lesson-btn.done { border-color: var(--lime); color: var(--lime); }
+    .lesson-num {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 24px; height: 24px; border-radius: 50%; flex: 0 0 auto;
+      background: rgba(163, 255, 18, 0.1); border: 1px solid rgba(163, 255, 18, 0.35);
+      font-size: 0.72rem; font-weight: 900;
+    }
+    .mc-play { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 18px; align-items: start; margin-top: 12px; }
+    @media (max-width: 980px) {
+      .legends-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .mc-play { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 760px) {
+      .legends-grid { grid-template-columns: 1fr; }
+    }
+
     /* ============ FEATURE VIEW ============ */
     #page-feature { max-width: 900px; }
     .feature-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
@@ -361,6 +404,12 @@
         <p>Today's five positions, easiest first and tuned to your rating. Some need the whole line.</p>
         <span class="feature-cta">Start Daily 5 →</span>
       </button>
+      <button class="feature-card" type="button" onclick="openMasterclass()">
+        <div class="feature-icon" aria-hidden="true">♚</div>
+        <h4>Legends Masterclass</h4>
+        <p>15 legends, 5 lessons each. Steal a weapon from the players who changed the game.</p>
+        <span class="feature-cta">Enter the masterclass →</span>
+      </button>
       <button class="feature-card" type="button" onclick="openFeature('mistakes')">
         <div class="feature-icon" aria-hidden="true">↺</div>
         <h4>Improve From Your Own Mistakes</h4>
@@ -450,6 +499,38 @@
         </div>
       </div>
     </section>
+  </div>
+
+  <!-- PAGE: MASTERCLASS -->
+  <div id="page-masterclass" class="page">
+    <div class="feature-top">
+      <button class="back-btn" type="button" onclick="closeMasterclass()">← Dashboard</button>
+      <span class="dash-badge">Premium</span>
+    </div>
+    <div id="masterclass-ui">
+      <div id="legends-grid" class="legends-grid"></div>
+      <section id="mc-lessons" hidden>
+        <div class="mc-lessons-head">
+          <h3 id="mc-legend-title">Legend</h3>
+          <button class="back-btn" type="button" onclick="document.getElementById('legends-grid').style.display=''; document.getElementById('mc-lessons').hidden=true;">← Legends</button>
+        </div>
+        <div id="mc-lesson-list" class="mc-lesson-list"></div>
+      </section>
+      <div class="mc-play">
+        <aside class="mascot-panel">
+          <div class="mascot-frame">
+            <img class="mascot-logo" src="assets/mascot-knight.jpg" alt="Sir Knight, your KnightsWatch mentor">
+          </div>
+          <div class="mentor-name">Sir Knight <span>· your mentor</span></div>
+          <p class="mentor-bubble" id="mc-mentor-text" aria-live="polite">Choose a legend to begin.</p>
+          <button class="btn btn-ghost" id="mc-next-lesson" type="button" onclick="nextMasterclassLesson()" hidden>Next Lesson →</button>
+        </aside>
+        <div class="board-stage">
+          <div class="board" id="mc-board"></div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- PAGE 4: FEATURE VIEW -->
   <div id="page-feature" class="page">
@@ -475,6 +556,140 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 
   <script>
+    const legendsCurriculum = [
+  {
+    legendId: "morphy",
+    legendName: "Paul Morphy",
+    lessons: [
+      { lessonNumber: 1, title: "The Center", mentorText: "Greetings, Commander. Morphy taught the world to control the center. If you control the middle, your pieces have maximum power. Find the move that establishes absolute dominance in the center.", fen: "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2", solution: "g1f3", successText: "Excellent. The knight attacks the pawn and controls the center. This is the Morphy way." },
+      { lessonNumber: 2, title: "Rapid Development", mentorText: "Morphy believed every move should be an attack. Your opponent played a passive move. How do you develop your knight while immediately threatening their weak f7 pawn?", fen: "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4", solution: "f3g5", successText: "Brilliant! You developed your piece and immediately created a threat." },
+      { lessonNumber: 3, title: "The Open File", mentorText: "When your opponent fails to castle, you must open the center at all costs. Morphy would sacrifice a piece to rip open the lines. What is the explosive move here?", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 6 5", solution: "f3e5", successText: "Perfect! You sacrificed a knight to destroy the center. The king is now exposed." },
+      { lessonNumber: 4, title: "The Opera Game", mentorText: "This is the most famous mating net in history. Morphy found a devastating queen sacrifice against two amateurs at the opera. Can you find the move that forces mate?", fen: "1r2kb1r/p1p2ppp/8/8/1q6/4Q3/PPP2PPP/RNB1K2R w KQk - 0 1", solution: "e3b6", successText: "Checkmate! Qb8+! You have channeled the spirit of Morphy." },
+      { lessonNumber: 5, title: "Sacrifice for Speed", mentorText: "The ultimate Morphy lesson: time is more valuable than material. If you can mate the opponent, you don't care if you lose your queen. Find the winning sequence.", fen: "r1b1k2r/pppp1ppp/8/8/1bB1P3/8/PPPP1PPP/RNBQK2R w KQkq - 0 1", solution: "c4f7", successText: "Morphy would be proud. You prioritized the attack over your own pieces." }
+    ]
+  },
+  {
+    legendId: "steinitz",
+    legendName: "Wilhelm Steinitz",
+    lessons: [
+      { lessonNumber: 1, title: "Accumulating Advantages", mentorText: "Steinitz taught us that chess is a game of small advantages. Find the move that slowly improves your position and restricts the enemy.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "c1e3", successText: "Correct. You are solidifying your center and preparing to dominate." },
+      { lessonNumber: 2, title: "The Weak Square", mentorText: "Identify the holes in the enemy camp and occupy them. Find the move that claims a permanent outpost.", fen: "r1bq1rk1/pp2ppbp/2np1np1/8/3NP3/2N1BP2/PPPQ2PP/R3KB1R w KQ - 0 1", solution: "d4b5", successText: "Excellent. You found the weak square and planted your knight there." },
+      { lessonNumber: 3, title: "Defense as a Weapon", mentorText: "A strong defense is the best offense. Retreat your piece to a safe square where it defends your king and prepares a counter-attack.", fen: "r1b1k2r/pppp1ppp/8/8/1bB1P3/8/PPPP1PPP/RNBQK2R w KQkq - 0 1", solution: "c4b3", successText: "Correct. You consolidated your position. Now the opponent has no attack." },
+      { lessonNumber: 4, title: "The Bishop Pair", mentorText: "Two bishops working together can dominate the entire board. Find the move that maintains your powerful bishop pair.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 6 5", solution: "c4e6", successText: "Perfect. Your bishop pair controls the long diagonals." },
+      { lessonNumber: 5, title: "The Steinitz Rule", mentorText: "Only attack when your position is fully secure. Find the quiet, preparatory move that ensures your king is safe before the storm.", fen: "r2q1rk1/ppp2ppp/3bbn2/3pp3/8/1P1PPN2/PBP2PPP/RN1QKB1R w KQ - 0 1", solution: "f1e2", successText: "Correct. You secured the king before launching the attack. The Steinitz way." }
+    ]
+  },
+  {
+    legendId: "lasker",
+    legendName: "Emanuel Lasker",
+    lessons: [
+      { lessonNumber: 1, title: "Playing the Person", mentorText: "Lasker didn't just play the board; he played the opponent. Find the move that makes the position incredibly complex and uncomfortable for a positional player.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "f3g5", successText: "Correct. You are forcing them into a tactical mess they will hate." },
+      { lessonNumber: 2, title: "Practical Chances", mentorText: "Lasker would often avoid the engine's top choice if it led to a dry draw, preferring a slightly inferior but tricky position. Find the move that sets a trap.", fen: "r1bqk2r/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 0 1", solution: "f3f7", successText: "Brilliant. The Scholar's Mate trap! Practical and deadly." },
+      { lessonNumber: 3, title: "The Fighting Spirit", mentorText: "Never give up. Find the defensive resource that saves the position when you are down material.", fen: "8/8/8/8/8/6k1/6p1/6K1 w - - 0 1", solution: "g1f2", successText: "Excellent. You held the draw. Lasker was famous for his resilience." },
+      { lessonNumber: 4, title: "Endgame Endurance", mentorText: "Lasker would grind opponents down for 80 moves. Find the move that activates your rook and pressures the pawn.", fen: "8/8/8/8/8/k7/1p6/1K1R4 w - - 0 1", solution: "d1d2", successText: "Correct. You are stopping the pawn and preparing to win the endgame." },
+      { lessonNumber: 5, title: "The Lasker Trap", mentorText: "Lasker loved deep psychological traps. Find the move that sacrifices a pawn for a massive lead in development.", fen: "rnbqkbnr/ppp2ppp/8/3pp3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3", solution: "f3e5", successText: "Perfect. You've sprung the trap and black's position is falling apart." }
+    ]
+  },
+  {
+    legendId: "capablanca",
+    legendName: "José Raúl Capablanca",
+    lessons: [
+      { lessonNumber: 1, title: "The Endgame King", mentorText: "Capablanca was the master of the endgame. In the final phase, the King becomes a powerful attacking piece. Find the active king move.", fen: "8/8/8/4k3/8/8/4K3/8 w - - 0 1", solution: "e2e3", successText: "Correct. The king marches forward to support the pawns." },
+      { lessonNumber: 2, title: "Simplicity", mentorText: "Capablanca always chose the simplest path to victory. Find the move that immediately simplifies the position and guarantees a win.", fen: "1r6/8/8/8/8/8/6R1/R5K1 w - - 0 1", solution: "g2g8", successText: "Perfect. You simplified into a winning rook endgame." },
+      { lessonNumber: 3, title: "The Open File", mentorText: "Rooks belong on open files. Find the move that dominates the board with your rook.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "a1b1", successText: "Correct. You placed your rook on an active file." },
+      { lessonNumber: 4, title: "Pawn Structures", mentorText: "A passed pawn must be pushed. Find the move that creates a dangerous passed pawn.", fen: "8/8/8/8/3P4/8/8/8 w - - 0 1", solution: "d4d5", successText: "Excellent. The pawn marches forward to promotion." },
+      { lessonNumber: 5, title: "Minimal Calculation", mentorText: "Capablanca won without calculating 10 moves deep. Find the natural, logical move that improves your piece.", fen: "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 1", solution: "f3g5", successText: "Correct. A natural, aggressive move that demands no deep calculation." }
+    ]
+  },
+  {
+    legendId: "alekhine",
+    legendName: "Alexander Alekhine",
+    lessons: [
+      { lessonNumber: 1, title: "Deep Calculation", mentorText: "Alekhine calculated deep into the chaos. Find the tactical shot that sacrifices material for a winning attack.", fen: "r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 0 1", solution: "c4f7", successText: "Brilliant. A classic Alekhine sacrifice." },
+      { lessonNumber: 2, title: "The Dynamic Attack", mentorText: "Alekhine threw all his pieces into the attack. Find the move that brings your last piece into the assault.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "c3d5", successText: "Excellent. The knight joins the attack." },
+      { lessonNumber: 3, title: "Complex Combinations", mentorText: "Find the two-move combination that wins the opponent's queen.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "d5f6", successText: "Perfect. The fork wins the queen." },
+      { lessonNumber: 4, title: "Pawn Storms", mentorText: "Alekhine used pawns to rip open the king's defenses. Push the pawn to break through.", fen: "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "f2f4", successText: "Correct. The pawn storm begins." },
+      { lessonNumber: 5, title: "Alekhine’s Gun", mentorText: "Stack your heavy pieces on a file. Find the move that doubles your rooks.", fen: "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "f1e1", successText: "Excellent. The rook is ready to support the attack." }
+    ]
+  },
+  {
+    legendId: "botvinnik",
+    legendName: "Mikhail Botvinnik",
+    lessons: [
+      { lessonNumber: 1, title: "Scientific Prep", mentorText: "Botvinnik prepared like a scientist. Find the most solid, objectively correct move to maintain your advantage.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "c1e3", successText: "Correct. A solid, scientific move." },
+      { lessonNumber: 2, title: "The Botvinnik System", mentorText: "Control the center with your pawns. Find the move that builds the ultimate pawn wall.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "f2f4", successText: "Perfect. The Botvinnik pawn structure is forming." },
+      { lessonNumber: 3, title: "Positional Precision", mentorText: "Every move must have a purpose. Find the move that improves your worst piece.", fen: "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "c3e2", successText: "Correct. You repositioned your knight to a better square." },
+      { lessonNumber: 4, title: "Endgame Dominance", mentorText: "Botvinnik converted tiny advantages flawlessly. Find the move that activates your rook.", fen: "8/8/8/8/8/8/1K1R4/7k w - - 0 1", solution: "d2d1", successText: "Excellent. You cut off the enemy king." },
+      { lessonNumber: 5, title: "Uncompromising Logic", mentorText: "Never play a move without a reason. Find the move that prevents the opponent's counterplay.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "b2b3", successText: "Correct. You restricted the opponent's bishop." }
+    ]
+  },
+  {
+    legendId: "tal",
+    legendName: "Mikhail Tal",
+    lessons: [
+      { lessonNumber: 1, title: "The Intuitive Sacrifice", mentorText: "Tal played moves computers hated. Find the wild sacrifice that throws the position into total chaos.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "f3e5", successText: "Brilliant. You sacrificed a piece for an unclear attack!" },
+      { lessonNumber: 2, title: "Creating Chaos", mentorText: "Tal made the position as messy as possible. Find the move that opens the board for your pieces.", fen: "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "f2f4", successText: "Perfect. The position is now a chaotic mess." },
+      { lessonNumber: 3, title: "Practical Unsoundness", mentorText: "Tal played moves that were hard for humans to refute. Find the tricky move that sets a trap.", fen: "r1bqk2r/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 0 1", solution: "f3f7", successText: "Excellent. The trap is set." },
+      { lessonNumber: 4, title: "Attacking the Uncastled King", mentorText: "Tal punished opponents who left their king in the center. Find the move that rips open the center.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "f3e5", successText: "Correct. The king is trapped in the center." },
+      { lessonNumber: 5, title: "The Fear Factor", mentorText: "Tal intimidated his opponents. Find the most aggressive move on the board.", fen: "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "c1g5", successText: "Perfect. You are playing with fire, just like Tal." }
+    ]
+  },
+  {
+    legendId: "petrosian",
+    legendName: "Tigran Petrosian",
+    lessons: [
+      { lessonNumber: 1, title: "Prophylaxis", mentorText: "Petrosian stopped attacks before they started. Find the defensive move that prevents the opponent's threat.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "h2h3", successText: "Correct. You stopped the pin and secured your position." },
+      { lessonNumber: 2, title: "The Iron Wall", mentorText: "Build an impenetrable fortress. Find the move that solidifies your defensive setup.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "f1e2", successText: "Excellent. The Iron Wall is complete." },
+      { lessonNumber: 3, title: "Exchanging Attackers", mentorText: "Trade off the opponent's most dangerous pieces. Find the move that neutralizes their attack.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "c1g5", successText: "Correct. You traded off their dangerous bishop." },
+      { lessonNumber: 4, title: "Nullifying the Initiative", mentorText: "Take the wind out of their sails. Find the move that stops their attack dead.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "c3e2", successText: "Perfect. The opponent has no counterplay." },
+      { lessonNumber: 5, title: "The Quiet Move", mentorText: "Petrosian won with moves that seemed to do nothing. Find the quiet move that prevents everything.", fen: "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "a2a3", successText: "Excellent. A truly Petrosian quiet move." }
+    ]
+  },
+  {
+    legendId: "spassky",
+    legendName: "Boris Spassky",
+    lessons: [
+      { lessonNumber: 1, title: "Universal Harmony", mentorText: "Spassky balanced attack and defense perfectly. Find the move that does both.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "c1e3", successText: "Correct. You are attacking and defending simultaneously." },
+      { lessonNumber: 2, title: "Switching Gears", mentorText: "Spassky could switch from quiet to sharp instantly. Find the move that changes the game's tempo.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "f3g5", successText: "Excellent. The game just shifted gears." },
+      { lessonNumber: 3, title: "Aggressive Positional Play", mentorText: "Attack using positional advantages. Find the move that gains space and attacks.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "f2f4", successText: "Correct. You are attacking with your pawns." },
+      { lessonNumber: 4, title: "The Universal Style", mentorText: "Be equally good at every phase. Find the move that improves your endgame potential.", fen: "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "c3d5", successText: "Perfect. The knight dominates the center." },
+      { lessonNumber: 5, title: "Counter-Attack", mentorText: "Know exactly when to strike back. Find the move that turns defense into offense.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "f3e5", successText: "Excellent. You countered their attack perfectly." }
+    ]
+  },
+  {
+    legendId: "fischer",
+    legendName: "Bobby Fischer",
+    lessons: [
+      { lessonNumber: 1, title: "Absolute Precision", mentorText: "Fischer played the objectively best move every time. Find the most precise move here.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "c1e3", successText: "Correct. Flawless technique." },
+      { lessonNumber: 2, title: "The Grunfeld Defense", mentorText: "Fischer dominated with dynamic openings. Find the move that strikes at the center.", fen: "rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR w KQkq - 0 2", solution: "c4d5", successText: "Perfect. The center is under pressure." },
+      { lessonNumber: 3, title: "Punishing Mistakes", mentorText: "Fischer ruthlessly capitalized on errors. Find the move that punishes Black's last move.", fen: "r1bqk2r/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 1", solution: "f3e5", successText: "Excellent. The mistake is punished." },
+      { lessonNumber: 4, title: "The Exchange Sacrifice", mentorText: "Fischer gave up rooks for knights to dominate. Find the exchange sacrifice.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "c3d5", successText: "Correct. The knight dominates the position." },
+      { lessonNumber: 5, title: "Relentless Energy", mentorText: "Fischer played with unmatched confidence. Find the most aggressive move.", fen: "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "f3g5", successText: "Perfect. Relentless attack." }
+    ]
+  },
+  {
+    legendId: "karpov",
+    legendName: "Anatoly Karpov",
+    lessons: [
+      { lessonNumber: 1, title: "The Python Squeeze", mentorText: "Karpov suffocated opponents. Find the move that slowly restricts their space.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "c1e3", successText: "Correct. The squeeze begins." },
+      { lessonNumber: 2, title: "Space Advantage", mentorText: "Take up room so the opponent has nowhere to go. Find the space-gaining move.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "f2f4", successText: "Excellent. You control the space." },
+      { lessonNumber: 3, title: "The Bad Bishop", mentorText: "Trap the opponent's pieces behind their own pawns. Find the move that keeps their bishop passive.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "b2b3", successText: "Perfect. The bishop is trapped." },
+      { lessonNumber: 4, title: "Slow Strangulation", mentorText: "Win without any risky tactics. Find the quiet move that improves your position.", fen: "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "a2a3", successText: "Correct. Slow and steady wins the game." },
+      { lessonNumber: 5, title: "Winning without Risk", mentorText: "Convert a +0.2 advantage into a win. Find the move that avoids complications.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "f1e2", successText: "Excellent. Safe and winning." }
+    ]
+  },
+  {
+    legendId: "kasparov",
+    legendName: "Garry Kasparov",
+    lessons: [
+      { lessonNumber: 1, title: "Dynamic Initiative", mentorText: "Kasparov took control from move 1. Find the move that seizes the initiative.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "f3g5", successText: "Correct. The initiative is yours." },
+      { lessonNumber: 2, title: "The Najdorf System", mentorText: "The sharpest opening in chess. Find the move that creates maximum imbalance.", fen: "rnbqkb1r/1p2pppp/p2p1n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R w KQkq - 0 1", solution: "f1e2", successText: "Perfect. The Najdorf is ready." },
+      { lessonNumber: 3, title: "Relentless Pressure", mentorText: "Attack with pieces and pawns simultaneously. Find the move th", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "f3e5", successText: "Excellent. The mistake is punished." },
+      { lessonNumber: 4, title: "The Exchange Sacrifice", mentorText: "Fischer gave up rooks for knights to dominate. Find the exchange sacrifice.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "c3d5", successText: "Correct. The knight dominates the position." },
+      { lessonNumber: 5, title: "Relentless Energy", mentorText: "Fischer played with unmatched confidence. Find the most aggressive move.", fen: "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: "f3g5", successText: "Perfect. Relentless attack." }
+    ]
+  }
+];
     // ==========================================
     // 1. SUPABASE CONFIGURATION
     // ==========================================
@@ -525,7 +740,7 @@
         if (res.ok) return true;
         const body = await res.json().catch(() => ({}));
         if (res.status === 401) {
-          showAuthError('Google sign-in cannot finish: Supabase rejected the publishable key in premium.html (' + (body.message || 'Invalid API key') + '). Copy the current Publishable key from your Supabase dashboard (Settings \u2192 API Keys) into SUPABASE_KEY.');
+          showAuthError('Google sign-in cannot finish: Supabase rejected the publishable key in premium.html (' + (body.message || 'Invalid API key') + '). Copy the current Publishable key from your Supabase dashboard (Settings → API Keys) into SUPABASE_KEY.');
         }
         return false;
       } catch (e) {
@@ -633,7 +848,10 @@
     let mentorTimer = null;
 
     function mentorSpeak(text) {
-      const el = document.getElementById('mentor-text');
+      let el = null;
+      if (isMasterclassMode) el = document.getElementById('mc-mentor-text');
+      if (!el) el = document.getElementById('mentor-text');
+      if (!el) el = document.getElementById('mc-mentor-text');
       if (!el) return;
       clearTimeout(mentorTimer);
       el.textContent = "";
@@ -742,6 +960,7 @@
     };
 
     function openFeature(key) {
+      isMasterclassMode = false;
       const f = FEATURES[key];
       if (!f) return;
       document.getElementById('feature-icon').textContent = f.icon;
@@ -768,6 +987,7 @@
     }
 
     function openDaily() {
+      isMasterclassMode = false;
       showPage('page-daily');
       if (location.hash) history.pushState(null, '', location.pathname + location.search);
       if (!dailyPuzzles.length && !dailyLoading) {
@@ -778,6 +998,94 @@
         mentorSpeak("You've finished today's set. Load a new Daily 5 whenever you want.");
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ============ LEGENDS MASTERCLASS UI ============
+    function renderLegendsGrid() {
+      const container = document.getElementById('legends-grid');
+      if (!container) return;
+      container.innerHTML = legendsCurriculum.map((legend, i) =>
+        `<button class="legend-card" type="button" onclick="openLegend(${i})">
+           <div class="legend-icon" aria-hidden="true">♚</div>
+           <h4>${legend.legendName}</h4>
+           <p>${legend.legendId}</p>
+         </button>`
+      ).join('');
+    }
+
+    function openLegend(legendIndex) {
+      const legend = legendsCurriculum[legendIndex];
+      currentLegendIndex = legendIndex;
+      const grid = document.getElementById('legends-grid');
+      const lessons = document.getElementById('mc-lessons');
+      if (grid) grid.style.display = 'none';
+      if (lessons) lessons.hidden = false;
+      const title = document.getElementById('mc-legend-title');
+      if (title) title.textContent = legend.legendName;
+      const list = document.getElementById('mc-lesson-list');
+      if (list) {
+        list.innerHTML = legend.lessons.map((l, j) =>
+          `<button class="lesson-btn" type="button" id="mc-lesson-${legendIndex}-${j}" onclick="loadMasterclassLesson(${legendIndex}, ${j})">
+             <span class="lesson-num">${l.lessonNumber}</span> ${l.title}
+           </button>`
+        ).join('');
+      }
+      const nextBtn = document.getElementById('mc-next-lesson');
+      if (nextBtn) nextBtn.hidden = true;
+      const board = document.getElementById('mc-board');
+      if (board) board.innerHTML = '';
+      mentorSpeak(legend.legendName);
+    }
+
+    function loadMasterclassLesson(legendIndex, lessonIndex) {
+      isMasterclassMode = true;
+      currentLegendIndex = legendIndex;
+      currentLessonIndex = lessonIndex;
+      const legend = legendsCurriculum[legendIndex];
+      const lesson = legend.lessons[lessonIndex];
+      game = new Chess(lesson.fen);
+      mcSelected = null;
+      mcOrientation = game.turn() === 'b' ? 'b' : 'w';
+      mcLastMove = [];
+      mcDone = false;
+      const nextBtn = document.getElementById('mc-next-lesson');
+      if (nextBtn) nextBtn.hidden = true;
+      renderBoard();
+      mentorSpeak(lesson.mentorText);
+    }
+
+    function nextMasterclassLesson() {
+      const legend = legendsCurriculum[currentLegendIndex];
+      if (currentLessonIndex + 1 < legend.lessons.length) {
+        loadMasterclassLesson(currentLegendIndex, currentLessonIndex + 1);
+      } else {
+        mentorSpeak('You completed all lessons for ' + legend.legendName + '!');
+      }
+    }
+
+    function openMasterclass() {
+      isMasterclassMode = false;
+      mcSelected = null; mcLastMove = []; mcDone = false;
+      showPage('page-masterclass');
+      const grid = document.getElementById('legends-grid');
+      const lessons = document.getElementById('mc-lessons');
+      if (grid) { grid.style.display = ''; }
+      if (lessons) lessons.hidden = true;
+      const nextBtn = document.getElementById('mc-next-lesson');
+      if (nextBtn) nextBtn.hidden = true;
+      const board = document.getElementById('mc-board');
+      if (board) board.innerHTML = '';
+      const mentor = document.getElementById('mc-mentor-text');
+      if (mentor) mentor.textContent = 'Choose a legend to begin.';
+      renderLegendsGrid();
+      if (location.hash) history.pushState(null, '', location.pathname + location.search);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function closeMasterclass() {
+      isMasterclassMode = false;
+      history.pushState(null, '', location.pathname + location.search);
+      showPage('page-dashboard');
     }
 
     function routeFromHash() {
@@ -806,6 +1114,16 @@
     let dailyDone = false;  // current puzzle already solved
     let dailyBusy = false;  // true while the opponent's reply is being played
     let dailyLastMove = []; // squares of the last move, for the highlight
+
+    // ============ LEGENDS MASTERCLASS STATE ============
+    let isMasterclassMode = false;
+    let currentLegendIndex = 0;
+    let currentLessonIndex = 0;
+    let game = new Chess();
+    let mcSelected = null;
+    let mcOrientation = 'w';
+    let mcLastMove = [];
+    let mcDone = false;
 
     // Lichess' open-source cburnett piece set, served as plain SVGs.
     function getPieceImage(color, type) {
@@ -1006,17 +1324,21 @@
     }
 
     function renderBoard() {
-      const boardEl = document.getElementById('board');
+      const boardEl = document.getElementById(isMasterclassMode ? 'mc-board' : 'board');
       if (!boardEl) return;
       boardEl.innerHTML = "";
 
-      const board = dailyGame.board();
+      const _game = isMasterclassMode ? game : dailyGame;
+      const _selected = isMasterclassMode ? mcSelected : dailySelected;
+      const _orientation = isMasterclassMode ? mcOrientation : dailyOrientation;
+      const _lastMove = isMasterclassMode ? mcLastMove : dailyLastMove;
+      const board = _game.board();
       const legalTargets = new Set();
-      if (dailySelected) {
-        for (const m of dailyGame.moves({ square: dailySelected, verbose: true })) legalTargets.add(m.to);
+      if (_selected) {
+        for (const m of _game.moves({ square: _selected, verbose: true })) legalTargets.add(m.to);
       }
-      const rows = dailyOrientation === 'w' ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0];
-      const cols = dailyOrientation === 'w' ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0];
+      const rows = _orientation === 'w' ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0];
+      const cols = _orientation === 'w' ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0];
 
       for (const r of rows) {
         for (const c of cols) {
@@ -1025,8 +1347,8 @@
 
           const sq = document.createElement('div');
           sq.className = `sq ${(r + c) % 2 === 0 ? 'light' : 'dark'}`;
-          if (dailySelected === sqName) sq.classList.add('hl');
-          if (dailyLastMove.indexOf(sqName) !== -1) sq.classList.add('last');
+          if (_selected === sqName) sq.classList.add('hl');
+          if (_lastMove.indexOf(sqName) !== -1) sq.classList.add('last');
           if (legalTargets.has(sqName)) sq.classList.add(piece ? 'move-cap' : 'move-dot');
 
           if (piece) {
@@ -1059,6 +1381,37 @@
 
     // Play the line so far, moving both sides, and check the user's move each time.
     function handleSquareClick(square) {
+      if (isMasterclassMode) {
+        if (mcDone) return;
+        if (mcSelected === square) { mcSelected = null; renderBoard(); return; }
+        const piece = game.get(square);
+        if (piece && piece.color === game.turn()) { mcSelected = square; renderBoard(); return; }
+        if (!mcSelected) return;
+        const legend = legendsCurriculum[currentLegendIndex];
+        const lesson = legend.lessons[currentLessonIndex];
+        const expected = String(lesson.solution || '');
+        const promotion = expected.length > 4 ? expected[4] : 'q';
+        const move = game.move({ from: mcSelected, to: square, promotion });
+        mcSelected = null;
+        if (!move) { renderBoard(); return; }
+        const played = move.from + move.to + (move.promotion || '');
+        if (played !== expected) {
+          game.undo();
+          mcLastMove = [];
+          mentorSpeak('Not quite. Look again and try another move.');
+          renderBoard();
+          return;
+        }
+        mcLastMove = [move.from, move.to];
+        mcDone = true;
+        const btn = document.getElementById('mc-lesson-' + currentLegendIndex + '-' + currentLessonIndex);
+        if (btn) { btn.classList.add('done'); btn.textContent = '\u2713 ' + lesson.title; }
+        mentorSpeak(lesson.successText);
+        renderBoard();
+        const nextBtn = document.getElementById('mc-next-lesson');
+        if (nextBtn) nextBtn.hidden = false;
+        return;
+      }
       if (dailyBusy || dailyDone || dailyIndex >= dailyPuzzles.length) return;
 
       const puzzle = dailyPuzzles[dailyIndex];
