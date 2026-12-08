@@ -13,8 +13,8 @@
     location.replace('premium.html' + location.search + location.hash);
   })();
   </script>
-  <title>KnightsWatch: your last 25 games</title>
-  <meta name="description" content="KnightsWatch — enter a chess.com username and get a recap of your last 25 games, analysed by Stockfish in your browser.">
+  <title>KnightsWatch: your last 15 games</title>
+  <meta name="description" content="KnightsWatch — enter a chess.com username and get a recap of your last 15 games, analysed by Stockfish in your browser.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700;800;900&display=swap" rel="stylesheet">
@@ -36,7 +36,7 @@
     <section id="v-dash" class="view">
       <div class="panel accent">
         <h1>Command center</h1>
-        <p class="sub">Enter a chess.com username to analyze your last 25 games.</p>
+        <p class="sub">Enter a chess.com username to analyze your last 15 games.</p>
         <form id="form" class="form" autocomplete="off">
           <label class="field"><span>chess.com username</span>
             <input id="user" type="text" required spellcheck="false" autocapitalize="none" placeholder="e.g. hikaru"></label>
@@ -46,7 +46,7 @@
             <label class="field"><span>Engine depth</span>
               <select id="depth"><option value="quick">Quick</option><option value="standard" selected>Standard</option><option value="thorough">Thorough</option></select></label>
           </div>
-          <div class="badge" id="badge">⚡ Last 25 games</div>
+          <div class="badge" id="badge">⚡ Last 15 games</div>
           <button type="submit" class="cta">Run game analysis</button>
         </form>
         <p id="err" class="err" role="alert" hidden></p>
@@ -110,7 +110,7 @@
             <li>Legends &amp; Their Tactics</li>
           </ul>
         </div>
-        <p class="end-promo"><span aria-hidden="true">♞</span> <b>KnightsWatch</b> turns any chess.com player's last 25 games into a story like this one, free. <a href="./">Open KnightsWatch</a></p>
+        <p class="end-promo"><span aria-hidden="true">♞</span> <b>KnightsWatch</b> turns any chess.com player's last 15 games into a story like this one, free. <a href="./">Open KnightsWatch</a></p>
         <div class="end-actions">
           <button id="share-end" class="btn ghost" type="button">↗ Share + link</button>
           <button id="replay" class="btn ghost" type="button">↻ Watch it again</button>

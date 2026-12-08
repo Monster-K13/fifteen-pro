@@ -13,6 +13,7 @@
   document.querySelectorAll(".tab[data-view]").forEach((t) => t.addEventListener("click", () => show(t.dataset.view)));
 
   const CFG = { quick: { depth: 8, ms: 150 }, standard: { depth: 10, ms: 300 }, thorough: { depth: 12, ms: 700 } };
+  const GAME_LIMIT = 15;
   const DRAWS = new Set(["agreed", "repetition", "stalemate", "insufficient", "50move", "timevsinsufficient"]);
   const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -138,7 +139,7 @@
   const saveGameCache = (g, r) => { try { localStorage.setItem(gameCacheKey(g), JSON.stringify(r)); } catch (_) {} };
 
   const SUMMARY_TTL = 12 * 60 * 60 * 1000;
-  const summaryKey = (user, type, depth) => `chessrecap:v3:summary:${user}:${type}:${depth}`;
+  const summaryKey = (user, type, depth) => `chessrecap:v4:summary:${user}:${type}:${depth}`;
   function loadSummary(user, type, depth) {
     try {
       const raw = JSON.parse(localStorage.getItem(summaryKey(user, type, depth)));
@@ -218,11 +219,11 @@
       return;
     }
 
-    setStatus("Fetching your last 25 games from chess.com…");
+    setStatus(`Fetching your last ${GAME_LIMIT} games from chess.com…`);
     let raw, stats = null;
     try {
       [raw, stats] = await Promise.all([
-        fetchGames(user, typeKey, 25),
+        fetchGames(user, typeKey, GAME_LIMIT),
         fetchStats(user).catch(() => null),
       ]);
     } catch (err) {
@@ -376,6 +377,16 @@
     { name: "Reti study", tag: "Study: draw", goal: "Draw a seemingly lost pawn race.", fen: "7K/8/k1P5/7p/8/8/8/8 w - - 0 1",
       line: ["h8g7", "h5h4", "g7f6", "a6b6", "f6e5", "b6c6", "e5f4"],
       done: "The white king chases the h-pawn and supports its own c-pawn at once. Draw." },
+    { name: "Discovered check", tag: "Win the queen", goal: "Win the black queen with a discovered check.", fen: "4k3/8/2q5/4N3/8/8/8/4R1K1 w - - 0 1",
+      line: ["e5c6"], done: "Nxc6+! The knight takes the queen and uncovers the rook's check on e8 at the same time." },
+    { name: "Ladder mate", tag: "Mate in 1", goal: "Deliver checkmate in one move.", fen: "7k/R7/1R6/8/8/8/8/6K1 w - - 0 1",
+      line: ["b6b8"], anyMate: true, done: "Rb8#. One rook cuts off the seventh rank, the other mates on the eighth." },
+    { name: "Pinned queen", tag: "Win the queen", goal: "Win the pinned black queen.", fen: "3k4/8/8/3q4/8/8/8/3R2K1 w - - 0 1",
+      line: ["d1d5"], done: "Rxd5+. The queen could not step off the d-file, so the rook simply takes it with check." },
+    { name: "Knight fork, rook", tag: "Win the rook", goal: "Win the black rook.", fen: "r3k3/8/8/1N6/8/8/8/6K1 w - - 0 1",
+      line: ["b5c7"], done: "Nc7+ forks the king on e8 and the rook on a8. The rook falls next." },
+    { name: "Queen and king mate", tag: "Mate in 1", goal: "Deliver checkmate in one move.", fen: "7k/5Q2/6K1/8/8/8/8/8 w - - 0 1",
+      line: ["f7g7"], anyMate: true, done: "Qg7#. Your king covers g7, so the black king has no square and no way to take the queen." },
   ];
   let pz = null, pzIndex = 0, pzList = PUZZLES;
 
@@ -392,7 +403,7 @@
     pz = { p, chess, sel: null, step: 0, solved: false, busy: false, promo: null, flip: chess.turn() === "b" };
     $("#pz-name").textContent = p.name;
     $("#pz-chip").textContent = p.tag;
-    $("#pz-turn").textContent = `${chess.turn() === "w" ? "White" : "Black"} to move. ${p.goal} Tap a piece, then tap where it goes.`;
+    $("#pz-turn").textContent = `Puzzle ${pzIndex + 1} of ${pzList.length}. ${chess.turn() === "w" ? "White" : "Black"} to move. ${p.goal} Tap a piece, then tap where it goes.`;
     $("#pz-msg").textContent = "";
     $("#pz-answer").textContent = "Answer";
     drawPuzzle();
@@ -896,7 +907,7 @@
     const s = slideData[i];
     const n = state && state.games ? state.games.length : 0;
     const head = s ? s.h : "My chess.com recap";
-    return `${head}\n${s && s.t ? `${s.t} \u00b7 ` : ""}chess.com recap of my last ${n || 25} games\n\n${PROMO}`;
+    return `${head}\n${s && s.t ? `${s.t} \u00b7 ` : ""}chess.com recap of my last ${n || GAME_LIMIT} games\n\n${PROMO}`;
   }
 
   async function shareCard(btn) {
