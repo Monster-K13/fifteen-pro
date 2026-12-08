@@ -435,12 +435,6 @@
         <p>Steal a weapon from the players who changed the game — Tal, Capablanca, Morphy, Kasparov.</p>
         <span class="feature-cta">Browse the legends →</span>
       </button>
-      <button class="feature-card" type="button" onclick="openMentorMasterclass()">
-        <div class="feature-icon" aria-hidden="true">♚</div>
-        <h4>Mentor Masterclass</h4>
-        <p>Story-driven lessons from Morphy, Tal, Fischer and Kasparov — watch, learn, then solve.</p>
-        <span class="feature-cta">Enter the masterclass →</span>
-      </button>
     </div>
 
   </div>
@@ -545,48 +539,43 @@
           </div>
           <button class="btn btn-ghost" id="mc-next-lesson" type="button" onclick="nextMasterclassLesson()" hidden>Next Lesson →</button>
         </aside>
-        <div class="board-stage">
+                <div class="board-stage">
           <div class="board" id="mc-board"></div>
         </div>
       </div>
-    </div>
-  </div>
 
-  <!-- PAGE: MENTOR MASTERCLASS -->
-  <div id="page-mentor-masterclass" class="page">
-    <div class="feature-top">
-      <button class="back-btn" type="button" onclick="closeMentorMasterclass()">← Dashboard</button>
-      <span class="dash-badge">Premium</span>
-    </div>
-    <div id="mm-ui">
-      <div id="mm-game-list" class="legends-grid"></div>
-      <section id="mm-lesson" hidden>
-        <div class="mc-lessons-head">
-          <h3 id="mm-game-title">Mentor Masterclass</h3>
-          <button class="back-btn" type="button" onclick="mmBackToGames()">← Games</button>
-        </div>
-        <div class="mc-play">
-          <aside class="mascot-panel">
-            <div class="mascot-frame">
-              <img class="mascot-logo" src="assets/mascot-knight.jpg" alt="Sir Knight, your KnightsWatch mentor">
-            </div>
-            <div class="mentor-name">Sir Knight <span>· your mentor</span></div>
-            <p class="mentor-bubble" id="mm-mentor-text" aria-live="polite">Choose a game to begin.</p>
-            <div class="daily-tools" style="justify-content:flex-start;">
-              <button class="btn" id="mm-play-next" type="button" onclick="mentorPlayNextMove()">Play Next Move</button>
-              <button class="btn btn-ghost" id="mm-test-knowledge" type="button" onclick="mentorTestKnowledge()" hidden>Test Your Knowledge</button>
-              <button class="icon-btn" id="mm-hint" type="button" onclick="mentorHint()" hidden>💡 Hint</button>
-              <button class="icon-btn" id="mm-answer" type="button" onclick="mentorAnswer()" hidden>👁 Answer</button>
-              <button class="btn" id="mm-complete" type="button" onclick="mentorCompleteLesson()" hidden>Complete Lesson</button>
-            </div>
-          </aside>
-          <div class="board-stage">
-            <div class="board" id="mentor-board"></div>
+      <section id="mm-section" style="margin-top:16px;">
+        <h3 style="font-size:1.05rem;font-weight:900;margin:0 0 8px;">Mentor Masterclass Games</h3>
+        <div id="mm-game-list" class="legends-grid"></div>
+        <section id="mm-lesson" hidden>
+          <div class="mc-lessons-head">
+            <h3 id="mm-game-title">Mentor Masterclass</h3>
+            <button class="back-btn" type="button" onclick="mmBackToGames()">← Games</button>
           </div>
-        </div>
+          <div class="mc-play">
+            <aside class="mascot-panel">
+              <div class="mascot-frame">
+                <img class="mascot-logo" src="assets/mascot-knight.jpg" alt="Sir Knight, your KnightsWatch mentor">
+              </div>
+              <div class="mentor-name">Sir Knight <span>· your mentor</span></div>
+              <p class="mentor-bubble" id="mm-mentor-text" aria-live="polite">Choose a game to begin.</p>
+              <div class="daily-tools" style="justify-content:flex-start;">
+                <button class="btn" id="mm-play-next" type="button" onclick="mentorPlayNextMove()">Play Next Move</button>
+                <button class="btn btn-ghost" id="mm-test-knowledge" type="button" onclick="mentorTestKnowledge()" hidden>Test Your Knowledge</button>
+                <button class="icon-btn" id="mm-hint" type="button" onclick="mentorHint()" hidden>💡 Hint</button>
+                <button class="icon-btn" id="mm-answer" type="button" onclick="mentorAnswer()" hidden>👁 Answer</button>
+                <button class="btn" id="mm-complete" type="button" onclick="mentorCompleteLesson()" hidden>Complete Lesson</button>
+              </div>
+            </aside>
+            <div class="board-stage">
+              <div class="board" id="mentor-board"></div>
+            </div>
+          </div>
+        </section>
       </section>
     </div>
   </div>
+
 
   <!-- PAGE 4: FEATURE VIEW -->
   <div id="page-feature" class="page">
@@ -1329,22 +1318,6 @@ const mentorMasterclass = [
       ).join('');
     }
 
-    function openMentorMasterclass() {
-      isMasterclassMode = false;
-      isTestingMode = false;
-      activeMasterclassData = null;
-      mmSelected = null; mmLastMove = []; mmDone = false;
-      showPage('page-mentor-masterclass');
-      const list = document.getElementById('mm-game-list');
-      const lesson = document.getElementById('mm-lesson');
-      if (list) { list.style.display = ''; }
-      if (lesson) lesson.hidden = true;
-      renderMentorGameList();
-      const mentor = document.getElementById('mm-mentor-text');
-      if (mentor) mentor.textContent = 'Choose a game to begin.';
-      if (location.hash) history.pushState(null, '', location.pathname + location.search);
-    }
-
     function closeMentorMasterclass() {
       isMasterclassMode = false;
       isTestingMode = false;
@@ -1359,8 +1332,12 @@ const mentorMasterclass = [
       activeMasterclassData = null;
       const list = document.getElementById('mm-game-list');
       const lesson = document.getElementById('mm-lesson');
+      const legendsGrid = document.getElementById('legends-grid');
+      const mcPlay = document.querySelector('#masterclass-ui > .mc-play');
       if (list) list.style.display = '';
       if (lesson) lesson.hidden = true;
+      if (legendsGrid) legendsGrid.style.display = '';
+      if (mcPlay) mcPlay.style.display = '';
       const mentor = document.getElementById('mm-mentor-text');
       if (mentor) mentor.textContent = 'Choose a game to begin.';
     }
@@ -1378,8 +1355,14 @@ const mentorMasterclass = [
       mmOrientation = game.turn() === 'b' ? 'b' : 'w';
       const list = document.getElementById('mm-game-list');
       const lesson = document.getElementById('mm-lesson');
+      const legendsGrid = document.getElementById('legends-grid');
+      const mcPlay = document.querySelector('#masterclass-ui > .mc-play');
+      const mcLessons = document.getElementById('mc-lessons');
       if (list) list.style.display = 'none';
       if (lesson) lesson.hidden = false;
+      if (legendsGrid) legendsGrid.style.display = 'none';
+      if (mcPlay) mcPlay.style.display = 'none';
+      if (mcLessons) mcLessons.hidden = true;
       const title = document.getElementById('mm-game-title');
       if (title) title.textContent = g.legendName + ' — ' + g.gameTitle;
       const playBtn = document.getElementById('mm-play-next');
@@ -1541,6 +1524,13 @@ const mentorMasterclass = [
       activeMasterclassData = null;
       isTestingMode = false;
       mcSelected = null; mcLastMove = []; mcDone = false;
+      const list = document.getElementById('mm-game-list');
+      const lesson = document.getElementById('mm-lesson');
+      if (list) { list.style.display = ''; }
+      if (lesson) lesson.hidden = true;
+      renderMentorGameList();
+      const mmMentor = document.getElementById('mm-mentor-text');
+      if (mmMentor) mmMentor.textContent = 'Choose a game to begin.';
       showPage('page-masterclass');
       const grid = document.getElementById('legends-grid');
       const lessons = document.getElementById('mc-lessons');
