@@ -274,6 +274,13 @@ progress { width: 100%; height: 6px; accent-color: var(--lime); }
   background: #fff; color: #0b0d0c; text-decoration: none;
   box-shadow: none; margin-top: 0;
 }
+.premium-card { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 360px; }
+.premium-features {
+  list-style: none; margin: 0; padding: 12px 14px; display: grid; gap: 8px; text-align: left;
+  border: 1px solid rgba(163,255,18,.26); background: rgba(163,255,18,.06); border-radius: 12px;
+}
+.premium-features li { display: flex; gap: 8px; align-items: flex-start; color: #e9f4d4; font-size: .82rem; line-height: 1.35; }
+.premium-features li::before { content: "✓"; color: var(--lime); font-weight: 900; }
 .end-promo {
   margin: 0 auto; max-width: 380px; color: #cfe9a0; font-size: .78rem; line-height: 1.5;
   border: 1px solid #3c5a07; background: #10190a; border-radius: 12px; padding: 10px 14px;

@@ -97,17 +97,25 @@
       <div id="stage" class="story-stage"></div>
       <p id="story-hint" class="story-hint">Hold to pause · tap for the next card</p>
       <div id="story-end" class="story-end" hidden>
-        <p class="eyebrow">That's your recap</p>
+        <p class="eyebrow">That's your story</p>
         <h2 class="end-title">Ready to win more?</h2>
         <p class="meta">You know the story of your last games. Now fix the pattern: solve the positions you blundered, one puzzle at a time.</p>
-        <p class="end-promo"><span aria-hidden="true">♞</span> <b>KnightsWatch</b> turns any chess.com player's last 25 games into a recap like this one, free. <a href="./">Open KnightsWatch</a></p>
-        <button id="improve" class="btn improve" type="button">Let's improve skills</button>
-        <a id="premium-cta" class="btn improve premium-cta" href="premium.html">♞ Unlock Premium Mentor</a>
+        <div class="premium-card">
+          <a id="premium-cta" class="btn improve premium-cta" href="premium.html">♞ Unlock Premium Mentor</a>
+          <ul class="premium-features">
+            <li>Personal AI Chess Mentor</li>
+            <li>Personalized Daily Puzzles</li>
+            <li>Improve From Your Own Mistakes</li>
+            <li>World Championship Masterclass</li>
+            <li>Legends &amp; Their Tactics</li>
+          </ul>
+        </div>
+        <p class="end-promo"><span aria-hidden="true">♞</span> <b>KnightsWatch</b> turns any chess.com player's last 25 games into a story like this one, free. <a href="./">Open KnightsWatch</a></p>
         <div class="end-actions">
-          <button id="share-end" class="btn ghost" type="button">↗ Share recap + link</button>
-          <button id="replay" class="btn ghost" type="button">↻ Watch the recap again</button>
+          <button id="share-end" class="btn ghost" type="button">↗ Share + link</button>
+          <button id="replay" class="btn ghost" type="button">↻ Watch it again</button>
           <button id="again" class="btn ghost" type="button">Analyse another player</button>
-          <button id="copy" class="btn ghost" type="button">Copy recap as text</button>
+          <button id="copy" class="btn ghost" type="button">Copy as text</button>
         </div>
         <p class="fine">Accuracy uses the Lichess win-probability curve, so it will not match chess.com's number exactly. A brilliant move here is a real material sacrifice that the engine still rates as sound. It is a close cousin of chess.com's rule, not a copy.</p>
       </div>

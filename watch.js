@@ -958,11 +958,6 @@
     try { await navigator.clipboard.writeText(text); flash(btn, "Link copied"); }
     catch (_) { flash(btn, "Couldn't share"); }
   });
-  $("#improve").addEventListener("click", () => {
-    closeStory();
-    const panel = $("#pz-board") && $("#pz-board").closest(".panel");
-    if (panel) setTimeout(() => panel.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
-  });
   $("#replay").addEventListener("click", () => {
     endOpen = false; endEl.hidden = true; if (hintEl) hintEl.hidden = false;
     cur = 0; pos = 0; showCard(0); play();
@@ -975,7 +970,7 @@
   });
   $("#copy").addEventListener("click", async (e) => {
     try { await navigator.clipboard.writeText(recapText()); e.target.textContent = "Copied"; } catch (_) { e.target.textContent = "Couldn't copy"; }
-    setTimeout(() => (e.target.textContent = "Copy recap as text"), 1800);
+    setTimeout(() => (e.target.textContent = "Copy as text"), 1800);
   });
 
   loadPuzzle(0);
