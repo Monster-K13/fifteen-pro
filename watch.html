@@ -4,6 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#050505">
+  <script>
+  /* Supabase returns a Google sign-in to the project's Site URL; if that ever
+     lands here, forward the tokens to the premium page instead of losing them. */
+  (function () {
+    var url = location.search + location.hash;
+    if (!/[?&#](access_token|refresh_token|code|error|error_description|error_code|type)=/.test(url)) return;
+    location.replace('premium.html' + location.search + location.hash);
+  })();
+  </script>
   <title>KnightsWatch: your last 25 games</title>
   <meta name="description" content="KnightsWatch — enter a chess.com username and get a recap of your last 25 games, analysed by Stockfish in your browser.">
   <link rel="preconnect" href="https://fonts.googleapis.com">

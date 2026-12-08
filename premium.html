@@ -129,7 +129,14 @@
     // NOTE: must not be named "supabase" — the SDK's <script> already declares that
     // global with var, and a top-level const of the same name is a SyntaxError that
     // kills this whole script (so every button below would do nothing).
-    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+        storageKey: 'kw-auth'
+      }
+    });
 
     // ==========================================
     // 2. AUTH LOGIC
@@ -171,11 +178,30 @@
       }
     }
     
+    // Supabase normally consumes the redirect itself, but if the tokens arrive as
+    // ?code= (PKCE) on a fresh load we finish the exchange by hand instead of
+    // silently staying on the sign-up box.
+    async function finishReturnedLogin() {
+      const query = new URLSearchParams(window.location.search);
+      const code = query.get('code');
+      if (!code) return;
+      const { error } = await sb.auth.exchangeCodeForSession(code);
+      if (error) showAuthError('Sign-in failed while finishing the redirect: ' + error.message);
+    }
+
+    // Tokens left in the address bar are ugly and break a later refresh/reload.
+    function cleanUrl() {
+      if (!window.location.search && !window.location.hash) return;
+      if (!/[?&#](code|access_token|refresh_token|error|error_description|error_code|type|state)=/.test(window.location.search + window.location.hash)) return;
+      history.replaceState(null, '', window.location.pathname);
+    }
+
     // Check if user is already logged in when page loads
     async function checkAuth() {
       const { data: { session } } = await sb.auth.getSession();
       
       if (session) {
+        cleanUrl();
         // User is logged in.
         document.getElementById('user-email').textContent = session.user.email;
         
@@ -239,13 +265,17 @@
 
     // Listen for auth changes (like when they come back from Google)
     sb.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_IN') {
+      if (event === 'SIGNED_IN' && session) {
         checkAuth();
       }
     });
 
     // Run auth check on load
-    checkAuth();
+    (async () => {
+      await finishReturnedLogin();
+      await checkAuth();
+      cleanUrl();
+    })();
     checkKey();
   </script>
 </body>
