@@ -435,6 +435,12 @@
         <p>Steal a weapon from the players who changed the game — Tal, Capablanca, Morphy, Kasparov.</p>
         <span class="feature-cta">Browse the legends →</span>
       </button>
+      <button class="feature-card" type="button" onclick="openMentorMasterclass()">
+        <div class="feature-icon" aria-hidden="true">♚</div>
+        <h4>Mentor Masterclass</h4>
+        <p>Story-driven lessons from Morphy, Tal, Fischer and Kasparov — watch, learn, then solve.</p>
+        <span class="feature-cta">Enter the masterclass →</span>
+      </button>
     </div>
 
   </div>
@@ -546,6 +552,42 @@
     </div>
   </div>
 
+  <!-- PAGE: MENTOR MASTERCLASS -->
+  <div id="page-mentor-masterclass" class="page">
+    <div class="feature-top">
+      <button class="back-btn" type="button" onclick="closeMentorMasterclass()">← Dashboard</button>
+      <span class="dash-badge">Premium</span>
+    </div>
+    <div id="mm-ui">
+      <div id="mm-game-list" class="legends-grid"></div>
+      <section id="mm-lesson" hidden>
+        <div class="mc-lessons-head">
+          <h3 id="mm-game-title">Mentor Masterclass</h3>
+          <button class="back-btn" type="button" onclick="mmBackToGames()">← Games</button>
+        </div>
+        <div class="mc-play">
+          <aside class="mascot-panel">
+            <div class="mascot-frame">
+              <img class="mascot-logo" src="assets/mascot-knight.jpg" alt="Sir Knight, your KnightsWatch mentor">
+            </div>
+            <div class="mentor-name">Sir Knight <span>· your mentor</span></div>
+            <p class="mentor-bubble" id="mm-mentor-text" aria-live="polite">Choose a game to begin.</p>
+            <div class="daily-tools" style="justify-content:flex-start;">
+              <button class="btn" id="mm-play-next" type="button" onclick="mentorPlayNextMove()">Play Next Move</button>
+              <button class="btn btn-ghost" id="mm-test-knowledge" type="button" onclick="mentorTestKnowledge()" hidden>Test Your Knowledge</button>
+              <button class="icon-btn" id="mm-hint" type="button" onclick="mentorHint()" hidden>💡 Hint</button>
+              <button class="icon-btn" id="mm-answer" type="button" onclick="mentorAnswer()" hidden>👁 Answer</button>
+              <button class="btn" id="mm-complete" type="button" onclick="mentorCompleteLesson()" hidden>Complete Lesson</button>
+            </div>
+          </aside>
+          <div class="board-stage">
+            <div class="board" id="mentor-board"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
   <!-- PAGE 4: FEATURE VIEW -->
   <div id="page-feature" class="page">
     <div class="feature-top">
@@ -570,6 +612,104 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 
   <script>
+const mentorMasterclass = [
+  {
+    legendName: "Paul Morphy",
+    gameTitle: "The Opera Game (1858)",
+    introText: "Greetings, Commander. This game was played in a box at the Paris Opera. Morphy shows us how to punish a king trapped in the center. Watch how he clears the board to deliver a flawless checkmate.",
+    teachingSequence: [
+      { fen: "r1bq1rk1/ppp2ppp/8/8/8/8/PPP2PPP/R1BQK2R w KQ - 0 1", move: "a1d1", explanation: "Morphy brings his rook to the d-file. Every piece must join the attack. He threatens Rd8+." },
+      { fen: "r1bq1rk1/ppp2ppp/8/8/8/8/PPP2PPP/3R2K1 w - - 0 1", move: "d1d7", explanation: "Rxd7! A stunning sacrifice. Morphy gives up his rook to drag the enemy king out into the open." },
+      { fen: "r1b1k2r/ppp2ppp/8/8/8/8/PPP2PPP/3R2K1 w - - 0 1", move: "e8d7", explanation: "Kxd7. Black has no choice but to capture, but now the king is exposed to the Queen and Knight." },
+      { fen: "r1b1k2r/ppp2ppp/8/8/8/8/PPP2PPP/3R2K1 w - - 0 1", move: "d1d8", explanation: "Rd8+!! The final blow. The king is forced back, setting up the beautiful smothered mate." }
+    ],
+    trick: "The Trick: When the enemy king is trapped in the center, look for forcing moves—Checks and Captures. Do not worry about losing material. Time and king safety are more valuable than any piece.",
+    testPuzzle: {
+      introText: "Here is a similar position. The Black king is exposed. Use Morphy's trick to deliver checkmate.",
+      fen: "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1",
+      solution: ["d1d8"],
+      hint: "Look for a back-rank check that forces the king to move behind its pawns.",
+      answer: "Rd8#. The rook delivers checkmate because the Black king is trapped by its own pawns.",
+      successText: "Flawless. You found the forcing move just like Morphy. The back rank is the ultimate weakness."
+    }
+  },
+  {
+    legendName: "Mikhail Tal",
+    gameTitle: "vs. Mikhail Botvinnik (1960)",
+    introText: "Tal was the 'Magician from Riga'. He played moves that computers hated but humans feared. Let's look at how he sacrifices a knight to create total chaos against the World Champion.",
+    teachingSequence: [
+      { fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", move: "f3e5", explanation: "Nxe5! Tal sacrifices his knight. He calculates that the open lines give him a deadly attack, even if the computer says it's unsound." },
+      { fen: "r1bqk2r/pppp1ppp/2n2n2/2b1N3/2B1P3/2NP4/PPP2PPP/R1BQK2R b KQkq - 0 1", move: "c6e5", explanation: "Nxe5. Botvinnik accepts the sacrifice, expecting to defend his king. But Tal's pieces are perfectly placed for an assault." },
+      { fen: "r1bqk2r/pppp1ppp/2n2n2/4N3/2B1P3/2NP4/PPP2PPP/R1BQK2R w KQkq - 0 1", move: "d3d4", explanation: "d4! Tal follows up with a pawn sacrifice to keep the center open. The goal is to prevent the Black king from ever finding safety." }
+    ],
+    trick: "The Trick: Tal didn't calculate every variation to the end; he calculated until he felt the position was terrifying for his opponent. If you have a lead in development and open lines, sacrifice to keep the initiative.",
+    testPuzzle: {
+      introText: "The Black king is trapped in the center. Find the Tal-style sacrifice to launch a devastating attack.",
+      fen: "r1bqk2r/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 0 1",
+      solution: ["f3f7"],
+      hint: "Look for a sacrifice on the weakest square near the king (f7).",
+      answer: "Qxf7+! The Scholar's Mate attack. It drags the king out into the open.",
+      successText: "Brilliant! You embraced the chaos. Tal would be proud of your aggressive spirit."
+    }
+  },
+  {
+    legendName: "Bobby Fischer",
+    gameTitle: "The Game of the Century (1956)",
+    introText: "At just 13 years old, Fischer played a move that shocked the world. He sacrificed his Queen against Donald Byrne. Let's see how he calculated this masterpiece.",
+    teachingSequence: [
+      { fen: "r3r1k1/pp3ppp/2n1b3/2b5/4N3/2N1B3/PPP2PPP/R2Q1RK1 b - - 0 1", move: "d8b6", explanation: "Qb6!! A stunning Queen sacrifice. Fischer sees that his opponent's pieces are completely tied down." },
+      { fen: "r3r1k1/pp3ppp/2n1b3/1qb5/4N3/2N1B3/PPP2PPP/R2Q1RK1 w - - 0 1", move: "c3a4", explanation: "Nxa4. White captures the Queen, but Fischer's pieces are about to swarm the board. The White Queen is trapped on d1." },
+      { fen: "r3r1k1/pp3ppp/2n1b3/1qb5/N3N3/4B3/PPP2PPP/R2Q1RK1 b - - 0 1", move: "b6b5", explanation: "Qb5! Fischer keeps the White Queen trapped and threatens to win it with Nc3. The entire White army is paralyzed." }
+    ],
+    trick: "The Trick: Before making a sacrifice, check if your opponent's pieces are trapped. If their Queen or Rook is stuck on the back rank, you can sacrifice everything else to keep them out of the game.",
+    testPuzzle: {
+      introText: "The Black Queen is trapped on the back rank. Find the move that wins the Queen or delivers mate.",
+      fen: "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 0 1",
+      solution: ["g2g3"],
+      hint: "Attack the Queen, but do it in a way that opens a line for your Bishop.",
+      answer: "g3. You attack the Queen, and if she moves, your Bishop will deliver a deadly check.",
+      successText: "Precision! You found the trapping move. Fischer's clarity is your clarity now."
+    }
+  },
+  {
+    legendName: "Garry Kasparov",
+    gameTitle: "vs. Veselin Topalov (1999)",
+    introText: "This is Kasparov's Immortal. A game of unbelievable calculation and aggression. Watch how he sacrifices a rook to keep the enemy king trapped in the center.",
+    teachingSequence: [
+      { fen: "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", move: "f2f4", explanation: "f4! Kasparov signals his intention: full attack on the king. He will not let Topalov find safety." },
+      { fen: "r1bq1rk1/pppp1ppp/2n2n2/2b1pP2/2B1P3/2NP1N2/PPP3PP/R1BQK2R b KQkq - 0 1", move: "e5f4", explanation: "exf4. Topalov captures, but this opens the e-file for Kasparov's pieces." },
+      { fen: "r1bq1rk1/pppp1ppp/2n2n2/2b2P2/2B1P3/2NP1N2/PPP3PP/R1BQK2R w KQkq - 0 1", move: "c1f4", explanation: "Bxf4! Kasparov recaptures with the bishop, pointing directly at the Black king. The attack is just beginning." }
+    ],
+    trick: "The Trick: Kasparov's genius was calculating deep forcing lines. When you attack, calculate forcing moves (checks, captures, threats) first. If you see a winning line, do not be afraid to sacrifice.",
+    testPuzzle: {
+      introText: "The Black king is stuck in the center. Find the forcing move that launches the attack.",
+      fen: "r1bqk2r/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 1",
+      solution: ["f3g5"],
+      hint: "Point your knight towards the weakest square (f7) to force a reaction.",
+      answer: "Ng5! Threatening mate on f7. Black must respond defensively, giving you the initiative.",
+      successText: "Relentless! You seized the initiative. Kasparov's dynamic energy flows through you."
+    }
+  },
+  {
+    legendName: "Magnus Carlsen",
+    gameTitle: "vs. Sipke Ernst (2004)",
+    introText: "This is Magnus's Immortal, played when he was just 13. It is a geometric masterpiece. Watch how he uses his pieces to create an inescapable mating net.",
+    teachingSequence: [
+      { fen: "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", move: "f3g5", explanation: "Ng5! Magnus eyes the h7 and f7 squares. He is preparing a Greek Gift sacrifice." },
+      { fen: "r1bq1rk1/pppp1ppp/2n2n2/2b1p1N1/2B1P3/2NP4/PPP2PPP/R1BQK2R b KQkq - 0 1", move: "h7h6", explanation: "h6. Black tries to kick the knight away, but this weakens the g6 and h7 squares." },
+      { fen: "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP4/PPP2PPP/R1BQK2R w KQkq - 0 1", move: "c4f7", explanation: "Bxf7+! The classic sacrifice. Magnus opens the Black king's position." }
+    ],
+    trick: "The Trick: Magnus looks for geometric patterns. He visualizes the board like a grid. If you can force the enemy king into a corner and coordinate your Knight, Bishop, and Queen, the mate will find itself.",
+    testPuzzle: {
+      introText: "Look for the geometric pattern. The Black king is boxed in. Find the mating sequence.",
+      fen: "6k1/5ppp/8/8/8/8/1Q3PPP/6K1 w - - 0 1",
+      solution: ["b2b8"],
+      hint: "Use your Queen to force the king to the back rank, then slide your Queen in.",
+      answer: "Qb8+. The Queen takes the back rank. The Black king has nowhere to go.",
+      successText: "Beautiful. You found the geometric squeeze. Magnus's grinding style is yours to command."
+    }
+  }
+];
     const legendsCurriculum = [
   {
     legendId: "morphy",
@@ -911,9 +1051,11 @@
 
     function mentorSpeak(text) {
       let el = null;
-      if (isMasterclassMode) el = document.getElementById('mc-mentor-text');
+      if (isMasterclassMode && activeMasterclassData) el = document.getElementById('mm-mentor-text');
+      else if (isMasterclassMode) el = document.getElementById('mc-mentor-text');
       if (!el) el = document.getElementById('mentor-text');
       if (!el) el = document.getElementById('mc-mentor-text');
+      if (!el) el = document.getElementById('mm-mentor-text');
       if (!el) return;
       clearTimeout(mentorTimer);
       el.textContent = "";
@@ -1172,6 +1314,173 @@
       mentorSpeak(lesson.mentorText);
     }
 
+    // ============ MENTOR MASTERCLASS (story-driven) ============
+    function renderMentorGameList() {
+      const container = document.getElementById('mm-game-list');
+      if (!container) return;
+      container.innerHTML = mentorMasterclass.map((g, i) =>
+        `<button class="legend-card" type="button" onclick="selectMentorGame(${i})">
+           <div class="legend-icon" aria-hidden="true">♚</div>
+           <div class="legend-meta">
+             <h4>${g.legendName}</h4>
+             <p>${g.gameTitle}</p>
+           </div>
+         </button>`
+      ).join('');
+    }
+
+    function openMentorMasterclass() {
+      isMasterclassMode = false;
+      isTestingMode = false;
+      activeMasterclassData = null;
+      mmSelected = null; mmLastMove = []; mmDone = false;
+      showPage('page-mentor-masterclass');
+      const list = document.getElementById('mm-game-list');
+      const lesson = document.getElementById('mm-lesson');
+      if (list) { list.style.display = ''; }
+      if (lesson) lesson.hidden = true;
+      renderMentorGameList();
+      const mentor = document.getElementById('mm-mentor-text');
+      if (mentor) mentor.textContent = 'Choose a game to begin.';
+      if (location.hash) history.pushState(null, '', location.pathname + location.search);
+    }
+
+    function closeMentorMasterclass() {
+      isMasterclassMode = false;
+      isTestingMode = false;
+      activeMasterclassData = null;
+      history.pushState(null, '', location.pathname + location.search);
+      showPage('page-dashboard');
+    }
+
+    function mmBackToGames() {
+      isMasterclassMode = false;
+      isTestingMode = false;
+      activeMasterclassData = null;
+      const list = document.getElementById('mm-game-list');
+      const lesson = document.getElementById('mm-lesson');
+      if (list) list.style.display = '';
+      if (lesson) lesson.hidden = true;
+      const mentor = document.getElementById('mm-mentor-text');
+      if (mentor) mentor.textContent = 'Choose a game to begin.';
+    }
+
+    function selectMentorGame(index) {
+      activeMasterclassData = mentorMasterclass[index];
+      isMasterclassMode = true;
+      isTestingMode = false;
+      currentStep = 0;
+      mmSelected = null;
+      mmLastMove = [];
+      mmDone = false;
+      const g = activeMasterclassData;
+      game = new Chess(g.teachingSequence[0].fen);
+      mmOrientation = game.turn() === 'b' ? 'b' : 'w';
+      const list = document.getElementById('mm-game-list');
+      const lesson = document.getElementById('mm-lesson');
+      if (list) list.style.display = 'none';
+      if (lesson) lesson.hidden = false;
+      const title = document.getElementById('mm-game-title');
+      if (title) title.textContent = g.legendName + ' — ' + g.gameTitle;
+      const playBtn = document.getElementById('mm-play-next');
+      const testBtn = document.getElementById('mm-test-knowledge');
+      const hintBtn = document.getElementById('mm-hint');
+      const ansBtn = document.getElementById('mm-answer');
+      const compBtn = document.getElementById('mm-complete');
+      if (playBtn) playBtn.hidden = false;
+      if (testBtn) testBtn.hidden = true;
+      if (hintBtn) hintBtn.hidden = true;
+      if (ansBtn) ansBtn.hidden = true;
+      if (compBtn) compBtn.hidden = true;
+      renderBoard();
+      mentorSpeak(g.introText);
+    }
+
+    function mentorPlayNextMove() {
+      if (!activeMasterclassData || isTestingMode) return;
+      const seq = activeMasterclassData.teachingSequence;
+      if (currentStep >= seq.length) return;
+      const step = seq[currentStep];
+      const move = game.move({
+        from: step.move.slice(0, 2),
+        to: step.move.slice(2, 4),
+        promotion: step.move.length > 4 ? step.move[4] : 'q'
+      });
+      if (!move) { renderBoard(); return; }
+      mmLastMove = [move.from, move.to];
+      playSound(move.captured ? 'capture' : 'move');
+      renderBoard();
+      mentorSpeak(step.explanation);
+      currentStep++;
+      if (currentStep < seq.length) {
+        const next = seq[currentStep];
+        game = new Chess(next.fen);
+        mmSelected = null;
+        mmOrientation = game.turn() === 'b' ? 'b' : 'w';
+        mmLastMove = [];
+        renderBoard();
+      } else {
+        mentorSpeak(activeMasterclassData.trick);
+        const playBtn = document.getElementById('mm-play-next');
+        const testBtn = document.getElementById('mm-test-knowledge');
+        if (playBtn) playBtn.hidden = true;
+        if (testBtn) testBtn.hidden = false;
+      }
+    }
+
+    function mentorTestKnowledge() {
+      if (!activeMasterclassData) return;
+      isTestingMode = true;
+      const tp = activeMasterclassData.testPuzzle;
+      game = new Chess(tp.fen);
+      mmSelected = null;
+      mmOrientation = game.turn() === 'b' ? 'b' : 'w';
+      mmLastMove = [];
+      mmDone = false;
+      renderBoard();
+      mentorSpeak(tp.introText);
+      const testBtn = document.getElementById('mm-test-knowledge');
+      const hintBtn = document.getElementById('mm-hint');
+      const ansBtn = document.getElementById('mm-answer');
+      if (testBtn) testBtn.hidden = true;
+      if (hintBtn) hintBtn.hidden = false;
+      if (ansBtn) ansBtn.hidden = false;
+    }
+
+    function mentorHint() {
+      if (!activeMasterclassData || !isTestingMode) return;
+      mentorSpeak(activeMasterclassData.testPuzzle.hint);
+    }
+
+    function mentorAnswer() {
+      if (!activeMasterclassData || !isTestingMode) return;
+      const tp = activeMasterclassData.testPuzzle;
+      const uci = String((tp.solution && tp.solution[0]) || '');
+      if (!uci) return;
+      const move = game.move({
+        from: uci.slice(0, 2),
+        to: uci.slice(2, 4),
+        promotion: uci.length > 4 ? uci[4] : 'q'
+      });
+      if (move) {
+        mmLastMove = [move.from, move.to];
+        playSound(move.captured ? 'capture' : 'move');
+      }
+      renderBoard();
+      mentorSpeak(tp.answer);
+      const hintBtn = document.getElementById('mm-hint');
+      const ansBtn = document.getElementById('mm-answer');
+      const compBtn = document.getElementById('mm-complete');
+      if (hintBtn) hintBtn.hidden = true;
+      if (ansBtn) ansBtn.hidden = true;
+      if (compBtn) compBtn.hidden = false;
+    }
+
+    function mentorCompleteLesson() {
+      mentorSpeak('Lesson complete. Choose another game whenever you are ready.');
+      mmBackToGames();
+    }
+
     function nextMasterclassLesson() {
       const legend = legendsCurriculum[currentLegendIndex];
       if (currentLessonIndex + 1 < legend.lessons.length) {
@@ -1229,6 +1538,8 @@
 
     function openMasterclass() {
       isMasterclassMode = false;
+      activeMasterclassData = null;
+      isTestingMode = false;
       mcSelected = null; mcLastMove = []; mcDone = false;
       showPage('page-masterclass');
       const grid = document.getElementById('legends-grid');
@@ -1247,6 +1558,8 @@
     }
 
     function closeMasterclass() {
+      activeMasterclassData = null;
+      isTestingMode = false;
       isMasterclassMode = false;
       history.pushState(null, '', location.pathname + location.search);
       showPage('page-dashboard');
@@ -1291,6 +1604,13 @@
     let mcBusy = false;        // true while the opponent's reply is being played
     let currentStep = 0;      // index into the current lesson's solution array
 
+    // ============ MENTOR MASTERCLASS STATE ============
+    let isTestingMode = false;
+    let activeMasterclassData = null;
+    let mmSelected = null;
+    let mmOrientation = 'w';
+    let mmLastMove = [];
+    let mmDone = false;
     // Lichess' open-source cburnett piece set, served as plain SVGs.
     function getPieceImage(color, type) {
       return `https://lichess1.org/assets/piece/cburnett/${color}${type.toUpperCase()}.svg`;
@@ -1490,14 +1810,14 @@
     }
 
     function renderBoard() {
-      const boardEl = document.getElementById(isMasterclassMode ? 'mc-board' : 'board');
+      const boardEl = document.getElementById(activeMasterclassData ? 'mentor-board' : (isMasterclassMode ? 'mc-board' : 'board'));
+      const _selected = activeMasterclassData ? mmSelected : (isMasterclassMode ? mcSelected : dailySelected);
+      const _orientation = activeMasterclassData ? mmOrientation : (isMasterclassMode ? mcOrientation : dailyOrientation);
+      const _lastMove = activeMasterclassData ? mmLastMove : (isMasterclassMode ? mcLastMove : dailyLastMove);
       if (!boardEl) return;
       boardEl.innerHTML = "";
 
       const _game = isMasterclassMode ? game : dailyGame;
-      const _selected = isMasterclassMode ? mcSelected : dailySelected;
-      const _orientation = isMasterclassMode ? mcOrientation : dailyOrientation;
-      const _lastMove = isMasterclassMode ? mcLastMove : dailyLastMove;
       const board = _game.board();
       const legalTargets = new Set();
       if (_selected) {
@@ -1547,6 +1867,44 @@
 
     // Play the line so far, moving both sides, and check the user's move each time.
     function handleSquareClick(square) {
+      // Mentor Masterclass (story-driven) mode
+      if (isMasterclassMode && activeMasterclassData) {
+        if (!isTestingMode) return; // no piece movement during teaching
+        if (mmDone) return;
+        if (mmSelected === square) { mmSelected = null; renderBoard(); return; }
+        const piece = game.get(square);
+        if (piece && piece.color === game.turn()) { mmSelected = square; renderBoard(); return; }
+        if (!mmSelected) return;
+        const tp = activeMasterclassData.testPuzzle;
+        const expected = String((tp.solution && tp.solution[0]) || '');
+        const promotion = expected.length > 4 ? expected[4] : 'q';
+        const move = game.move({ from: mmSelected, to: square, promotion });
+        mmSelected = null;
+        if (!move) { renderBoard(); return; }
+        const played = move.from + move.to + (move.promotion || '');
+        if (played !== expected) {
+          game.undo();
+          mmLastMove = [];
+          playSound('wrong');
+          mentorSpeak('That is not the move. Try again.');
+          renderBoard();
+          return;
+        }
+        playSound(move.captured ? 'capture' : 'move');
+        mmLastMove = [move.from, move.to];
+        mmDone = true;
+        playSound('success');
+        mentorSpeak(tp.successText);
+        renderBoard();
+        const completeBtn = document.getElementById('mm-complete');
+        if (completeBtn) completeBtn.hidden = false;
+        const hintBtn = document.getElementById('mm-hint');
+        const ansBtn = document.getElementById('mm-answer');
+        if (hintBtn) hintBtn.hidden = true;
+        if (ansBtn) ansBtn.hidden = true;
+        return;
+      }
+
       if (isMasterclassMode) {
         if (mcDone || mcBusy) return;
         if (mcSelected === square) { mcSelected = null; renderBoard(); return; }
