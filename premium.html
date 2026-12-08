@@ -429,7 +429,7 @@
             <p class="setup-copy">Load today's set and I'll walk you through each line move by move.</p>
             <button class="btn" id="load-daily5" type="button" onclick="startDaily5()">Load Daily 5</button>
           </div>
-          <button class="btn btn-ghost" id="again-btn" type="button" onclick="startDaily5()" hidden>Load a new Daily 5</button>
+          <button class="btn btn-ghost" id="again-btn" type="button" onclick="startDaily5(true)" hidden>Load a new Daily 5</button>
         </aside>
 
         <div class="board-stage">
@@ -558,6 +558,13 @@
 
         if (isPremium) {
           showPage('page-dashboard');
+          // Restore today's cached puzzle set + progress so a reload keeps the dots.
+          const _cached = readDailyCache();
+          if (_cached) {
+            dailyPuzzles = _cached;
+            const _prog = readDailyProgress();
+            if (_prog && _prog.solved) restoreProgressDots(_prog.solved);
+          }
           renderStats();
           greetMentor(session.user.email);
           routeFromHash();
@@ -602,6 +609,12 @@
       // For testing right now, clicking this will "unlock" the dashboard
       localStorage.setItem('kw-premium-active', 'true');
       showPage('page-dashboard');
+      const _cached2 = readDailyCache();
+      if (_cached2) {
+        dailyPuzzles = _cached2;
+        const _prog2 = readDailyProgress();
+        if (_prog2 && _prog2.solved) restoreProgressDots(_prog2.solved);
+      }
       renderStats();
       greetMentor(document.getElementById('user-email').textContent);
     }
@@ -795,7 +808,63 @@
       renderStats();
     }
 
-    async function startDaily5() {
+    // ============ DAILY PUZZLE: ONE SET PER LOCAL DAY ============
+    // The Daily 5 is generated once per calendar day (in the user's own timezone)
+    // and reused for the rest of that day. It resets at midnight local time.
+    const DAILY_CACHE_KEY = 'kw-daily-cache';       // { date, puzzles }
+    const DAILY_PROGRESS_KEY = 'kw-daily-progress'; // { date, solved:[bool], current }
+    const DAILY_COMPLETED_KEY = 'kw-daily-completed'; // date string
+
+    function localDateKey(d) {
+      const dt = d ? new Date(d) : new Date();
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const day = String(dt.getDate()).padStart(2, '0');
+      return y + '-' + m + '-' + day;
+    }
+
+    function readDailyCache() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(DAILY_CACHE_KEY) || 'null');
+        if (raw && raw.date === localDateKey() && Array.isArray(raw.puzzles) && raw.puzzles.length >= DAILY_TOTAL) {
+          return raw.puzzles;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function writeDailyCache(puzzles) {
+      try { localStorage.setItem(DAILY_CACHE_KEY, JSON.stringify({ date: localDateKey(), puzzles })); } catch (e) {}
+    }
+
+    function readDailyProgress() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(DAILY_PROGRESS_KEY) || 'null');
+        if (raw && raw.date === localDateKey()) return raw;
+      } catch (e) {}
+      return null;
+    }
+
+    function writeDailyProgress(solved, current) {
+      try {
+        localStorage.setItem(DAILY_PROGRESS_KEY, JSON.stringify({
+          date: localDateKey(),
+          solved: solved.slice(0, DAILY_TOTAL),
+          current: current || 0
+        }));
+      } catch (e) {}
+    }
+
+    function restoreProgressDots(solved) {
+      for (let i = 0; i < DAILY_TOTAL; i++) {
+        const circle = document.getElementById('circle-' + i);
+        if (!circle) continue;
+        circle.classList.toggle('solved', !!(solved && solved[i]));
+      }
+    }
+
+    // fresh = true resets today's progress (replay the same set)
+    async function startDaily5(fresh) {
       if (dailyLoading) return;
       if (typeof Chess === 'undefined') {
         mentorSpeak("The chess library didn't load. Check your connection and reload the page.");
@@ -811,38 +880,82 @@
       document.getElementById('board').innerHTML = "";
       if (loadBtn) { loadBtn.disabled = true; loadBtn.textContent = "Fetching…"; }
       setProgressCircles(true);
-      mentorSpeak("Connecting to Lichess and fetching puzzles…");
+
+      const today = localDateKey();
+      // Drop stale progress from a previous day.
+      const cachedProgress = readDailyProgress();
+      let progress = fresh ? null : cachedProgress;
 
       try {
-        // Lichess' /puzzle/next is random per call, so ask for 20 and take a spread.
-        const requests = Array.from({ length: 20 }, () =>
-          fetch('https://lichess.org/api/puzzle/next')
-            .then((res) => (res.ok ? res.json() : null))
-            .catch(() => null)
-        );
-        const responses = (await Promise.all(requests)).filter(Boolean);
+        // Reuse today's cached set if we already fetched one today.
+        let puzzles = readDailyCache();
+        let fetched = false;
+        if (!puzzles) {
+          mentorSpeak("Connecting to Lichess and fetching puzzles…");
+          const requests = Array.from({ length: 20 }, () =>
+            fetch('https://lichess.org/api/puzzle/next')
+              .then((res) => (res.ok ? res.json() : null))
+              .catch(() => null)
+          );
+          const responses = (await Promise.all(requests)).filter(Boolean);
 
-        const seen = new Map();
-        for (const data of responses) {
-          const p = data && data.puzzle;
-          if (!p || !p.fen || !Array.isArray(p.solution) || !p.solution.length) continue;
-          seen.set(p.id, { fen: p.fen, solution: p.solution, rating: p.rating || 0 });
+          const seen = new Map();
+          for (const data of responses) {
+            const p = data && data.puzzle;
+            if (!p || !p.fen || !Array.isArray(p.solution) || !p.solution.length) continue;
+            seen.set(p.id, { fen: p.fen, solution: p.solution, rating: p.rating || 0 });
+          }
+
+          const sorted = [...seen.values()].sort((a, b) => a.rating - b.rating);
+          if (sorted.length < DAILY_TOTAL) throw new Error('not-enough-puzzles');
+
+          const step = (sorted.length - 1) / (DAILY_TOTAL - 1);
+          const picked = [];
+          for (let i = 0; i < DAILY_TOTAL; i++) {
+            const puzzle = sorted[Math.round(i * step)];
+            if (puzzle && !picked.includes(puzzle)) picked.push(puzzle);
+          }
+          puzzles = picked;
+          writeDailyCache(puzzles);
+          fetched = true;
+        } else {
+          mentorSpeak("Today's Daily 5 is ready — picking up where you left off.");
         }
 
-        // Sort by rating (easiest to hardest) and pick 5 spread across that range.
-        const sorted = [...seen.values()].sort((a, b) => a.rating - b.rating);
-        if (sorted.length < DAILY_TOTAL) throw new Error('not-enough-puzzles');
-
-        const step = (sorted.length - 1) / (DAILY_TOTAL - 1);
-        const picked = [];
-        for (let i = 0; i < DAILY_TOTAL; i++) {
-          const puzzle = sorted[Math.round(i * step)];
-          if (puzzle && !picked.includes(puzzle)) picked.push(puzzle);
+        dailyPuzzles = puzzles;
+        // Restore progress for today (unless replaying).
+        if (fresh) {
+          writeDailyProgress(new Array(DAILY_TOTAL).fill(false), 0);
+          progress = { date: today, solved: new Array(DAILY_TOTAL).fill(false), current: 0 };
+        }
+        if (progress && progress.solved) {
+          restoreProgressDots(progress.solved);
+          // Resume at the first unsolved puzzle.
+          let resume = 0;
+          while (resume < DAILY_TOTAL && progress.solved[resume]) resume++;
+          dailyIndex = resume >= DAILY_TOTAL ? 0 : resume;
+        } else {
+          dailyIndex = 0;
         }
 
-        dailyPuzzles = picked;
-        dailyIndex = 0;
-        mentorSpeak("Puzzles loaded!");
+        // If today's set is already finished, show the completion state instead of reloading puzzle 1.
+        const allDone = !fresh && progress && Array.isArray(progress.solved) &&
+          progress.solved.length >= DAILY_TOTAL && progress.solved.every(Boolean);
+        if (allDone) {
+          dailyIndex = DAILY_TOTAL;
+          restoreProgressDots(progress.solved);
+          document.getElementById('board').innerHTML = '';
+          document.getElementById('again-btn').hidden = false;
+          document.getElementById('setup-area').hidden = true;
+          mentorSpeak("You've completed today's Daily 5. A new set arrives at midnight. Replay anytime.");
+          renderStats();
+          dailyLoading = false;
+          if (loadBtn) { loadBtn.disabled = false; loadBtn.textContent = "Load Daily 5"; }
+          return;
+        }
+
+        if (fetched) mentorSpeak("Puzzles loaded!");
+        renderStats();
         loadPuzzle();
       } catch (err) {
         mentorSpeak("I couldn't load puzzles from Lichess. Check your connection and try again.");
@@ -851,6 +964,7 @@
         if (loadBtn) { loadBtn.disabled = false; loadBtn.textContent = "Load Daily 5"; }
       } finally {
         dailyLoading = false;
+        if (loadBtn) { loadBtn.disabled = false; loadBtn.textContent = "Load Daily 5"; }
       }
     }
 
@@ -1021,6 +1135,14 @@
       saveStats();
       renderStats();
 
+      // Track today's progress so a reload resumes instead of restarting.
+      const solved = Array.from({ length: DAILY_TOTAL }, (_, i) => {
+        const c = document.getElementById('circle-' + i);
+        return !!(c && c.classList.contains('solved'));
+      });
+      solved[dailyIndex] = true;
+      writeDailyProgress(solved, dailyIndex + 1);
+
       const last = dailyIndex === dailyPuzzles.length - 1;
       mentorSpeak(last ? "Solved — that's all five!" : "Solved! Good calculation. Next one coming up.");
       setTimeout(() => {
@@ -1036,10 +1158,19 @@
       document.getElementById('daily-box').classList.remove('playing');
       document.getElementById('again-btn').hidden = false;
 
-      stats.streak += 1;
-      saveStats();
+      // Only count one streak per calendar day (local).
+      const lastCompleted = localStorage.getItem(DAILY_COMPLETED_KEY);
+      if (lastCompleted !== localDateKey()) {
+        stats.streak += 1;
+        saveStats();
+        try { localStorage.setItem(DAILY_COMPLETED_KEY, localDateKey()); } catch (e) {}
+        mentorSpeak("Daily 5 Complete! Streak increased!");
+      } else {
+        mentorSpeak("Daily 5 Complete! (Streak already counted today.)");
+      }
+      // Mark all solved.
+      writeDailyProgress(new Array(DAILY_TOTAL).fill(true), DAILY_TOTAL);
       renderStats();
-      mentorSpeak("Daily 5 Complete! Streak increased!");
     }
 
     // ==========================================
