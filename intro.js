@@ -52,6 +52,10 @@ pn.onsubmit=e=>{e.preventDefault();
 try{const sv=JSON.parse(localStorage.getItem('kw-acct'));if(sv&&sv.username)inp.value=sv.username}catch(_){}
 /* ---------- intro ---------- */
 const vd=$('#vd'),intro=$('#intro'),tn=$('#tn'),gl=$('#gl'),tw=$('#tw'),iw=$('#iw'),tx=tn.getContext('2d'),gx=gl.getContext('2d');
+// --- sound for the knight sliding in ---
+let _iac=null;
+function iac(){if(!_iac){try{_iac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(_iac&&_iac.state==='suspended')_iac.resume().catch(()=>{});return _iac}
+function playHoof(){const ctx=iac();if(!ctx)return;const t0=ctx.currentTime;for(let i=0;i<4;i++){const o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.setValueAtTime(200-i*18,t0+i*0.16);g.gain.setValueAtTime(0,t0+i*0.16);g.gain.linearRampToValueAtTime(0.09,t0+i*0.16+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+i*0.16+0.13);o.connect(g);g.connect(ctx.destination);o.start(t0+i*0.16);o.stop(t0+i*0.16+0.16)}}
 let raf,t0,TWd,THd,DD,AA,img;
 function finish(){cancelAnimationFrame(raf);intro.remove();root.classList.remove('lock');root.classList.add('ready');scrollTo(0,0);upd()}
 function tinit(){TWd=innerWidth<innerHeight?90:176;THd=Math.round(TWd*innerHeight/innerWidth);tn.width=TWd;tn.height=THd;img=tx.createImageData(TWd,THd);DD=new Float32Array(TWd*THd);AA=new Float32Array(TWd*THd);const m=Math.min(TWd,THd)/2;for(let y=0;y<THd;y++)for(let x=0;x<TWd;x++){const dx=(x-TWd/2)/m,dy=(y-THd/2)/m,i=y*TWd+x;DD[i]=Math.hypot(dx,dy);AA[i]=Math.atan2(dy,dx)/Math.PI}}
@@ -62,12 +66,12 @@ function run(uv){
  AR=ik.naturalWidth/ik.naturalHeight||AR;const W=innerWidth,H=innerHeight,dpr=Math.min(devicePixelRatio||1,2);if(!uv){vd.pause();vd.style.display='none';tn.style.display=gl.style.display='block';tinit();gl.width=W*dpr;gl.height=H*dpr}
  const Si=Math.min(H*.7,W*.5),sc0=Si/S,kwi=Si*AR,gap=Si*.105;
  iw.style.fontSize='100px';const fs=100*Si/iw.offsetWidth;iw.style.fontSize=fs+'px';const tW=iw.offsetWidth,left=(W-kwi-gap-tW)/2,fx=left+kwi/2-W/2;iw.style.left=(left+kwi+gap)+'px';
- const TR=uv?Math.round((vd.duration||3)*1000)-60:2200,ZM=320,BK=280,KI=900,KH=200,SL=900,HD=1500,AB=800,FD=500,t1=TR+ZM+BK,t2=t1+KI+KH,t3=t2+SL+HD,tE=t3+AB;let last=0;
+ const TR=uv?Math.round((vd.duration||3)*1000)-60:2200,ZM=320,BK=280,KI=900,KH=200,SL=900,HD=1500,AB=800,FD=500,t1=TR+ZM+BK,t2=t1+KI+KH,t3=t2+SL+HD,tE=t3+AB;let last=0,hoofPlayed=false;
  function fr(now){const t=now-t0,dt=Math.min(.05,(t-last)/1000);last=t;
   if(t<TR+ZM){if(!uv){tdraw(t/1000);gdraw(dt)}let z=1,o=1;if(t>TR){const q=(t-TR)/ZM;z=Math.exp(Math.pow(q,1.3)*Math.log(18));o=1-ez((q-.35)/.65)}tw.style.transform=`scale(${z})`;tw.style.opacity=o}else tw.style.display='none';
   let kx=0,ks=sc0,ko=0,p=0;
   if(t>=t1){const q=ez((t-t1)/KI);ko=q;ks=sc0*(.88+.12*q)}
-  if(t>=t2){p=ez((t-t2)/SL);kx=fx*p;ks=sc0}
+  if(t>=t2){if(!hoofPlayed){hoofPlayed=true;playHoof()}p=ez((t-t2)/SL);kx=fx*p;ks=sc0}
   if(t>=t3){p=1-ez((t-t3)/(AB*.75));const pk=ez((t-t3-AB*.15)/(AB*.85));kx=fx*(1-pk);ks=sc0+(1-sc0)*pk}
   ik.style.opacity=ko;ik.style.transform=`translate(-50%,-50%) translateX(${kx}px) scale(${ks})`;
   iw.style.clipPath=`inset(-30px ${(1-p)*100}% -30px 0)`;iw.style.transform=`translateY(-50%) translateX(${-(1-p)*40}px)`;

@@ -472,6 +472,8 @@
             <div class="dot" id="circle-4">5</div>
           </div>
           <button class="icon-btn" id="fs-btn" type="button" onclick="toggleFullscreen()">⛶ Full screen</button>
+          <button class="icon-btn" id="daily-hint-btn" type="button" onclick="dailyHint()">💡 Hint</button>
+          <button class="icon-btn" id="daily-answer-btn" type="button" onclick="dailyAnswer()">👁 Answer</button>
         </div>
       </div>
 
@@ -523,6 +525,10 @@
           </div>
           <div class="mentor-name">Sir Knight <span>· your mentor</span></div>
           <p class="mentor-bubble" id="mc-mentor-text" aria-live="polite">Choose a legend to begin.</p>
+          <div class="daily-tools" style="justify-content:flex-start;">
+            <button class="icon-btn" type="button" onclick="mcHint()">💡 Hint</button>
+            <button class="icon-btn" type="button" onclick="mcAnswer()">👁 Answer</button>
+          </div>
           <button class="btn btn-ghost" id="mc-next-lesson" type="button" onclick="nextMasterclassLesson()" hidden>Next Lesson →</button>
         </aside>
         <div class="board-stage">
@@ -874,6 +880,55 @@
       mentorSpeak(`${name ? name : 'Welcome back'}. Tap Load Daily 5 and I'll fetch five puzzles for you, easiest first.`);
     }
 
+    // ============ SOUND EFFECTS (Web Audio) ============
+    let _audioCtx = null;
+    function audioCtx() {
+      if (!_audioCtx) { try { _audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+      if (_audioCtx && _audioCtx.state === 'suspended') { _audioCtx.resume().catch(() => {}); }
+      return _audioCtx;
+    }
+    function playTone(freq, dur, type, gain, delay) {
+      const ctx = audioCtx(); if (!ctx) return;
+      const t0 = ctx.currentTime + (delay || 0);
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0, t0);
+      g.gain.linearRampToValueAtTime(gain || 0.1, t0 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(t0); osc.stop(t0 + dur + 0.05);
+    }
+    function playSound(name) {
+      switch (name) {
+        case 'click':
+          playTone(660, 0.06, 'square', 0.06); break;
+        case 'move':
+          playTone(220, 0.12, 'triangle', 0.1);
+          playTone(180, 0.08, 'sine', 0.06, 0.02); break;
+        case 'capture':
+          playTone(300, 0.1, 'sawtooth', 0.1);
+          playTone(150, 0.12, 'square', 0.08, 0.03); break;
+        case 'success':
+          playTone(523, 0.1, 'sine', 0.1);
+          playTone(659, 0.1, 'sine', 0.1, 0.1);
+          playTone(784, 0.15, 'sine', 0.1, 0.2); break;
+        case 'wrong':
+          playTone(200, 0.15, 'sawtooth', 0.08);
+          playTone(150, 0.15, 'sawtooth', 0.08, 0.12); break;
+        case 'hint':
+          playTone(440, 0.08, 'sine', 0.08);
+          playTone(554, 0.1, 'sine', 0.08, 0.08); break;
+      }
+    }
+    // Play a click sound for any button press (squares are not buttons).
+    document.addEventListener('click', (e) => {
+      if (e.target && e.target.closest && e.target.closest('button, .feature-card, .legend-card, .lesson-btn')) {
+        playSound('click');
+      }
+    }, true);
+
     // ==========================================
     // 5. DASHBOARD STATS
     // ==========================================
@@ -1061,6 +1116,48 @@
       } else {
         mentorSpeak('You completed all lessons for ' + legend.legendName + '!');
       }
+    }
+
+    // ============ HINT / ANSWER ============
+    function dailyHint() {
+      if (dailyBusy || dailyDone || dailyIndex >= dailyPuzzles.length) return;
+      const puzzle = dailyPuzzles[dailyIndex];
+      const expected = String(puzzle.solution[dailyStep] || '');
+      if (!expected) return;
+      dailySelected = expected.slice(0, 2);
+      playSound('hint');
+      mentorSpeak('Hint: look at the piece on ' + expected.slice(0, 2).toUpperCase() + ' and find its best move.');
+      renderBoard();
+    }
+    function dailyAnswer() {
+      if (dailyBusy || dailyDone || dailyIndex >= dailyPuzzles.length) return;
+      const puzzle = dailyPuzzles[dailyIndex];
+      const expected = String(puzzle.solution[dailyStep] || '');
+      if (!expected) return;
+      playSound('hint');
+      dailySelected = expected.slice(0, 2);
+      handleSquareClick(expected.slice(2, 4));
+    }
+    function mcHint() {
+      if (!isMasterclassMode || mcDone) return;
+      const legend = legendsCurriculum[currentLegendIndex];
+      const lesson = legend.lessons[currentLessonIndex];
+      const expected = String(lesson.solution || '');
+      if (!expected) return;
+      mcSelected = expected.slice(0, 2);
+      playSound('hint');
+      mentorSpeak('Hint: consider the piece on ' + expected.slice(0, 2).toUpperCase() + '.');
+      renderBoard();
+    }
+    function mcAnswer() {
+      if (!isMasterclassMode || mcDone) return;
+      const legend = legendsCurriculum[currentLegendIndex];
+      const lesson = legend.lessons[currentLessonIndex];
+      const expected = String(lesson.solution || '');
+      if (!expected) return;
+      playSound('hint');
+      mcSelected = expected.slice(0, 2);
+      handleSquareClick(expected.slice(2, 4));
     }
 
     function openMasterclass() {
@@ -1398,12 +1495,15 @@
         if (played !== expected) {
           game.undo();
           mcLastMove = [];
+          playSound('wrong');
           mentorSpeak('Not quite. Look again and try another move.');
           renderBoard();
           return;
         }
+        playSound(move.captured ? 'capture' : 'move');
         mcLastMove = [move.from, move.to];
         mcDone = true;
+        playSound('success');
         const btn = document.getElementById('mc-lesson-' + currentLegendIndex + '-' + currentLessonIndex);
         if (btn) { btn.classList.add('done'); btn.textContent = '\u2713 ' + lesson.title; }
         mentorSpeak(lesson.successText);
@@ -1445,6 +1545,7 @@
       if (played !== expected) {
         dailyGame.undo();
         dailyLastMove = [];
+        playSound('wrong');
         mentorSpeak(dailyStep === 0
           ? "That's not the best move. Look for a check, a capture or a threat."
           : "Close, but that's not the line. The position is back — try again.");
@@ -1452,6 +1553,7 @@
         return;
       }
 
+      playSound(move.captured ? 'capture' : 'move');
       dailyStep++;
       dailyLastMove = [move.from, move.to];
       renderBoard();
@@ -1475,6 +1577,7 @@
             })
           : null;
         if (replied) dailyLastMove = [replied.from, replied.to];
+        if (replied) playSound(replied.captured ? 'capture' : 'move');
         dailyStep++;
         dailyBusy = false;
         renderBoard();
@@ -1510,6 +1613,7 @@
       writeDailyProgress(solved, dailyIndex + 1);
 
       const last = dailyIndex === dailyPuzzles.length - 1;
+      playSound('success');
       mentorSpeak(last ? "Solved — that's all five!" : "Solved! Good calculation. Next one coming up.");
       setTimeout(() => {
         dailyIndex++;
