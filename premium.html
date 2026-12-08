@@ -120,7 +120,10 @@
     const SUPABASE_URL = 'https://svbhicghmnczkksvjxcy.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_ACJWlAOM3dRsZlUGHUgGgPhsAia';
     
-    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    // NOTE: must not be named "supabase" — the SDK's <script> already declares that
+    // global with var, and a top-level const of the same name is a SyntaxError that
+    // kills this whole script (so every button below would do nothing).
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     // ==========================================
     // 2. AUTH LOGIC
@@ -128,7 +131,7 @@
     
     // Check if user is already logged in when page loads
     async function checkAuth() {
-      const { data: { session } } = await supabase.auth.getSession();
+      const { data: { session } } = await sb.auth.getSession();
       
       if (session) {
         // User is logged in.
@@ -151,7 +154,7 @@
 
     // Trigger Google Login
     async function signInWithGoogle() {
-      const { data, error } = await supabase.auth.signInWithOAuth({
+      const { data, error } = await sb.auth.signInWithOAuth({
         provider: 'google',
         options: {
           redirectTo: window.location.href // Reload the same page after login
@@ -162,7 +165,7 @@
 
     // Sign Out
     async function logoutUser() {
-      await supabase.auth.signOut();
+      await sb.auth.signOut();
       localStorage.removeItem('kw-premium-active'); // Clear fake premium status
       showPage('page-signup');
     }
@@ -187,7 +190,7 @@
     }
 
     // Listen for auth changes (like when they come back from Google)
-    supabase.auth.onAuthStateChange((event, session) => {
+    sb.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_IN') {
         checkAuth();
       }
