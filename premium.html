@@ -205,6 +205,67 @@
     .daily-box.fs .board { width: min(100%, calc(100vh - 132px)); height: auto; }
     .daily-box.fs .board-empty { min-height: 0; }
 
+    /* ============ FEATURE CARDS ============ */
+    .feature-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .feature-card {
+      position: relative; text-align: left; font-family: inherit; color: var(--text); cursor: pointer;
+      background: linear-gradient(180deg, #121416, #0a0b0c);
+      border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px;
+      display: flex; flex-direction: column; gap: 8px;
+      transition: border-color 0.18s, transform 0.18s, box-shadow 0.18s;
+    }
+    .feature-card::before {
+      content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+      background: radial-gradient(circle at 100% 0%, rgba(163, 255, 18, 0.16), transparent 58%);
+      opacity: 0; transition: opacity 0.18s;
+    }
+    .feature-card:hover { border-color: rgba(163, 255, 18, 0.55); transform: translateY(-2px); box-shadow: 0 16px 34px rgba(0, 0, 0, 0.5); }
+    .feature-card:hover::before, .feature-card:focus-visible::before { opacity: 1; }
+    .feature-card:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+    .feature-card.hero { grid-column: 1 / -1; }
+    .feature-icon {
+      width: 36px; height: 36px; border-radius: 10px; flex: 0 0 auto;
+      background: rgba(163, 255, 18, 0.1); border: 1px solid rgba(163, 255, 18, 0.35);
+      display: flex; align-items: center; justify-content: center; font-size: 1.05rem;
+    }
+    .feature-card h4 { font-size: 0.92rem; font-weight: 900; letter-spacing: 0.01em; }
+    .feature-card p { color: var(--muted); font-size: 0.78rem; line-height: 1.5; }
+    .feature-cta { margin-top: 4px; font-size: 0.64rem; font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase; color: var(--lime); }
+
+    /* ============ FEATURE VIEW ============ */
+    #page-feature { max-width: 900px; }
+    .feature-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    .back-btn {
+      background: rgba(255, 255, 255, 0.04); border: 1px solid #2a2e32; color: var(--text);
+      font-weight: 800; font-size: 0.75rem; padding: 9px 13px; border-radius: 8px; cursor: pointer; font-family: inherit;
+    }
+    .back-btn:hover { border-color: var(--lime); color: var(--lime); }
+    .feature-hero {
+      display: flex; gap: 14px; align-items: flex-start;
+      background: linear-gradient(180deg, #121416, #0a0b0c);
+      border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin-bottom: 12px;
+    }
+    .feature-hero .feature-icon { width: 44px; height: 44px; font-size: 1.25rem; }
+    .feature-hero h2 { font-size: 1.35rem; font-weight: 900; letter-spacing: -0.01em; }
+    .feature-hero p { color: var(--muted); font-size: 0.84rem; line-height: 1.55; margin-top: 6px; }
+    .feature-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+    .lesson-card { background: #0f1113; border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+    .lesson-card h5 { font-size: 0.88rem; font-weight: 900; margin-bottom: 6px; }
+    .lesson-card p { color: var(--muted); font-size: 0.78rem; line-height: 1.55; }
+    .feature-mentor {
+      display: flex; gap: 12px; align-items: center;
+      background: #0b0d0e; border: 1px solid var(--line); border-left: 3px solid var(--lime);
+      border-radius: 14px; padding: 12px 14px;
+    }
+    .feature-mentor img { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; object-position: 50% 20%; flex: 0 0 auto; }
+    .feature-mentor p { font-size: 0.82rem; line-height: 1.55; color: #fff; }
+
+    @media (max-width: 760px) {
+      .feature-grid, .feature-list { grid-template-columns: 1fr; }
+      .feature-hero { padding: 16px; }
+      .feature-hero h2 { font-size: 1.15rem; }
+    }
+
     /* ERROR BANNER */
     .auth-error { display: none; width: 100%; max-width: 400px; padding: 12px 14px; border: 1px solid #ff6b6b; border-radius: 10px; background: #1a0d0d; color: #ffb3b3; font-size: 0.78rem; line-height: 1.5; margin-bottom: 8px; }
     .auth-error.show { display: block; }
@@ -305,6 +366,39 @@
       </div>
     </div>
 
+    <div class="feature-grid">
+      <button class="feature-card hero" type="button" onclick="openFeature('mentor')">
+        <div class="feature-icon" aria-hidden="true">♞</div>
+        <h4>Personal AI Chess Mentor</h4>
+        <p>Your own coach on call — game reviews, opening plans and plain-language answers for any position you're stuck in.</p>
+        <span class="feature-cta">Open your mentor →</span>
+      </button>
+      <button class="feature-card" type="button" onclick="openDaily()">
+        <div class="feature-icon" aria-hidden="true">♟</div>
+        <h4>Personalized Daily Puzzles</h4>
+        <p>Today's five positions, easiest first and tuned to your rating. Some need the whole line.</p>
+        <span class="feature-cta">Start Daily 5 →</span>
+      </button>
+      <button class="feature-card" type="button" onclick="openFeature('mistakes')">
+        <div class="feature-icon" aria-hidden="true">↺</div>
+        <h4>Improve From Your Own Mistakes</h4>
+        <p>Every blunder you make becomes a puzzle, set back one move before it happened.</p>
+        <span class="feature-cta">Review your games →</span>
+      </button>
+      <button class="feature-card" type="button" onclick="openFeature('masterclass')">
+        <div class="feature-icon" aria-hidden="true">♚</div>
+        <h4>World Championship Masterclass</h4>
+        <p>The games that decided the crown, taken apart move by move.</p>
+        <span class="feature-cta">Enter the masterclass →</span>
+      </button>
+      <button class="feature-card" type="button" onclick="openFeature('legends')">
+        <div class="feature-icon" aria-hidden="true">⚡</div>
+        <h4>Legends &amp; Their Tactics</h4>
+        <p>Steal a weapon from the players who changed the game — Tal, Capablanca, Morphy, Kasparov.</p>
+        <span class="feature-cta">Browse the legends →</span>
+      </button>
+    </div>
+
     <section class="daily-box" id="daily-box">
       <div class="daily-head">
         <div>
@@ -347,6 +441,26 @@
         </div>
       </div>
     </section>
+  </div>
+
+  <!-- PAGE 4: FEATURE VIEW -->
+  <div id="page-feature" class="page">
+    <div class="feature-top">
+      <button class="back-btn" type="button" onclick="closeFeature()">← Dashboard</button>
+      <span class="dash-badge">Premium</span>
+    </div>
+    <div class="feature-hero">
+      <div class="feature-icon" id="feature-icon" aria-hidden="true">♞</div>
+      <div>
+        <h2 id="feature-title">Feature</h2>
+        <p id="feature-sub"></p>
+      </div>
+    </div>
+    <div class="feature-list" id="feature-list"></div>
+    <div class="feature-mentor">
+      <img src="assets/mascot-knight.jpg" alt="Sir Knight, your KnightsWatch mentor">
+      <p id="feature-mentor-note"></p>
+    </div>
   </div>
 
   <!-- Load Chess.js Library (needed by the Daily 5 board) -->
@@ -446,6 +560,7 @@
           showPage('page-dashboard');
           renderStats();
           greetMentor(session.user.email);
+          routeFromHash();
         } else {
           showPage('page-paywall');
         }
@@ -550,6 +665,104 @@
       document.getElementById('best-rating').textContent = stats.best ? stats.best : '—';
       document.getElementById('solved-count').textContent = document.querySelectorAll('#daily-box .dot.solved').length;
     }
+
+    // ==========================================
+    // 5b. DASHBOARD FEATURE CARDS
+    // ==========================================
+    const FEATURES = {
+      mentor: {
+        icon: "♞",
+        title: "Personal AI Chess Mentor",
+        sub: "Your own coach on call — reviews, opening plans and plain-language answers, at any hour.",
+        items: [
+          { t: "Opening plans built around you", d: "Tell me your repertoire once and every recommendation stays inside lines you actually play." },
+          { t: "Ideas, not engine dumps", d: "Each suggestion comes with the reason, the plan behind it and the next few moves to aim for." },
+          { t: "Post-game debriefs", d: "Walk through the turning point of a game and leave with one concrete thing to practise." },
+          { t: "Ask anything", d: "Stuck on a structure or a rook ending? Describe the position and I'll set it up with you." }
+        ],
+        note: "Ask me anything after a game and I'll turn it into something you can practise today."
+      },
+      mistakes: {
+        icon: "↺",
+        title: "Improve From Your Own Mistakes",
+        sub: "Your blunders, turned into a personal puzzle set.",
+        items: [
+          { t: "Blunder detection", d: "Every game you play is scanned for the exact move where the evaluation flipped." },
+          { t: "Replay the position", d: "The board is set back one move before the error, so you can find what you missed." },
+          { t: "Repeat until it sticks", d: "Missed ideas return tomorrow, then in three days, until the pattern is yours." },
+          { t: "Track the theme", d: "Back-rank, pinned piece, loose knight: see which mistake keeps showing up in your games." }
+        ],
+        note: "Bring me a game you lost and I'll find the move that cost you it."
+      },
+      masterclass: {
+        icon: "♚",
+        title: "World Championship Masterclass",
+        sub: "The games that decided the crown, taken apart move by move.",
+        items: [
+          { t: "Fischer · Spassky, 1972", d: "Game 6, the queen sacrifice so clean that Spassky applauded from the board." },
+          { t: "Kasparov · Karpov, 1985", d: "Game 16 and the tactical storm that ended a decade of Karpov's reign." },
+          { t: "Carlsen · Karjakin, 2016", d: "The endgame squeeze in game 16, and the tiebreak that followed it." },
+          { t: "Ding · Nepomniachtchi, 2023", d: "The final rapid game, and the calm that decided the title." }
+        ],
+        note: "I'll set the critical position and quiz you before showing the winning move."
+      },
+      legends: {
+        icon: "⚡",
+        title: "Legends & Their Tactics",
+        sub: "Steal a weapon from the players who changed the game.",
+        items: [
+          { t: "Mikhail Tal", d: "The Magician from Riga — sacrifices you can't calculate, only feel." },
+          { t: "José Raúl Capablanca", d: "The endgame machine — how to win positions that look completely drawn." },
+          { t: "Paul Morphy", d: "Development as a weapon — punish every wasted move in the opening." },
+          { t: "Garry Kasparov", d: "The initiative — when to break the position open and keep the attack going." }
+        ],
+        note: "Pick a legend and I'll drill their signature pattern into your game."
+      }
+    };
+
+    function openFeature(key) {
+      const f = FEATURES[key];
+      if (!f) return;
+      document.getElementById('feature-icon').textContent = f.icon;
+      document.getElementById('feature-title').textContent = f.title;
+      document.getElementById('feature-sub').textContent = f.sub;
+      document.getElementById('feature-mentor-note').textContent = f.note;
+      document.getElementById('feature-list').innerHTML = f.items
+        .map((item) => `<article class="lesson-card"><h5>${item.t}</h5><p>${item.d}</p></article>`)
+        .join('');
+      showPage('page-feature');
+      if (location.hash !== '#' + key) history.pushState(null, '', '#' + key);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function closeFeature() {
+      history.pushState(null, '', location.pathname + location.search);
+      showPage('page-dashboard');
+    }
+
+    // The Daily Puzzles card is the same board that lives further down the page.
+    function openDaily() {
+      showPage('page-dashboard');
+      if (location.hash) history.pushState(null, '', location.pathname + location.search);
+      if (!dailyPuzzles.length && !dailyLoading) {
+        startDaily5();
+      } else if (dailyPuzzles.length && dailyIndex < dailyPuzzles.length) {
+        mentorSpeak("Back to it — the board is right below.");
+      } else if (dailyPuzzles.length) {
+        mentorSpeak("You've finished today's set. Load a new Daily 5 whenever you want.");
+      }
+      document.getElementById('daily-box').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function routeFromHash() {
+      const onDash = document.getElementById('page-dashboard').classList.contains('active');
+      const onFeature = document.getElementById('page-feature').classList.contains('active');
+      if (!onDash && !onFeature) return;
+      const key = (location.hash || '').replace('#', '');
+      if (FEATURES[key]) { openFeature(key); return; }
+      if (onFeature) showPage('page-dashboard');
+    }
+    window.addEventListener('hashchange', routeFromHash);
 
     // ==========================================
     // 6. DAILY 5 ENGINE (merged from daily5.html)
