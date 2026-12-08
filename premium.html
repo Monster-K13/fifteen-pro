@@ -1203,6 +1203,8 @@ const mentorMasterclass = [
 
     function openFeature(key) {
       isMasterclassMode = false;
+      // "Legends & Their Tactics" holds the playable legends + mentor masterclass games.
+      if (key === 'legends') { openMasterclass(); return; }
       const f = FEATURES[key];
       if (!f) return;
       document.getElementById('feature-icon').textContent = f.icon;
