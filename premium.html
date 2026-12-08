@@ -429,7 +429,7 @@
         <p>The games that decided the crown, taken apart move by move.</p>
         <span class="feature-cta">Enter the masterclass →</span>
       </button>
-      <button class="feature-card" type="button" onclick="openFeature('legends')">
+      <button class="feature-card" type="button" onclick="openLegendsTactics()">
         <div class="feature-icon" aria-hidden="true">⚡</div>
         <h4>Legends &amp; Their Tactics</h4>
         <p>Steal a weapon from the players who changed the game — Tal, Capablanca, Morphy, Kasparov.</p>
@@ -543,7 +543,17 @@
           <div class="board" id="mc-board"></div>
         </div>
       </div>
+    </div>
+  </div>
 
+
+  <!-- PAGE: LEGENDS & THEIR TACTICS (Mentor Masterclass games) -->
+  <div id="page-legends" class="page">
+    <div class="feature-top">
+      <button class="back-btn" type="button" onclick="closeLegendsTactics()">← Dashboard</button>
+      <span class="dash-badge">Premium</span>
+    </div>
+    <div id="legends-tactics-ui">
       <section id="mm-section" style="margin-top:16px;">
         <h3 style="font-size:1.05rem;font-weight:900;margin:0 0 8px;">Mentor Masterclass Games</h3>
         <div id="mm-game-list" class="legends-grid"></div>
@@ -604,6 +614,7 @@
 const mentorMasterclass = [
   {
     legendName: "Paul Morphy",
+    portrait: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/PaulCharlesMorphy.jpg/330px-PaulCharlesMorphy.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
     gameTitle: "The Opera Game (1858)",
     introText: "Greetings, Commander. This game was played in a box at the Paris Opera. Morphy shows us how to punish a king trapped in the center. Watch how he clears the board to deliver a flawless checkmate.",
     teachingSequence: [
@@ -624,6 +635,7 @@ const mentorMasterclass = [
   },
   {
     legendName: "Mikhail Tal",
+    portrait: "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Mikhail_Tal_1962.jpg/330px-Mikhail_Tal_1962.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
     gameTitle: "vs. Mikhail Botvinnik (1960)",
     introText: "Tal was the 'Magician from Riga'. He played moves that computers hated but humans feared. Let's look at how he sacrifices a knight to create total chaos against the World Champion.",
     teachingSequence: [
@@ -643,6 +655,7 @@ const mentorMasterclass = [
   },
   {
     legendName: "Bobby Fischer",
+    portrait: "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Bobby_Fischer_1972.jpg/330px-Bobby_Fischer_1972.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
     gameTitle: "The Game of the Century (1956)",
     introText: "At just 13 years old, Fischer played a move that shocked the world. He sacrificed his Queen against Donald Byrne. Let's see how he calculated this masterpiece.",
     teachingSequence: [
@@ -662,6 +675,7 @@ const mentorMasterclass = [
   },
   {
     legendName: "Garry Kasparov",
+    portrait: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Garri_Kasparow_%2818776605665%29_%28cropped%29_2.jpg/330px-Garri_Kasparow_%2818776605665%29_%28cropped%29_2.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
     gameTitle: "vs. Veselin Topalov (1999)",
     introText: "This is Kasparov's Immortal. A game of unbelievable calculation and aggression. Watch how he sacrifices a rook to keep the enemy king trapped in the center.",
     teachingSequence: [
@@ -681,6 +695,7 @@ const mentorMasterclass = [
   },
   {
     legendName: "Magnus Carlsen",
+    portrait: "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Magnus_Carlsen_Tata_2023_-_71_%28cropped_v4%29.jpg/330px-Magnus_Carlsen_Tata_2023_-_71_%28cropped_v4%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
     gameTitle: "vs. Sipke Ernst (2004)",
     introText: "This is Magnus's Immortal, played when he was just 13. It is a geometric masterpiece. Watch how he uses his pieces to create an inescapable mating net.",
     teachingSequence: [
@@ -1203,8 +1218,8 @@ const mentorMasterclass = [
 
     function openFeature(key) {
       isMasterclassMode = false;
-      // "Legends & Their Tactics" holds the playable legends + mentor masterclass games.
-      if (key === 'legends') { openMasterclass(); return; }
+      // "Legends & Their Tactics" holds the mentor masterclass games with legend portraits.
+      if (key === 'legends') { openLegendsTactics(); return; }
       const f = FEATURES[key];
       if (!f) return;
       document.getElementById('feature-icon').textContent = f.icon;
@@ -1311,6 +1326,7 @@ const mentorMasterclass = [
       if (!container) return;
       container.innerHTML = mentorMasterclass.map((g, i) =>
         `<button class="legend-card" type="button" onclick="selectMentorGame(${i})">
+           <img class="legend-avatar" src="${g.portrait || ''}" alt="${g.legendName}" loading="lazy" onerror="this.style.display='none'">
            <div class="legend-icon" aria-hidden="true">♚</div>
            <div class="legend-meta">
              <h4>${g.legendName}</h4>
@@ -1334,12 +1350,8 @@ const mentorMasterclass = [
       activeMasterclassData = null;
       const list = document.getElementById('mm-game-list');
       const lesson = document.getElementById('mm-lesson');
-      const legendsGrid = document.getElementById('legends-grid');
-      const mcPlay = document.querySelector('#masterclass-ui > .mc-play');
       if (list) list.style.display = '';
       if (lesson) lesson.hidden = true;
-      if (legendsGrid) legendsGrid.style.display = '';
-      if (mcPlay) mcPlay.style.display = '';
       const mentor = document.getElementById('mm-mentor-text');
       if (mentor) mentor.textContent = 'Choose a game to begin.';
     }
@@ -1357,14 +1369,8 @@ const mentorMasterclass = [
       mmOrientation = game.turn() === 'b' ? 'b' : 'w';
       const list = document.getElementById('mm-game-list');
       const lesson = document.getElementById('mm-lesson');
-      const legendsGrid = document.getElementById('legends-grid');
-      const mcPlay = document.querySelector('#masterclass-ui > .mc-play');
-      const mcLessons = document.getElementById('mc-lessons');
       if (list) list.style.display = 'none';
       if (lesson) lesson.hidden = false;
-      if (legendsGrid) legendsGrid.style.display = 'none';
-      if (mcPlay) mcPlay.style.display = 'none';
-      if (mcLessons) mcLessons.hidden = true;
       const title = document.getElementById('mm-game-title');
       if (title) title.textContent = g.legendName + ' — ' + g.gameTitle;
       const playBtn = document.getElementById('mm-play-next');
@@ -1526,13 +1532,6 @@ const mentorMasterclass = [
       activeMasterclassData = null;
       isTestingMode = false;
       mcSelected = null; mcLastMove = []; mcDone = false;
-      const list = document.getElementById('mm-game-list');
-      const lesson = document.getElementById('mm-lesson');
-      if (list) { list.style.display = ''; }
-      if (lesson) lesson.hidden = true;
-      renderMentorGameList();
-      const mmMentor = document.getElementById('mm-mentor-text');
-      if (mmMentor) mmMentor.textContent = 'Choose a game to begin.';
       showPage('page-masterclass');
       const grid = document.getElementById('legends-grid');
       const lessons = document.getElementById('mc-lessons');
@@ -1547,6 +1546,31 @@ const mentorMasterclass = [
       renderLegendsGrid();
       if (location.hash) history.pushState(null, '', location.pathname + location.search);
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openLegendsTactics() {
+      isMasterclassMode = false;
+      activeMasterclassData = null;
+      isTestingMode = false;
+      mmSelected = null; mmLastMove = []; mmDone = false;
+      const list = document.getElementById('mm-game-list');
+      const lesson = document.getElementById('mm-lesson');
+      if (list) { list.style.display = ''; }
+      if (lesson) lesson.hidden = true;
+      renderMentorGameList();
+      const mmMentor = document.getElementById('mm-mentor-text');
+      if (mmMentor) mmMentor.textContent = 'Choose a game to begin.';
+      showPage('page-legends');
+      if (location.hash) history.pushState(null, '', location.pathname + location.search);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function closeLegendsTactics() {
+      activeMasterclassData = null;
+      isTestingMode = false;
+      isMasterclassMode = false;
+      history.pushState(null, '', location.pathname + location.search);
+      showPage('page-dashboard');
     }
 
     function closeMasterclass() {
