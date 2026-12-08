@@ -58,6 +58,7 @@
 
     /* ============ DASHBOARD ============ */
     #page-dashboard { max-width: 1180px; }
+    #page-daily { max-width: 1180px; }
 
     .dash-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
     .dash-brand { font-weight: 900; font-size: 1.15rem; letter-spacing: 0.02em; display: flex; align-items: center; gap: 10px; }
@@ -347,25 +348,6 @@
       </div>
     </div>
 
-    <div class="stat-grid">
-      <div class="stat-card">
-        <span class="stat-label">🔥 Day streak</span>
-        <strong id="streak-count">0</strong>
-      </div>
-      <div class="stat-card">
-        <span class="stat-label">Solved today</span>
-        <strong><span id="solved-count">0</span><i>/5</i></strong>
-      </div>
-      <div class="stat-card">
-        <span class="stat-label">Puzzles solved</span>
-        <strong id="total-solved">0</strong>
-      </div>
-      <div class="stat-card">
-        <span class="stat-label">Best puzzle</span>
-        <strong id="best-rating">—</strong>
-      </div>
-    </div>
-
     <div class="feature-grid">
       <button class="feature-card hero" type="button" onclick="openFeature('mentor')">
         <div class="feature-icon" aria-hidden="true">♞</div>
@@ -375,7 +357,7 @@
       </button>
       <button class="feature-card" type="button" onclick="openDaily()">
         <div class="feature-icon" aria-hidden="true">♟</div>
-        <h4>Personalized Daily Puzzles</h4>
+        <h4>Daily Puzzles and streak</h4>
         <p>Today's five positions, easiest first and tuned to your rating. Some need the whole line.</p>
         <span class="feature-cta">Start Daily 5 →</span>
       </button>
@@ -397,6 +379,33 @@
         <p>Steal a weapon from the players who changed the game — Tal, Capablanca, Morphy, Kasparov.</p>
         <span class="feature-cta">Browse the legends →</span>
       </button>
+    </div>
+
+  </div>
+
+  <!-- PAGE 3b: DAILY PUZZLES (next page) -->
+  <div id="page-daily" class="page">
+    <div class="feature-top">
+      <button class="back-btn" type="button" onclick="closeDaily()">← Dashboard</button>
+      <span class="dash-badge">Premium</span>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-card">
+        <span class="stat-label">🔥 Day streak</span>
+        <strong id="streak-count">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Solved today</span>
+        <strong><span id="solved-count">0</span><i>/5</i></strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Puzzles solved</span>
+        <strong id="total-solved">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Best puzzle</span>
+        <strong id="best-rating">—</strong>
+      </div>
     </div>
 
     <section class="daily-box" id="daily-box">
@@ -441,7 +450,6 @@
         </div>
       </div>
     </section>
-  </div>
 
   <!-- PAGE 4: FEATURE VIEW -->
   <div id="page-feature" class="page">
@@ -754,17 +762,22 @@
     }
 
     // The Daily Puzzles card is the same board that lives further down the page.
-    function openDaily() {
+    function closeDaily() {
+      history.pushState(null, '', location.pathname + location.search);
       showPage('page-dashboard');
+    }
+
+    function openDaily() {
+      showPage('page-daily');
       if (location.hash) history.pushState(null, '', location.pathname + location.search);
       if (!dailyPuzzles.length && !dailyLoading) {
         startDaily5();
       } else if (dailyPuzzles.length && dailyIndex < dailyPuzzles.length) {
-        mentorSpeak("Back to it — the board is right below.");
+        mentorSpeak("Back to it — the board is right here.");
       } else if (dailyPuzzles.length) {
         mentorSpeak("You've finished today's set. Load a new Daily 5 whenever you want.");
       }
-      document.getElementById('daily-box').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function routeFromHash() {
