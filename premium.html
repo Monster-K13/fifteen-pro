@@ -11,25 +11,26 @@
 
   <style>
     :root {
-      --bg: #050505; --panel: #0d0e0f; --line: #1d2023;
+      --bg: #050505; --panel: #0d0e0f; --panel-2: #101214; --line: #1d2023;
       --lime: #a3ff12; --text: #f4f4f1; --muted: #8e949b;
       /* Board colours, merged from daily5.html */
       --sq-light: #eeeed2; --sq-dark: #769656;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
-    body { 
-      background-color: var(--bg); 
-      color: var(--text); 
-      min-height: 100vh; 
-      display: flex; 
-      flex-direction: column; 
-      align-items: center; 
-      justify-content: center; 
-      background: radial-gradient(circle at 50% 0%, #111a05 0%, #050505 60%); 
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 0;
+      background: radial-gradient(circle at 50% 0%, #111a05 0%, #050505 60%);
     }
-    
+    body.fs-open { overflow: hidden; }
+
     /* Pages */
-    .page { display: none; width: 100%; max-width: 400px; padding: 20px; }
+    .page { display: none; width: 100%; max-width: 400px; padding: 20px; margin: auto 0; }
     .page.active { display: block; }
 
     /* AUTH BOXES */
@@ -37,10 +38,10 @@
     .logo { font-weight: 900; font-size: 1.5rem; margin-bottom: 10px; }
     .logo span { color: var(--lime); }
     .auth-box p { color: var(--muted); font-size: 0.9rem; margin-bottom: 24px; }
-    
+
     .btn-google { background: #fff; color: #000; font-weight: 800; font-size: 1rem; width: 100%; padding: 14px; border: none; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; transition: transform 0.1s; }
     .btn-google:active { transform: scale(0.98); }
-    
+
     .auth-toggle { margin-top: 20px; font-size: 0.8rem; color: var(--muted); cursor: pointer; }
     .auth-toggle:hover { color: var(--lime); }
 
@@ -55,46 +56,83 @@
     .feature-item::before { content: "✓"; color: var(--lime); font-weight: 900; }
     .btn-unlock { background: var(--lime); color: #000; font-weight: 900; font-size: 1.1rem; width: 100%; padding: 16px; border: none; border-radius: 8px; cursor: pointer; text-transform: uppercase; }
 
-    /* DASHBOARD */
-    .dashboard-box { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px 18px; text-align: center; border-top: 4px solid var(--lime); }
-    .dash-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
-    .dash-top h2 { font-size: 1.35rem; color: var(--lime); }
-    .dash-user { color: var(--muted); font-size: 0.8rem; margin-bottom: 16px; }
-    .dash-user span { color: #fff; font-weight: 700; }
-    
+    /* ============ DASHBOARD ============ */
+    #page-dashboard { max-width: 1180px; }
+
+    .dash-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+    .dash-brand { font-weight: 900; font-size: 1.15rem; letter-spacing: 0.02em; display: flex; align-items: center; gap: 10px; }
+    .dash-brand span { color: var(--lime); }
+    .dash-badge { font-size: 0.62rem; font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase; color: var(--lime); border: 1px solid rgba(163, 255, 18, 0.5); background: rgba(163, 255, 18, 0.08); padding: 4px 8px; border-radius: 999px; }
+    .dash-actions { display: flex; align-items: center; gap: 12px; }
+    .dash-email { color: var(--muted); font-size: 0.78rem; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .btn-logout { background: transparent; border: 1px solid #ff6b6b; color: #ff6b6b; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 0.75rem; white-space: nowrap; }
 
-    /* STREAK + PROGRESS CIRCLES */
-    .streak-row { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 12px; }
-    .streak-flame { font-size: 1.05rem; }
-    .streak-label { color: var(--muted); font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.09em; }
-    .streak-value { font-size: 1.1rem; font-weight: 900; color: var(--lime); text-shadow: 0 0 16px rgba(163, 255, 18, 0.35); }
-    .progress-row { display: flex; gap: 10px; justify-content: center; margin-bottom: 18px; }
+    .stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .stat-card {
+      background: linear-gradient(180deg, #121416, #0b0c0d);
+      border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .stat-label { font-size: 0.64rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+    .stat-card strong { font-size: 1.65rem; font-weight: 900; color: var(--lime); line-height: 1; text-shadow: 0 0 18px rgba(163, 255, 18, 0.25); }
+    .stat-card strong i { font-style: normal; font-size: 0.85rem; color: var(--muted); text-shadow: none; font-weight: 700; }
+
+    /* ============ DAILY PUZZLE BOX ============ */
+    .daily-box {
+      background: linear-gradient(180deg, #101214 0%, #0a0b0c 100%);
+      border: 1px solid var(--line); border-top: 3px solid var(--lime);
+      border-radius: 18px; padding: 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.02);
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .daily-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .daily-head h3 { font-size: 1.05rem; font-weight: 900; letter-spacing: 0.02em; }
+    .daily-head p { color: var(--muted); font-size: 0.76rem; margin-top: 4px; }
+    .daily-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.04); border: 1px solid #2a2e32; color: var(--text);
+      font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em; padding: 8px 12px;
+      border-radius: 8px; cursor: pointer; white-space: nowrap;
+    }
+    .icon-btn:hover { border-color: var(--lime); color: var(--lime); }
+
+    /* progress dots */
+    .progress-row { display: flex; gap: 8px; justify-content: center; }
     .dot {
-      width: 34px; height: 34px; border-radius: 50%;
+      width: 28px; height: 28px; border-radius: 50%;
       background: #1d2023; border: 2px solid #333;
       display: flex; align-items: center; justify-content: center;
-      font-weight: 900; font-size: 0.85rem; color: #555; transition: 0.3s;
+      font-weight: 900; font-size: 0.75rem; color: #555; transition: 0.3s;
     }
     .dot.solved {
       background: var(--lime); border-color: var(--lime); color: #000;
       box-shadow: 0 0 15px rgba(163, 255, 18, 0.4);
     }
 
-    /* MASCOT */
-    .mentor { display: flex; gap: 12px; align-items: flex-start; text-align: left; margin-bottom: 16px; }
-    .mentor-avatar {
-      flex: 0 0 42px; width: 42px; height: 42px; border-radius: 50%;
-      background: radial-gradient(circle at 30% 25%, #1f2a10, #0d0e0f);
-      border: 1px solid rgba(163, 255, 18, 0.45); color: var(--lime);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 1.3rem; box-shadow: 0 0 18px rgba(163, 255, 18, 0.18);
+    .daily-body { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 18px; align-items: start; }
+
+    /* Mascot column */
+    .mascot-panel {
+      background: #0b0d0e; border: 1px solid var(--line); border-radius: 14px;
+      padding: 14px; display: flex; flex-direction: column; gap: 10px;
     }
+    .mascot-frame {
+      position: relative; border-radius: 12px; overflow: hidden;
+      background: #0d0e0f; border: 1px solid #24282c;
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.8), 0 10px 26px rgba(0, 0, 0, 0.5);
+    }
+    .mascot-frame::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(circle at 50% 15%, rgba(163, 255, 18, 0.10), transparent 62%),
+                  linear-gradient(180deg, transparent 62%, rgba(5, 5, 5, 0.85) 100%);
+    }
+    .mascot-logo { display: block; width: 100%; height: 190px; object-fit: cover; object-position: 50% 22%; }
+    .mentor-name { font-size: 0.8rem; font-weight: 900; letter-spacing: 0.05em; text-transform: uppercase; }
+    .mentor-name span { color: var(--muted); font-weight: 700; letter-spacing: 0.02em; text-transform: none; }
     .mentor-bubble {
-      flex: 1; min-height: 64px;
       background: #131517; border: 1px solid #2a2e32; border-left: 3px solid var(--lime);
-      border-radius: 12px; padding: 12px 14px;
-      color: #fff; font-size: 0.88rem; line-height: 1.45;
+      border-radius: 12px; padding: 12px 14px; min-height: 74px;
+      color: #fff; font-size: 0.85rem; line-height: 1.5;
     }
     .mentor-bubble::after {
       content: ""; display: inline-block; width: 7px; height: 1em; margin-left: 2px;
@@ -103,38 +141,82 @@
     .mentor-bubble.typing::after { opacity: 1; animation: caret 1s steps(1) infinite; }
     @keyframes caret { 50% { opacity: 0; } }
 
-    /* SETUP / TRAINING */
-    .setup-copy { color: var(--muted); font-size: 0.85rem; line-height: 1.5; }
-    .btn { background: var(--lime); color: #000; font-weight: 900; font-size: 1rem; width: 100%; padding: 14px; border: none; border-radius: 8px; cursor: pointer; text-transform: uppercase; margin-top: 15px; }
+    .setup-copy { color: var(--muted); font-size: 0.78rem; line-height: 1.5; }
+    .btn { background: var(--lime); color: #000; font-weight: 900; font-size: 0.95rem; width: 100%; padding: 13px; border: none; border-radius: 8px; cursor: pointer; text-transform: uppercase; margin-top: 10px; }
     .btn:disabled { background: #333; color: #888; cursor: not-allowed; }
-    .btn-ghost { background: transparent; border: 1px solid #2a2e32; color: var(--muted); }
+    .btn-ghost { background: transparent; border: 1px solid #2a2e32; color: var(--muted); margin-top: 0; }
     .btn-ghost:hover { color: #fff; border-color: #3f444a; }
 
-    /* DAILY 5 BOARD (merged from daily5.html) */
+    /* Board stage */
+    .board-stage { display: flex; align-items: center; justify-content: center; min-height: 360px; padding: 4px; }
+    .board-empty {
+      width: 100%; height: 100%; min-height: 360px; border: 1px dashed #262a2e; border-radius: 12px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+      color: #4a5056; text-align: center;
+    }
+    .board-empty span { font-size: 2.6rem; color: #2f3438; }
+    .board-empty p { font-size: 0.8rem; line-height: 1.5; }
+    #daily-box.playing .board-empty { display: none; }
+
     .board {
-      width: 100%; aspect-ratio: 1; margin: 0 auto;
-      background: var(--sq-light); border-radius: 4px; border: 4px solid #2a2e32;
+      width: min(100%, 560px); aspect-ratio: 1; margin: 0 auto;
+      background: var(--sq-light); border-radius: 6px; border: 4px solid #2a2e32;
       display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
       overflow: hidden; touch-action: manipulation; user-select: none; -webkit-user-select: none;
-    }
-    .sq {
-      position: relative; width: 100%; height: 100%;
-      display: flex; align-items: center; justify-content: center; cursor: pointer;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
     }
     .board:empty { display: none; }
+    .sq { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; cursor: pointer; }
     .sq.light { background: var(--sq-light); }
     .sq.dark { background: var(--sq-dark); }
-    .sq.hl { box-shadow: inset 0 0 0 4px rgba(255, 235, 59, 0.8); }
-    .piece-img { width: 90%; height: 90%; object-fit: contain; pointer-events: none; }
+    .sq.hl { box-shadow: inset 0 0 0 4px rgba(255, 235, 59, 0.85); }
+    .sq.last { box-shadow: inset 0 0 0 100px rgba(163, 255, 18, 0.28); }
+    .sq.last.hl { box-shadow: inset 0 0 0 4px rgba(255, 235, 59, 0.85), inset 0 0 0 100px rgba(163, 255, 18, 0.28); }
+    .piece-img { width: 92%; height: 92%; object-fit: contain; pointer-events: none; }
     .coord { position: absolute; font-size: 10px; font-weight: 800; pointer-events: none; opacity: 0.8; }
     .coord.file { bottom: 2px; right: 3px; }
     .coord.rank { top: 2px; left: 3px; }
     .sq.light .coord { color: var(--sq-dark); }
     .sq.dark .coord { color: var(--sq-light); }
 
+    /* ============ FULL-SCREEN BOARD ============ */
+    .daily-box.fs {
+      position: fixed; inset: 0; z-index: 80; border-radius: 0; border: none; border-top: 3px solid var(--lime);
+      padding: 16px 22px 20px; gap: 12px; overflow: hidden;
+      background: radial-gradient(circle at 50% 0%, #101807 0%, #050505 62%);
+    }
+    .daily-box.fs .daily-body { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 26px; }
+    .daily-box.fs .mascot-panel { width: min(340px, 28vw); flex: 0 0 auto; }
+    .daily-box.fs .mascot-logo { height: min(30vh, 260px); }
+    .daily-box.fs .mentor-bubble { min-height: 96px; font-size: 0.9rem; }
+    .daily-box.fs .board-stage { flex: 1 1 auto; min-width: 0; min-height: 0; height: 100%; }
+    /* Square, and never taller than the space under the header. */
+    .daily-box.fs .board { width: min(100%, calc(100vh - 132px)); height: auto; }
+    .daily-box.fs .board-empty { min-height: 0; }
+
     /* ERROR BANNER */
-    .auth-error { display: none; width: 100%; max-width: 400px; padding: 12px 14px; border: 1px solid #ff6b6b; border-radius: 10px; background: #1a0d0d; color: #ffb3b3; font-size: 0.78rem; line-height: 1.5; }
+    .auth-error { display: none; width: 100%; max-width: 400px; padding: 12px 14px; border: 1px solid #ff6b6b; border-radius: 10px; background: #1a0d0d; color: #ffb3b3; font-size: 0.78rem; line-height: 1.5; margin-bottom: 8px; }
     .auth-error.show { display: block; }
+
+    @media (max-width: 980px) {
+      .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .daily-body { grid-template-columns: 1fr; }
+      .mascot-panel { flex-direction: row; flex-wrap: wrap; align-items: center; }
+      .mascot-frame { flex: 0 0 96px; }
+      .mascot-logo { height: 96px; width: 96px; object-position: 50% 20%; }
+      .mentor-name { flex: 1 1 100%; }
+      .mentor-bubble { flex: 1 1 100%; }
+      #setup-area, #again-btn { flex: 1 1 100%; }
+      .board-stage { min-height: 0; }
+
+      .daily-box.fs { padding: 10px 12px 14px; overflow-y: auto; }
+      .daily-box.fs .daily-body { flex-direction: column; gap: 12px; align-items: stretch; }
+      .daily-box.fs .mascot-panel { width: auto; flex: 0 0 auto; }
+      .daily-box.fs .mascot-frame { flex: 0 0 60px; }
+      .daily-box.fs .mascot-logo { height: 60px; width: 60px; }
+      .daily-box.fs .mentor-bubble { min-height: 0; }
+      .daily-box.fs .board { width: 100%; height: auto; margin: 0 auto; }
+    }
   </style>
 </head>
 <body>
@@ -185,41 +267,75 @@
 
   <!-- PAGE 3: DASHBOARD -->
   <div id="page-dashboard" class="page">
-    <div class="dashboard-box">
-      <div class="dash-top">
-        <h2>Premium Active</h2>
+    <div class="dash-header">
+      <div class="dash-brand">KNIGHTS<span>WATCH</span> <span class="dash-badge">Premium</span></div>
+      <div class="dash-actions">
+        <span class="dash-email" id="user-email">User</span>
         <button class="btn-logout" onclick="logoutUser()">Sign Out</button>
       </div>
-      <p class="dash-user">Welcome, <span id="user-email">User</span></p>
+    </div>
 
-      <div class="streak-row">
-        <span class="streak-flame" aria-hidden="true">🔥</span>
-        <span class="streak-label">Day streak</span>
-        <span class="streak-value" id="streak-count">0</span>
+    <div class="stat-grid">
+      <div class="stat-card">
+        <span class="stat-label">🔥 Day streak</span>
+        <strong id="streak-count">0</strong>
       </div>
-      <div class="progress-row" aria-label="Daily 5 progress">
-        <div class="dot" id="circle-0">1</div>
-        <div class="dot" id="circle-1">2</div>
-        <div class="dot" id="circle-2">3</div>
-        <div class="dot" id="circle-3">4</div>
-        <div class="dot" id="circle-4">5</div>
+      <div class="stat-card">
+        <span class="stat-label">Solved today</span>
+        <strong><span id="solved-count">0</span><i>/5</i></strong>
       </div>
-
-      <div class="mentor">
-        <div class="mentor-avatar" aria-hidden="true">♞</div>
-        <p class="mentor-bubble" id="mentor-text" aria-live="polite">Ready for today's five puzzles?</p>
+      <div class="stat-card">
+        <span class="stat-label">Puzzles solved</span>
+        <strong id="total-solved">0</strong>
       </div>
-
-      <div id="setup-area">
-        <p class="setup-copy">Five puzzles picked from Lichess, easy to hard. Solve all of them to grow your streak.</p>
-        <button class="btn" id="load-daily5" type="button" onclick="startDaily5()">Load Daily 5</button>
-      </div>
-
-      <div id="training-area" hidden>
-        <div class="board" id="board"></div>
-        <button class="btn btn-ghost" id="again-btn" type="button" onclick="startDaily5()" hidden>Load a new Daily 5</button>
+      <div class="stat-card">
+        <span class="stat-label">Best puzzle</span>
+        <strong id="best-rating">—</strong>
       </div>
     </div>
+
+    <section class="daily-box" id="daily-box">
+      <div class="daily-head">
+        <div>
+          <h3>Daily Puzzles</h3>
+          <p>Five Lichess positions, easiest first. Some need the whole line, not just the first move.</p>
+        </div>
+        <div class="daily-tools">
+          <div class="progress-row" aria-label="Daily 5 progress">
+            <div class="dot" id="circle-0">1</div>
+            <div class="dot" id="circle-1">2</div>
+            <div class="dot" id="circle-2">3</div>
+            <div class="dot" id="circle-3">4</div>
+            <div class="dot" id="circle-4">5</div>
+          </div>
+          <button class="icon-btn" id="fs-btn" type="button" onclick="toggleFullscreen()">⛶ Full screen</button>
+        </div>
+      </div>
+
+      <div class="daily-body">
+        <aside class="mascot-panel">
+          <div class="mascot-frame">
+            <img class="mascot-logo" src="assets/mascot-knight.jpg" alt="Sir Knight, your KnightsWatch mentor">
+          </div>
+          <div class="mentor-name">Sir Knight <span>· your mentor</span></div>
+          <p class="mentor-bubble" id="mentor-text" aria-live="polite">Ready for today's five puzzles?</p>
+
+          <div id="setup-area">
+            <p class="setup-copy">Load today's set and I'll walk you through each line move by move.</p>
+            <button class="btn" id="load-daily5" type="button" onclick="startDaily5()">Load Daily 5</button>
+          </div>
+          <button class="btn btn-ghost" id="again-btn" type="button" onclick="startDaily5()" hidden>Load a new Daily 5</button>
+        </aside>
+
+        <div class="board-stage">
+          <div class="board-empty" id="board-empty">
+            <span>♞</span>
+            <p>Your board is ready when you are.</p>
+          </div>
+          <div class="board" id="board"></div>
+        </div>
+      </div>
+    </section>
   </div>
 
   <!-- Load Chess.js Library (needed by the Daily 5 board) -->
@@ -231,7 +347,7 @@
     // ==========================================
     const SUPABASE_URL = 'https://svbhicghmnczkksvjxcy.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_ha5Fg7QwN3E4wh1nlJInxw_Db-JGs8B';
-    
+
     // NOTE: must not be named "supabase" — the SDK's <script> already declares that
     // global with var, and a top-level const of the same name is a SyntaxError that
     // kills this whole script (so every button below would do nothing).
@@ -283,7 +399,7 @@
         return true; // network hiccup: let the normal flow try
       }
     }
-    
+
     // Supabase normally consumes the redirect itself, but if the tokens arrive as
     // ?code= (PKCE) on a fresh load we finish the exchange by hand instead of
     // silently staying on the sign-up box.
@@ -305,18 +421,19 @@
     // Check if user is already logged in when page loads
     async function checkAuth() {
       const { data: { session } } = await sb.auth.getSession();
-      
+
       if (session) {
         cleanUrl();
         // User is logged in.
         document.getElementById('user-email').textContent = session.user.email;
-        
+
         // Check if they are premium (using a fake check for now)
         // In the future, we will ask Supabase: "Does this user have an active subscription?"
         const isPremium = localStorage.getItem('kw-premium-active') === 'true';
-        
+
         if (isPremium) {
           showPage('page-dashboard');
+          renderStats();
           greetMentor(session.user.email);
         } else {
           showPage('page-paywall');
@@ -359,6 +476,7 @@
       // For testing right now, clicking this will "unlock" the dashboard
       localStorage.setItem('kw-premium-active', 'true');
       showPage('page-dashboard');
+      renderStats();
       greetMentor(document.getElementById('user-email').textContent);
     }
 
@@ -392,7 +510,38 @@
     }
 
     // ==========================================
-    // 5. DAILY 5 ENGINE (merged from daily5.html)
+    // 5. DASHBOARD STATS
+    // ==========================================
+    // Kept in localStorage for now; a real subscription will read these from Supabase.
+    const STATS_KEY = 'kw-stats';
+    let stats = { streak: 0, total: 0, best: 0 };
+
+    function loadStats() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STATS_KEY) || '{}');
+        stats = {
+          streak: Number(raw.streak) || 0,
+          total: Number(raw.total) || 0,
+          best: Number(raw.best) || 0
+        };
+      } catch (e) {
+        stats = { streak: 0, total: 0, best: 0 };
+      }
+    }
+
+    function saveStats() {
+      try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (e) {}
+    }
+
+    function renderStats() {
+      document.getElementById('streak-count').textContent = stats.streak;
+      document.getElementById('total-solved').textContent = stats.total;
+      document.getElementById('best-rating').textContent = stats.best ? stats.best : '—';
+      document.getElementById('solved-count').textContent = document.querySelectorAll('#daily-box .dot.solved').length;
+    }
+
+    // ==========================================
+    // 6. DAILY 5 ENGINE (merged from daily5.html)
     // ==========================================
     const DAILY_TOTAL = 5;
     const BOARD_FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
@@ -403,6 +552,10 @@
     let dailySelected = null;
     let dailyOrientation = 'w';
     let dailyLoading = false;
+    let dailyStep = 0;      // how far into puzzle.solution we are
+    let dailyDone = false;  // current puzzle already solved
+    let dailyBusy = false;  // true while the opponent's reply is being played
+    let dailyLastMove = []; // squares of the last move, for the highlight
 
     // Lichess' open-source cburnett piece set, served as plain SVGs.
     function getPieceImage(color, type) {
@@ -415,6 +568,7 @@
         if (!circle) continue;
         if (reset) circle.classList.remove('solved');
       }
+      renderStats();
     }
 
     async function startDaily5() {
@@ -428,9 +582,9 @@
       const loadBtn = document.getElementById('load-daily5');
       const againBtn = document.getElementById('again-btn');
       document.getElementById('setup-area').hidden = true;
-      document.getElementById('training-area').hidden = false;
-      document.getElementById('board').innerHTML = "";
       againBtn.hidden = true;
+      document.getElementById('daily-box').classList.add('playing');
+      document.getElementById('board').innerHTML = "";
       if (loadBtn) { loadBtn.disabled = true; loadBtn.textContent = "Fetching…"; }
       setProgressCircles(true);
       mentorSpeak("Connecting to Lichess and fetching puzzles…");
@@ -468,7 +622,7 @@
         loadPuzzle();
       } catch (err) {
         mentorSpeak("I couldn't load puzzles from Lichess. Check your connection and try again.");
-        document.getElementById('training-area').hidden = true;
+        document.getElementById('daily-box').classList.remove('playing');
         document.getElementById('setup-area').hidden = false;
         if (loadBtn) { loadBtn.disabled = false; loadBtn.textContent = "Load Daily 5"; }
       } finally {
@@ -486,8 +640,17 @@
       dailyGame = new Chess(puzzle.fen);
       dailySelected = null;
       dailyOrientation = dailyGame.turn() === 'b' ? 'b' : 'w';
+      dailyStep = 0;
+      dailyDone = false;
+      dailyBusy = false;
+      dailyLastMove = [];
 
-      mentorSpeak(`Puzzle ${dailyIndex + 1} of ${dailyPuzzles.length} (rating ${puzzle.rating}). You play ${dailyOrientation === 'w' ? 'White' : 'Black'} — find the best move.`);
+      const youPlay = dailyOrientation === 'w' ? 'White' : 'Black';
+      const userMoves = Math.ceil(puzzle.solution.length / 2);
+      const depth = userMoves > 1
+        ? `This one runs ${userMoves} moves deep, so I'll play the replies for you. `
+        : '';
+      mentorSpeak(`Puzzle ${dailyIndex + 1} of ${dailyPuzzles.length} (rating ${puzzle.rating}). ${depth}You play ${youPlay} — find the best move.`);
       renderBoard();
     }
 
@@ -508,6 +671,7 @@
           const sq = document.createElement('div');
           sq.className = `sq ${(r + c) % 2 === 0 ? 'light' : 'dark'}`;
           if (dailySelected === sqName) sq.classList.add('hl');
+          if (dailyLastMove.indexOf(sqName) !== -1) sq.classList.add('last');
 
           if (piece) {
             const img = document.createElement('img');
@@ -537,29 +701,27 @@
       }
     }
 
-    function completeDaily5() {
-      document.getElementById('board').innerHTML = "";
-      const streakEl = document.getElementById('streak-count');
-      streakEl.textContent = parseInt(streakEl.textContent, 10) + 1;
-      document.getElementById('again-btn').hidden = false;
-      mentorSpeak("Daily 5 Complete! Streak increased!");
-    }
-
+    // Play the line so far, moving both sides, and check the user's move each time.
     function handleSquareClick(square) {
-      if (dailyIndex >= dailyPuzzles.length) return;
+      if (dailyBusy || dailyDone || dailyIndex >= dailyPuzzles.length) return;
+
       const puzzle = dailyPuzzles[dailyIndex];
       const piece = dailyGame.get(square);
 
+      if (dailySelected === square) {
+        dailySelected = null;
+        renderBoard();
+        return;
+      }
       if (piece && piece.color === dailyGame.turn()) {
         dailySelected = square;
         renderBoard();
         return;
       }
-
       if (!dailySelected) return;
 
-      const solutionUci = puzzle.solution[0] || "";
-      const promotion = solutionUci.length > 4 ? solutionUci[4] : 'q';
+      const expected = String(puzzle.solution[dailyStep] || "");
+      const promotion = expected.length > 4 ? expected[4] : 'q';
       const move = dailyGame.move({ from: dailySelected, to: square, promotion });
       dailySelected = null;
 
@@ -568,22 +730,125 @@
         return;
       }
 
-      const userMoveUci = move.from + move.to + (move.promotion ? move.promotion : '');
+      const played = move.from + move.to + (move.promotion || "");
 
-      if (userMoveUci === solutionUci) {
-        document.getElementById('circle-' + dailyIndex).classList.add('solved');
-        mentorSpeak("Correct! Well done.");
-        renderBoard();
-        setTimeout(() => {
-          dailyIndex++;
-          loadPuzzle();
-        }, 1000);
-      } else {
+      // Wrong move: take it back and let them try the position again.
+      if (played !== expected) {
         dailyGame.undo();
-        mentorSpeak("Incorrect, try again!");
+        dailyLastMove = [];
+        mentorSpeak(dailyStep === 0
+          ? "That's not the best move. Look for a check, a capture or a threat."
+          : "Close, but that's not the line. The position is back — try again.");
         renderBoard();
+        return;
       }
+
+      dailyStep++;
+      dailyLastMove = [move.from, move.to];
+      renderBoard();
+
+      if (dailyStep >= puzzle.solution.length) {
+        solveCurrentPuzzle();
+        return;
+      }
+
+      // The opponent's answer is the next entry of the solution; play it for them.
+      const replyUci = String(puzzle.solution[dailyStep] || "");
+      dailyBusy = true;
+
+      // Correct so far — show the reply after a beat so the move is readable.
+      setTimeout(() => {
+        const replied = replyUci
+          ? dailyGame.move({
+              from: replyUci.slice(0, 2),
+              to: replyUci.slice(2, 4),
+              promotion: replyUci.length > 4 ? replyUci[4] : 'q'
+            })
+          : null;
+        if (replied) dailyLastMove = [replied.from, replied.to];
+        dailyStep++;
+        dailyBusy = false;
+        renderBoard();
+
+        if (dailyStep >= puzzle.solution.length) {
+          solveCurrentPuzzle();
+        } else {
+          const left = Math.ceil((puzzle.solution.length - dailyStep) / 2);
+          mentorSpeak(`${replied ? replied.san + '. ' : ''}Good — now find the next move.${left > 1 ? ` ${left} to go.` : ''}`);
+        }
+      }, 600);
     }
+
+    function solveCurrentPuzzle() {
+      dailyDone = true;
+      dailyBusy = false;
+
+      const puzzle = dailyPuzzles[dailyIndex];
+      const circle = document.getElementById('circle-' + dailyIndex);
+      if (circle) circle.classList.add('solved');
+
+      stats.total += 1;
+      if (puzzle && puzzle.rating > stats.best) stats.best = puzzle.rating;
+      saveStats();
+      renderStats();
+
+      const last = dailyIndex === dailyPuzzles.length - 1;
+      mentorSpeak(last ? "Solved — that's all five!" : "Solved! Good calculation. Next one coming up.");
+      setTimeout(() => {
+        dailyIndex++;
+        loadPuzzle();
+      }, 1300);
+    }
+
+    function completeDaily5() {
+      document.getElementById('board').innerHTML = "";
+      dailyLastMove = [];
+      dailySelected = null;
+      document.getElementById('daily-box').classList.remove('playing');
+      document.getElementById('again-btn').hidden = false;
+
+      stats.streak += 1;
+      saveStats();
+      renderStats();
+      mentorSpeak("Daily 5 Complete! Streak increased!");
+    }
+
+    // ==========================================
+    // 7. FULL-SCREEN BOARD
+    // ==========================================
+    function setFullscreen(on) {
+      const box = document.getElementById('daily-box');
+      const btn = document.getElementById('fs-btn');
+      box.classList.toggle('fs', !!on);
+      document.body.classList.toggle('fs-open', !!on);
+      btn.textContent = on ? '⛶ Exit full screen' : '⛶ Full screen';
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+
+    function toggleFullscreen() {
+      const box = document.getElementById('daily-box');
+      const turningOn = !box.classList.contains('fs');
+      setFullscreen(turningOn);
+
+      // Native fullscreen when the browser allows it; the CSS class is the fallback.
+      try {
+        if (turningOn && box.requestFullscreen) {
+          box.requestFullscreen().catch(() => {});
+        } else if (!turningOn && document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+      } catch (e) {}
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement) setFullscreen(false);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && document.getElementById('daily-box').classList.contains('fs')) {
+        setFullscreen(false);
+      }
+    });
 
     // ==========================================
     // UTILS
@@ -592,6 +857,7 @@
       document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
       const target = document.getElementById(pageId);
       if (target) target.classList.add('active');
+      setFullscreen(false);
     }
 
     // Listen for auth changes (like when they come back from Google)
@@ -603,6 +869,8 @@
 
     // Run auth check on load
     (async () => {
+      loadStats();
+      renderStats();
       await finishReturnedLogin();
       await checkAuth();
       cleanUrl();
