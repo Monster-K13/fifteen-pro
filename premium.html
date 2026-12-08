@@ -59,9 +59,15 @@
     .dashboard-box p { color: var(--muted); font-size: 0.9rem; margin-bottom: 20px; }
     
     .btn-logout { background: transparent; border: 1px solid #ff6b6b; color: #ff6b6b; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+
+    /* ERROR BANNER */
+    .auth-error { display: none; width: 100%; max-width: 400px; padding: 12px 14px; border: 1px solid #ff6b6b; border-radius: 10px; background: #1a0d0d; color: #ffb3b3; font-size: 0.78rem; line-height: 1.5; }
+    .auth-error.show { display: block; }
   </style>
 </head>
 <body>
+
+  <div id="auth-error" class="auth-error" role="alert"></div>
 
   <!-- PAGE 1A: SIGN UP -->
   <div id="page-signup" class="page active">
@@ -128,6 +134,42 @@
     // ==========================================
     // 2. AUTH LOGIC
     // ==========================================
+
+    // Visible errors: without these a failed sign-in just drops you back here
+    // on the sign-up box with no explanation at all.
+    function showAuthError(message) {
+      const el = document.getElementById('auth-error');
+      el.textContent = message;
+      el.classList.add('show');
+    }
+    function clearAuthError() {
+      document.getElementById('auth-error').classList.remove('show');
+    }
+
+    // Supabase sends failures back in the URL after the Google round trip.
+    (function reportReturnedError() {
+      const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      const query = new URLSearchParams(window.location.search);
+      const reason = hash.get('error_description') || query.get('error_description') ||
+                     hash.get('error') || query.get('error');
+      if (reason) showAuthError('Sign-in failed: ' + reason.replace(/\+/g, ' '));
+    })();
+
+    // The publishable key is public, but it can be rotated or mistyped; if it is
+    // not accepted, every sign-in ends with no session and nothing to show why.
+    async function checkKey() {
+      try {
+        const res = await fetch(SUPABASE_URL + '/auth/v1/settings', { headers: { apikey: SUPABASE_KEY } });
+        if (res.ok) return true;
+        const body = await res.json().catch(() => ({}));
+        if (res.status === 401) {
+          showAuthError('Google sign-in cannot finish: Supabase rejected the publishable key in premium.html (' + (body.message || 'Invalid API key') + '). Copy the current Publishable key from your Supabase dashboard (Settings \u2192 API Keys) into SUPABASE_KEY.');
+        }
+        return false;
+      } catch (e) {
+        return true; // network hiccup: let the normal flow try
+      }
+    }
     
     // Check if user is already logged in when page loads
     async function checkAuth() {
@@ -154,13 +196,19 @@
 
     // Trigger Google Login
     async function signInWithGoogle() {
-      const { data, error } = await sb.auth.signInWithOAuth({
+      clearAuthError();
+      if (!window.supabase) {
+        showAuthError('Could not load the Supabase library. Check your connection and reload.');
+        return;
+      }
+      const { error } = await sb.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: window.location.href // Reload the same page after login
+          // Come back to this exact page, without any leftover ?code= it arrived with.
+          redirectTo: window.location.origin + window.location.pathname
         }
       });
-      if (error) alert("Error: " + error.message);
+      if (error) showAuthError('Could not start Google sign-in: ' + error.message);
     }
 
     // Sign Out
@@ -198,6 +246,7 @@
 
     // Run auth check on load
     checkAuth();
+    checkKey();
   </script>
 </body>
 </html>
