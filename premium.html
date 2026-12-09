@@ -614,103 +614,106 @@
 const mentorMasterclass = [
   {
     legendName: "Paul Morphy",
-    portrait: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/PaulCharlesMorphy.jpg/330px-PaulCharlesMorphy.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    portrait: "assets/legends/330px-paulcharlesmorphy.jpg",
     gameTitle: "The Opera Game (1858)",
-    introText: "Greetings, Commander. This game was played in a box at the Paris Opera. Morphy shows us how to punish a king trapped in the center. Watch how he clears the board to deliver a flawless checkmate.",
+    introText: "Greetings, Commander. Morphy played this game in a box at the Paris Opera. He shows us how to punish a king that has no safe squares. Watch how he gives up his bishop and then his queen to open the back rank.",
     teachingSequence: [
-      { fen: "r1bq1rk1/ppp2ppp/8/8/8/8/PPP2PPP/R1BQK2R w KQ - 0 1", move: "a1d1", explanation: "Morphy brings his rook to the d-file. Every piece must join the attack. He threatens Rd8+." },
-      { fen: "r1bq1rk1/ppp2ppp/8/8/8/8/PPP2PPP/3R2K1 w - - 0 1", move: "d1d7", explanation: "Rxd7! A stunning sacrifice. Morphy gives up his rook to drag the enemy king out into the open." },
-      { fen: "r1b1k2r/ppp2ppp/8/8/8/8/PPP2PPP/3R2K1 w - - 0 1", move: "e8d7", explanation: "Kxd7. Black has no choice but to capture, but now the king is exposed to the Queen and Knight." },
-      { fen: "r1b1k2r/ppp2ppp/8/8/8/8/PPP2PPP/3R2K1 w - - 0 1", move: "d1d8", explanation: "Rd8+!! The final blow. The king is forced back, setting up the beautiful smothered mate." }
+      { fen: "4kb1r/p2rqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 1 14", move: "b5d7", explanation: "Bxd7+! Morphy gives up his bishop to pull the black knight onto d7. The check keeps Black busy, and the rook on d1 gets a clear file." },
+      { fen: "4kb1r/p2B1ppp/4qn2/4p1B1/4P3/1Q6/PPP2PPP/2KR4 b k - 0 15", move: "f6d7", explanation: "Nxd7. Black must take the bishop, but the knight now blocks its own back rank. That block is the trap." },
+      { fen: "4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 16", move: "b3b8", explanation: "Qb8+!! The queen sacrifice. Morphy pulls the knight off d7 with check, so the d-file opens for his rook." },
+      { fen: "1Q2kb1r/p2n1ppp/4q3/4p1B1/4P3/8/PPP2PPP/2KR4 b k - 1 16", move: "d7b8", explanation: "Nxb8. Black takes the queen, but the knight leaves the back rank. Every square around the king is now blocked by Black's own pieces." },
+      { fen: "1n2kb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2KR4 w k - 0 17", move: "d1d8", explanation: "Rd8#. The rook delivers mate. The king cannot move, and no black piece can block the check." }
     ],
-    trick: "The Trick: When the enemy king is trapped in the center, look for forcing moves—Checks and Captures. Do not worry about losing material. Time and king safety are more valuable than any piece.",
+    trick: "The Trick: When the enemy king has no escape squares, look at the pieces that block them. Give material to remove a defender. A blocked back rank loses the game.",
     testPuzzle: {
-      introText: "Here is a similar position. The Black king is exposed. Use Morphy's trick to deliver checkmate.",
+      introText: "Here is a similar idea. The Black king sits behind its own pawns and the rook is free to enter. Find the mate.",
       fen: "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1",
       solution: ["d1d8"],
-      hint: "Look for a back-rank check that forces the king to move behind its pawns.",
-      answer: "Rd8#. The rook delivers checkmate because the Black king is trapped by its own pawns.",
-      successText: "Flawless. You found the forcing move just like Morphy. The back rank is the ultimate weakness."
+      hint: "Look at the back rank. Which white piece can use it?",
+      answer: "Rd8#. The rook takes the back rank, and the Black king is trapped by its own pawns.",
+      successText: "Flawless. You found the mating move just like Morphy. A blocked back rank is the biggest weakness on the board."
     }
   },
   {
     legendName: "Mikhail Tal",
-    portrait: "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Mikhail_Tal_1962.jpg/330px-Mikhail_Tal_1962.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
-    gameTitle: "vs. Mikhail Botvinnik (1960)",
-    introText: "Tal was the 'Magician from Riga'. He played moves that computers hated but humans feared. Let's look at how he sacrifices a knight to create total chaos against the World Champion.",
+    portrait: "assets/legends/330px-mikhail-tal-1962.jpg",
+    gameTitle: "The Magician from Riga (1960)",
+    introText: "Tal played moves that computers hated and humans feared. He gave up material to keep the attack alive. Watch how he throws a knight into the enemy center.",
     teachingSequence: [
-      { fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", move: "f3e5", explanation: "Nxe5! Tal sacrifices his knight. He calculates that the open lines give him a deadly attack, even if the computer says it's unsound." },
-      { fen: "r1bqk2r/pppp1ppp/2n2n2/2b1N3/2B1P3/2NP4/PPP2PPP/R1BQK2R b KQkq - 0 1", move: "c6e5", explanation: "Nxe5. Botvinnik accepts the sacrifice, expecting to defend his king. But Tal's pieces are perfectly placed for an assault." },
-      { fen: "r1bqk2r/pppp1ppp/2n2n2/4N3/2B1P3/2NP4/PPP2PPP/R1BQK2R w KQkq - 0 1", move: "d3d4", explanation: "d4! Tal follows up with a pawn sacrifice to keep the center open. The goal is to prevent the Black king from ever finding safety." }
+      { fen: "r1bqk2r/ppp2ppp/2np1n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQK2R w KQkq - 0 6", move: "f3e5", explanation: "Nxe5! Tal gives up a knight in the center. The open lines give him fast play, and the black king has not castled yet." },
+      { fen: "r1bqk2r/ppp2ppp/2np1n2/2b1N3/2B1P3/2PP4/PP3PPP/RNBQK2R b KQkq - 0 6", move: "c6e5", explanation: "Nxe5. Black takes the knight, but that knight leaves the defense of the center. Tal gets the open d-file." },
+      { fen: "r1bqk2r/ppp2ppp/3p1n2/2b1n3/2B1P3/2PP4/PP3PPP/RNBQK2R w KQkq - 0 7", move: "d3d4", explanation: "d4! Tal opens the center at once. The bishop on c5 must move or be lost, and the attack keeps its speed." }
     ],
-    trick: "The Trick: Tal didn't calculate every variation to the end; he calculated until he felt the position was terrifying for his opponent. If you have a lead in development and open lines, sacrifice to keep the initiative.",
+    trick: "The Trick: Tal did not calculate every line to the end. He calculated until he felt the position was terrible for his opponent. With open lines and fast development, give material to keep the initiative.",
     testPuzzle: {
-      introText: "The Black king is trapped in the center. Find the Tal-style sacrifice to launch a devastating attack.",
+      introText: "The Black king is still in the center. Find the Tal-style sacrifice on the weakest square near the king.",
       fen: "r1bqk2r/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 0 1",
       solution: ["f3f7"],
-      hint: "Look for a sacrifice on the weakest square near the king (f7).",
-      answer: "Qxf7+! The Scholar's Mate attack. It drags the king out into the open.",
-      successText: "Brilliant! You embraced the chaos. Tal would be proud of your aggressive spirit."
+      hint: "Look for a capture on f7. The king must then walk into the open.",
+      answer: "Qxf7#! The queen takes f7 with mate. Black never castled, so the king has no escape.",
+      successText: "Brilliant! You took the chance at once. Tal would be proud of that spirit."
     }
   },
   {
     legendName: "Bobby Fischer",
-    portrait: "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Bobby_Fischer_1972.jpg/330px-Bobby_Fischer_1972.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    portrait: "assets/legends/330px-bobby-fischer-1972.jpg",
     gameTitle: "The Game of the Century (1956)",
-    introText: "At just 13 years old, Fischer played a move that shocked the world. He sacrificed his Queen against Donald Byrne. Let's see how he calculated this masterpiece.",
+    introText: "Fischer was only 13 years old in this game. He gave up his queen against Donald Byrne. He saw that the white pieces were tied down, so the attack came for free.",
     teachingSequence: [
-      { fen: "r3r1k1/pp3ppp/2n1b3/2b5/4N3/2N1B3/PPP2PPP/R2Q1RK1 b - - 0 1", move: "d8b6", explanation: "Qb6!! A stunning Queen sacrifice. Fischer sees that his opponent's pieces are completely tied down." },
-      { fen: "r3r1k1/pp3ppp/2n1b3/1qb5/4N3/2N1B3/PPP2PPP/R2Q1RK1 w - - 0 1", move: "c3a4", explanation: "Nxa4. White captures the Queen, but Fischer's pieces are about to swarm the board. The White Queen is trapped on d1." },
-      { fen: "r3r1k1/pp3ppp/2n1b3/1qb5/N3N3/4B3/PPP2PPP/R2Q1RK1 b - - 0 1", move: "b6b5", explanation: "Qb5! Fischer keeps the White Queen trapped and threatens to win it with Nc3. The entire White army is paralyzed." }
+      { fen: "r3r1k1/pp3pbp/1qp3p1/2B5/2BP2b1/Q1n2N2/P4PPP/3R1K1R b - - 3 17", move: "g4e6", explanation: "Be6!! A quiet bishop move with a hidden threat. Fischer offers the queen and opens the c4 diagonal for a check." },
+      { fen: "r3r1k1/pp3pbp/1qp1b1p1/2B5/2BP4/Q1n2N2/P4PPP/3R1K1R w - - 4 18", move: "c5b6", explanation: "Bxb6. White takes the queen, but this costs time. Fischer counted on the checks that follow." },
+      { fen: "r3r1k1/pp3pbp/1Bp1b1p1/8/2BP4/Q1n2N2/P4PPP/3R1K1R b - - 0 18", move: "e6c4", explanation: "Bxc4+! The bishop gives check and attacks the queen on a3. The white king must move again, and White loses the initiative." },
+      { fen: "r3r1k1/pp3pbp/1Bp3p1/8/2bP4/Q1n2N2/P4PPP/3R1K1R w - - 0 19", move: "f1g1", explanation: "Kg1. White must step out of check. Fischer's pieces are now active and White's queen is far from the king." }
     ],
-    trick: "The Trick: Before making a sacrifice, check if your opponent's pieces are trapped. If their Queen or Rook is stuck on the back rank, you can sacrifice everything else to keep them out of the game.",
+    trick: "The Trick: Before you give material, look for a knight fork or a pinned piece. Forcing moves come first. If a fork wins a rook, the material count does not matter.",
     testPuzzle: {
-      introText: "The Black Queen is trapped on the back rank. Find the move that wins the Queen or delivers mate.",
-      fen: "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 0 1",
-      solution: ["g2g3"],
-      hint: "Attack the Queen, but do it in a way that opens a line for your Bishop.",
-      answer: "g3. You attack the Queen, and if she moves, your Bishop will deliver a deadly check.",
-      successText: "Precision! You found the trapping move. Fischer's clarity is your clarity now."
+      introText: "A black rook sits in the corner. Find the knight move that attacks the king and the rook at the same time.",
+      fen: "r3k2r/ppp2ppp/8/3N4/8/8/PPP2PPP/R3K2R w KQkq - 0 1",
+      solution: ["d5c7"],
+      hint: "The knight on d5 can reach a square that touches both the king on e8 and the rook on a8.",
+      answer: "Nc7+. The knight forks the king and the rook on a8, so White wins the rook.",
+      successText: "Precision! That is Fischer's clarity. A fork does the work of a whole attack."
     }
   },
   {
     legendName: "Garry Kasparov",
-    portrait: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Garri_Kasparow_%2818776605665%29_%28cropped%29_2.jpg/330px-Garri_Kasparow_%2818776605665%29_%28cropped%29_2.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    portrait: "assets/legends/330px-garri-kasparow-18776605665-cropped-2.jpg",
     gameTitle: "vs. Veselin Topalov (1999)",
-    introText: "This is Kasparov's Immortal. A game of unbelievable calculation and aggression. Watch how he sacrifices a rook to keep the enemy king trapped in the center.",
+    introText: "This is Kasparov's Immortal against Topalov. He attacks before he finishes development, and he does not let Black find cover. Watch how he gains space with a pawn and then plants a knight in the center.",
     teachingSequence: [
-      { fen: "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", move: "f2f4", explanation: "f4! Kasparov signals his intention: full attack on the king. He will not let Topalov find safety." },
-      { fen: "r1bq1rk1/pppp1ppp/2n2n2/2b1pP2/2B1P3/2NP1N2/PPP3PP/R1BQK2R b KQkq - 0 1", move: "e5f4", explanation: "exf4. Topalov captures, but this opens the e-file for Kasparov's pieces." },
-      { fen: "r1bq1rk1/pppp1ppp/2n2n2/2b2P2/2B1P3/2NP1N2/PPP3PP/R1BQK2R w KQkq - 0 1", move: "c1f4", explanation: "Bxf4! Kasparov recaptures with the bishop, pointing directly at the Black king. The attack is just beginning." }
+      { fen: "rnbqkb1r/1p3ppp/p2ppn2/8/3NP3/2N1B3/PPP2PPP/R2QKB1R w KQkq - 0 7", move: "g2g4", explanation: "g4! Kasparov starts his attack at once. The pawn push takes space and prepares to chase the knight on f6." },
+      { fen: "rnbqkb1r/1p3ppp/p2ppn2/8/3NP1P1/2N1B3/PPP2P1P/R2QKB1R b KQkq g3 0 7", move: "e6e5", explanation: "e5. Topalov hits the knight on d4 to gain time. Black wants to open the position before White builds the attack." },
+      { fen: "rnbqkb1r/1p3ppp/p2p1n2/4p3/3NP1P1/2N1B3/PPP2P1P/R2QKB1R w KQkq - 0 8", move: "d4f5", explanation: "Nf5! The knight jumps to a strong square. It eyes e7 and h6, and Black cannot take it." },
+      { fen: "rnbqkb1r/1p3ppp/p2p1n2/4pN2/4P1P1/2N1B3/PPP2P1P/R2QKB1R b KQkq - 1 8", move: "h7h5", explanation: "h5. Topalov tries to blunt the pawn storm, but he weakens his own king side. That weakness never goes away." }
     ],
-    trick: "The Trick: Kasparov's genius was calculating deep forcing lines. When you attack, calculate forcing moves (checks, captures, threats) first. If you see a winning line, do not be afraid to sacrifice.",
+    trick: "The Trick: Kasparov looked for forcing moves first: checks, captures and threats. When you attack, take space and put your pieces on strong squares. Do not wait until every piece is placed.",
     testPuzzle: {
-      introText: "The Black king is stuck in the center. Find the forcing move that launches the attack.",
+      introText: "The Black king is still in the center. Find the forcing knight move that aims at f7.",
       fen: "r1bqk2r/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 1",
       solution: ["f3g5"],
-      hint: "Point your knight towards the weakest square (f7) to force a reaction.",
-      answer: "Ng5! Threatening mate on f7. Black must respond defensively, giving you the initiative.",
-      successText: "Relentless! You seized the initiative. Kasparov's dynamic energy flows through you."
+      hint: "Point your knight toward the weakest square next to the king.",
+      answer: "Ng5! White threatens mate on f7, so Black must defend. White keeps the initiative.",
+      successText: "Relentless! You took the initiative at once. That is Kasparov's energy."
     }
   },
   {
     legendName: "Magnus Carlsen",
-    portrait: "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Magnus_Carlsen_Tata_2023_-_71_%28cropped_v4%29.jpg/330px-Magnus_Carlsen_Tata_2023_-_71_%28cropped_v4%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
-    gameTitle: "vs. Sipke Ernst (2004)",
-    introText: "This is Magnus's Immortal, played when he was just 13. It is a geometric masterpiece. Watch how he uses his pieces to create an inescapable mating net.",
+    portrait: "assets/legends/330px-magnus-carlsen-tata-2023-71-cropped-v4.jpg",
+    gameTitle: "The Boy Who Was Mature (2004)",
+    introText: "Magnus attacks like a machine. He puts his pieces on squares that cannot be attacked, and he waits for the right moment to strike. Watch how he aims a knight at the king side and then breaks through on f7.",
     teachingSequence: [
-      { fen: "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", move: "f3g5", explanation: "Ng5! Magnus eyes the h7 and f7 squares. He is preparing a Greek Gift sacrifice." },
-      { fen: "r1bq1rk1/pppp1ppp/2n2n2/2b1p1N1/2B1P3/2NP4/PPP2PPP/R1BQK2R b KQkq - 0 1", move: "h7h6", explanation: "h6. Black tries to kick the knight away, but this weakens the g6 and h7 squares." },
-      { fen: "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP4/PPP2PPP/R1BQK2R w KQkq - 0 1", move: "c4f7", explanation: "Bxf7+! The classic sacrifice. Magnus opens the Black king's position." }
+      { fen: "r1bqk2r/ppp2ppp/2np1n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQK2R w KQkq - 0 6", move: "f3g5", explanation: "Ng5! Magnus looks at the h7 and f7 squares. The knight is close to the king and hard to chase without a pawn move." },
+      { fen: "r1bqk2r/ppp2ppp/2np1n2/2b1p1N1/2B1P3/2PP4/PP3PPP/RNBQK2R b KQkq - 1 6", move: "h7h6", explanation: "h6. Black kicks the knight with a pawn, but that pawn can never return to h7. The king side now has holes." },
+      { fen: "r1bqk2r/ppp2pp1/2np1n1p/2b1p1N1/2B1P3/2PP4/PP3PPP/RNBQK2R w KQkq - 0 7", move: "c4f7", explanation: "Bxf7+! Magnus attacks the weak square f7. The king must move, and White's pieces are ready to follow." }
     ],
-    trick: "The Trick: Magnus looks for geometric patterns. He visualizes the board like a grid. If you can force the enemy king into a corner and coordinate your Knight, Bishop, and Queen, the mate will find itself.",
+    trick: "The Trick: Magnus looks for small weaknesses and then squeezes them. A pawn that cannot go back is a hole forever. Attack the hole with your strongest pieces.",
     testPuzzle: {
-      introText: "Look for the geometric pattern. The Black king is boxed in. Find the mating sequence.",
+      introText: "The Black king is boxed in on g8. Find the move that uses the back rank.",
       fen: "6k1/5ppp/8/8/8/8/1Q3PPP/6K1 w - - 0 1",
       solution: ["b2b8"],
-      hint: "Use your Queen to force the king to the back rank, then slide your Queen in.",
-      answer: "Qb8+. The Queen takes the back rank. The Black king has nowhere to go.",
-      successText: "Beautiful. You found the geometric squeeze. Magnus's grinding style is yours to command."
+      hint: "The queen can reach the back rank in one move.",
+      answer: "Qb8#. The queen takes the back rank, and the Black king has nowhere to go.",
+      successText: "Beautiful. That is the geometric squeeze. Magnus would play it without a thought."
     }
   }
 ];
@@ -718,7 +721,7 @@ const mentorMasterclass = [
   {
     legendId: "morphy",
     legendName: "Paul Morphy",
-    portrait: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/PaulCharlesMorphy.jpg/330px-PaulCharlesMorphy.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    portrait: "assets/legends/330px-paulcharlesmorphy.jpg",
     lessons: [
       { lessonNumber: 1, title: "The Center", mentorText: "Greetings, Commander. Morphy taught the world to control the center. Let's look at the Italian Game. Develop your knight to attack the pawn, and watch how Black is forced to react.", fen: "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2", solution: ["g1f3", "b8c6", "f1b5"], successText: "Excellent. By developing your knight and then pinning the knight with your bishop, you have taken complete control of the center. This is the essence of Morphy's style." },
       { lessonNumber: 2, title: "Rapid Development", mentorText: "Morphy believed every move should be an attack. Your opponent played a passive move. How do you develop your knight while immediately threatening their weak f7 pawn?", fen: "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4", solution: ["f3g5"], successText: "Brilliant! You developed your piece and immediately created a threat." },
@@ -730,7 +733,7 @@ const mentorMasterclass = [
   {
     legendId: "steinitz",
     legendName: "Wilhelm Steinitz",
-    portrait: "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Steinitz%2C_William-4_-_DPLA_-_9eeab9ac335135c24b69ab7e36fc5354_%28cropped%29.jpg/330px-Steinitz%2C_William-4_-_DPLA_-_9eeab9ac335135c24b69ab7e36fc5354_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    portrait: "assets/legends/330px-steinitz-william-4-dpla-9eeab9ac335135c24b69ab7e36fc53.jpg",
     lessons: [
       { lessonNumber: 1, title: "Accumulating Advantages", mentorText: "Steinitz taught us that chess is a game of small advantages. Find the move that slowly improves your position and restricts the enemy.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: ["c1e3"], successText: "Correct. You are solidifying your center and preparing to dominate." },
       { lessonNumber: 2, title: "The Weak Square", mentorText: "Identify the holes in the enemy camp and occupy them. Find the move that claims a permanent outpost.", fen: "r1bq1rk1/pp2ppbp/2np1np1/8/3NP3/2N1BP2/PPPQ2PP/R3KB1R w KQ - 0 1", solution: ["d4b5"], successText: "Excellent. You found the weak square and planted your knight there." },
@@ -742,7 +745,7 @@ const mentorMasterclass = [
   {
     legendId: "lasker",
     legendName: "Emanuel Lasker",
-    portrait: "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/Bundesarchiv_Bild_102-00457%2C_Emanuel_Lasker.jpg/330px-Bundesarchiv_Bild_102-00457%2C_Emanuel_Lasker.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    portrait: "assets/legends/330px-bundesarchiv-bild-102-00457-emanuel-lasker.jpg",
     lessons: [
       { lessonNumber: 1, title: "Playing the Person", mentorText: "Lasker didn't just play the board; he played the opponent. Find the move that makes the position incredibly complex and uncomfortable for a positional player.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: ["f3g5"], successText: "Correct. You are forcing them into a tactical mess they will hate." },
       { lessonNumber: 2, title: "Practical Chances", mentorText: "Lasker would often avoid the engine's top choice if it led to a dry draw, preferring a slightly inferior but tricky position. Find the move that sets a trap.", fen: "r1bqk2r/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 0 1", solution: ["f3f7"], successText: "Brilliant. The Scholar's Mate trap! Practical and deadly." },
@@ -754,7 +757,7 @@ const mentorMasterclass = [
   {
     legendId: "capablanca",
     legendName: "José Raúl Capablanca",
-    portrait: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/Jos%C3%A9_Ra%C3%BAl_Capablanca_1931.jpg/330px-Jos%C3%A9_Ra%C3%BAl_Capablanca_1931.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    portrait: "assets/legends/330px-jos-ra-l-capablanca-1931.jpg",
     lessons: [
       { lessonNumber: 1, title: "The Endgame King", mentorText: "Capablanca was the master of the endgame. In the final phase, the King becomes a powerful attacking piece. Find the active king move.", fen: "8/8/8/4k3/8/8/4K3/8 w - - 0 1", solution: ["e2e3"], successText: "Correct. The king marches forward to support the pawns." },
       { lessonNumber: 2, title: "Simplicity", mentorText: "Capablanca always chose the simplest path to victory. Find the move that immediately simplifies the position and guarantees a win.", fen: "1r6/8/8/8/8/8/6R1/R5K1 w - - 0 1", solution: ["g2g8"], successText: "Perfect. You simplified into a winning rook endgame." },
@@ -766,7 +769,7 @@ const mentorMasterclass = [
   {
     legendId: "alekhine",
     legendName: "Alexander Alekhine",
-    portrait: "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Alexandre_Alekhine_01.jpg/330px-Alexandre_Alekhine_01.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    portrait: "assets/legends/330px-alexandre-alekhine-01.jpg",
     lessons: [
       { lessonNumber: 1, title: "Deep Calculation", mentorText: "Alekhine calculated deep into the chaos. Find the tactical shot that sacrifices material for a winning attack.", fen: "r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 0 1", solution: ["c4f7"], successText: "Brilliant. A classic Alekhine sacrifice." },
       { lessonNumber: 2, title: "The Dynamic Attack", mentorText: "Alekhine threw all his pieces into the attack. Find the move that brings your last piece into the assault.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: ["c3d5"], successText: "Excellent. The knight joins the attack." },
@@ -778,7 +781,7 @@ const mentorMasterclass = [
   {
     legendId: "botvinnik",
     legendName: "Mikhail Botvinnik",
-    portrait: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/ba/Mikhail_Botvinnik_1962.jpg/330px-Mikhail_Botvinnik_1962.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    portrait: "assets/legends/330px-mikhail-botvinnik-1962.jpg",
     lessons: [
       { lessonNumber: 1, title: "Scientific Prep", mentorText: "Botvinnik prepared like a scientist. Find the most solid, objectively correct move to maintain your advantage.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: ["c1e3"], successText: "Correct. A solid, scientific move." },
       { lessonNumber: 2, title: "The Botvinnik System", mentorText: "Control the center with your pawns. Find the move that builds the ultimate pawn wall.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: ["f2f4"], successText: "Perfect. The Botvinnik pawn structure is forming." },
@@ -790,7 +793,7 @@ const mentorMasterclass = [
   {
     legendId: "tal",
     legendName: "Mikhail Tal",
-    portrait: "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Mikhail_Tal_1962.jpg/330px-Mikhail_Tal_1962.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    portrait: "assets/legends/330px-mikhail-tal-1962.jpg",
     lessons: [
       { lessonNumber: 1, title: "The Intuitive Sacrifice", mentorText: "Tal played moves computers hated. Find the wild sacrifice that throws the position into total chaos.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: ["f3e5"], successText: "Brilliant. You sacrificed a piece for an unclear attack!" },
       { lessonNumber: 2, title: "Creating Chaos", mentorText: "Tal made the position as messy as possible. Find the move that opens the board for your pieces.", fen: "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: ["f2f4"], successText: "Perfect. The position is now a chaotic mess." },
@@ -802,7 +805,7 @@ const mentorMasterclass = [
   {
     legendId: "petrosian",
     legendName: "Tigran Petrosian",
-    portrait: "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cf/Petrosian_1962_%28cropped%29.jpg/330px-Petrosian_1962_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    portrait: "assets/legends/330px-petrosian-1962-cropped.jpg",
     lessons: [
       { lessonNumber: 1, title: "Prophylaxis", mentorText: "Petrosian stopped attacks before they started. Find the defensive move that prevents the opponent's threat.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: ["h2h3"], successText: "Correct. You stopped the pin and secured your position." },
       { lessonNumber: 2, title: "The Iron Wall", mentorText: "Build an impenetrable fortress. Find the move that solidifies your defensive setup.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: ["f1e2"], successText: "Excellent. The Iron Wall is complete." },
@@ -814,7 +817,7 @@ const mentorMasterclass = [
   {
     legendId: "spassky",
     legendName: "Boris Spassky",
-    portrait: "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/47/Dhr._Boris_Spassky%2C_Bestanddeelnr_932-7320.jpg/330px-Dhr._Boris_Spassky%2C_Bestanddeelnr_932-7320.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    portrait: "assets/legends/330px-dhr-boris-spassky-bestanddeelnr-932-7320.jpg",
     lessons: [
       { lessonNumber: 1, title: "Universal Harmony", mentorText: "Spassky balanced attack and defense perfectly. Find the move that does both.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: ["c1e3"], successText: "Correct. You are attacking and defending simultaneously." },
       { lessonNumber: 2, title: "Switching Gears", mentorText: "Spassky could switch from quiet to sharp instantly. Find the move that changes the game's tempo.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: ["f3g5"], successText: "Excellent. The game just shifted gears." },
@@ -826,7 +829,7 @@ const mentorMasterclass = [
   {
     legendId: "fischer",
     legendName: "Bobby Fischer",
-    portrait: "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Bobby_Fischer_1972.jpg/330px-Bobby_Fischer_1972.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    portrait: "assets/legends/330px-bobby-fischer-1972.jpg",
     lessons: [
       { lessonNumber: 1, title: "Absolute Precision", mentorText: "Fischer played the objectively best move every time. Find the most precise move here.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: ["c1e3"], successText: "Correct. Flawless technique." },
       { lessonNumber: 2, title: "The Grunfeld Defense", mentorText: "Fischer dominated with dynamic openings. Find the move that strikes at the center.", fen: "rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR w KQkq - 0 2", solution: ["c4d5"], successText: "Perfect. The center is under pressure." },
@@ -838,7 +841,7 @@ const mentorMasterclass = [
   {
     legendId: "karpov",
     legendName: "Anatoly Karpov",
-    portrait: "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Anatoly_Karpov_2017_april.jpg/330px-Anatoly_Karpov_2017_april.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    portrait: "assets/legends/330px-anatoly-karpov-2017-april.jpg",
     lessons: [
       { lessonNumber: 1, title: "The Python Squeeze", mentorText: "Karpov suffocated opponents. Find the move that slowly restricts their space.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: ["c1e3"], successText: "Correct. The squeeze begins." },
       { lessonNumber: 2, title: "Space Advantage", mentorText: "Take up room so the opponent has nowhere to go. Find the space-gaining move.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: ["f2f4"], successText: "Excellent. You control the space." },
@@ -850,7 +853,7 @@ const mentorMasterclass = [
   {
     legendId: "kasparov",
     legendName: "Garry Kasparov",
-    portrait: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Garri_Kasparow_%2818776605665%29_%28cropped%29_2.jpg/330px-Garri_Kasparow_%2818776605665%29_%28cropped%29_2.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    portrait: "assets/legends/330px-garri-kasparow-18776605665-cropped-2.jpg",
     lessons: [
       { lessonNumber: 1, title: "Dynamic Initiative", mentorText: "Kasparov took control from move 1. Find the move that seizes the initiative.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: ["f3g5"], successText: "Correct. The initiative is yours." },
       { lessonNumber: 2, title: "The Najdorf System", mentorText: "The sharpest opening in chess. Find the move that creates maximum imbalance.", fen: "rnbqkb1r/1p2pppp/p2p1n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R w KQkq - 0 1", solution: ["f1e2"], successText: "Perfect. The Najdorf is ready." },
@@ -862,7 +865,7 @@ const mentorMasterclass = [
   {
     legendId: "kramnik",
     legendName: "Vladimir Kramnik",
-    portrait: "https://upload.wikimedia.org/wikipedia/commons/c/c6/Vladimir_Kramnik_2%2C_Candidates_Tournament_2018.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    portrait: "assets/legends/vladimir-kramnik-2-candidates-tournament-2018.jpg",
     lessons: [
       { lessonNumber: 1, title: "The Berlin Wall", mentorText: "Kramnik revived the Berlin Defense to dethrone Kasparov. Find the move that builds the wall.", fen: "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 1", solution: ["f3e5"], successText: "Correct. The Berlin spirit lives on." },
       { lessonNumber: 2, title: "Positional Squeeze", mentorText: "Kramnik squeezes opponents with precise positional play. Find the move that restricts Black.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: ["c1e3"], successText: "Excellent. The squeeze begins." },
@@ -874,7 +877,7 @@ const mentorMasterclass = [
   {
     legendId: "anand",
     legendName: "Viswanathan Anand",
-    portrait: "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Viswanathan_Anand_%282016%29_%28cropped%29.jpeg/330px-Viswanathan_Anand_%282016%29_%28cropped%29.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    portrait: "assets/legends/330px-viswanathan-anand-2016-cropped.jpg",
     lessons: [
       { lessonNumber: 1, title: "Speed and Accuracy", mentorText: "Anand combines rapid play with precision. Find the fastest winning move.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: ["f3g5"], successText: "Correct. Quick and precise." },
       { lessonNumber: 2, title: "Universal Style", mentorText: "Anand adapts to any position. Find the move that fits the moment.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: ["c1e3"], successText: "Excellent. A universal solution." },
@@ -886,7 +889,7 @@ const mentorMasterclass = [
   {
     legendId: "carlsen",
     legendName: "Magnus Carlsen",
-    portrait: "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Magnus_Carlsen_Tata_2023_-_71_%28cropped_v4%29.jpg/330px-Magnus_Carlsen_Tata_2023_-_71_%28cropped_v4%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    portrait: "assets/legends/330px-magnus-carlsen-tata-2023-71-cropped-v4.jpg",
     lessons: [
       { lessonNumber: 1, title: "Grinding Wins", mentorText: "Carlsen wins positions others draw. Find the move that keeps the pressure.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: ["c1e3"], successText: "Correct. The grind begins." },
       { lessonNumber: 2, title: "Practical Decisions", mentorText: "Carlsen chooses moves that are hard to meet. Find the practical move.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1", solution: ["f2f4"], successText: "Excellent. A practical choice." },
@@ -1365,7 +1368,13 @@ const mentorMasterclass = [
       mmLastMove = [];
       mmDone = false;
       const g = activeMasterclassData;
-      game = new Chess(g.teachingSequence[0].fen);
+      try {
+        game = new Chess(g.teachingSequence[0].fen);
+      } catch (err) {
+        game = new Chess();
+        mentorSpeak('This game could not load. Choose another game.');
+        return;
+      }
       mmOrientation = game.turn() === 'b' ? 'b' : 'w';
       const list = document.getElementById('mm-game-list');
       const lesson = document.getElementById('mm-lesson');
@@ -1387,36 +1396,56 @@ const mentorMasterclass = [
       mentorSpeak(g.introText);
     }
 
+    // Load a teaching step, or finish the lesson when there are no more steps.
+    function mentorLoadStep(index) {
+      const seq = activeMasterclassData.teachingSequence;
+      if (index < seq.length) {
+        const next = seq[index];
+        try {
+          game = new Chess(next.fen);
+        } catch (err) {
+          game = new Chess();
+        }
+        mmSelected = null;
+        mmOrientation = game.turn() === 'b' ? 'b' : 'w';
+        mmLastMove = [];
+        renderBoard();
+        return;
+      }
+      mentorSpeak(activeMasterclassData.trick);
+      const playBtn = document.getElementById('mm-play-next');
+      const testBtn = document.getElementById('mm-test-knowledge');
+      if (playBtn) playBtn.hidden = true;
+      if (testBtn) testBtn.hidden = false;
+    }
+
     function mentorPlayNextMove() {
       if (!activeMasterclassData || isTestingMode) return;
       const seq = activeMasterclassData.teachingSequence;
-      if (currentStep >= seq.length) return;
+      if (currentStep >= seq.length) { mentorLoadStep(currentStep); return; }
       const step = seq[currentStep];
-      const move = game.move({
-        from: step.move.slice(0, 2),
-        to: step.move.slice(2, 4),
-        promotion: step.move.length > 4 ? step.move[4] : 'q'
-      });
-      if (!move) { renderBoard(); return; }
+      let move = null;
+      try {
+        move = game.move({
+          from: step.move.slice(0, 2),
+          to: step.move.slice(2, 4),
+          promotion: step.move.length > 4 ? step.move[4] : 'q'
+        });
+      } catch (err) {
+        move = null;
+      }
+      if (!move) {
+        // Never freeze the game on a bad step: move on to the next position.
+        currentStep++;
+        mentorLoadStep(currentStep);
+        return;
+      }
       mmLastMove = [move.from, move.to];
       playSound(move.captured ? 'capture' : 'move');
       renderBoard();
       mentorSpeak(step.explanation);
       currentStep++;
-      if (currentStep < seq.length) {
-        const next = seq[currentStep];
-        game = new Chess(next.fen);
-        mmSelected = null;
-        mmOrientation = game.turn() === 'b' ? 'b' : 'w';
-        mmLastMove = [];
-        renderBoard();
-      } else {
-        mentorSpeak(activeMasterclassData.trick);
-        const playBtn = document.getElementById('mm-play-next');
-        const testBtn = document.getElementById('mm-test-knowledge');
-        if (playBtn) playBtn.hidden = true;
-        if (testBtn) testBtn.hidden = false;
-      }
+      mentorLoadStep(currentStep);
     }
 
     function mentorTestKnowledge() {
@@ -1631,6 +1660,7 @@ const mentorMasterclass = [
     function getPieceImage(color, type) {
       return `https://lichess1.org/assets/piece/cburnett/${color}${type.toUpperCase()}.svg`;
     }
+    const PIECE_GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
 
     function setProgressCircles(reset) {
       for (let i = 0; i < DAILY_TOTAL; i++) {
@@ -1858,6 +1888,16 @@ const mentorMasterclass = [
             img.className = "piece-img";
             img.src = getPieceImage(piece.color, piece.type);
             img.alt = "";
+            // If the remote piece set does not load, show a plain glyph instead of an empty square.
+            img.onerror = () => {
+              img.remove();
+              const glyph = document.createElement('span');
+              glyph.className = 'piece-fallback';
+              glyph.textContent = PIECE_GLYPH[piece.type] || '?';
+              glyph.style.fontSize = 'clamp(22px, 5.6vw, 54px)';
+              glyph.style.lineHeight = '1';
+              sq.appendChild(glyph);
+            };
             sq.appendChild(img);
           }
 
