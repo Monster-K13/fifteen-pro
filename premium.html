@@ -59,6 +59,10 @@
     /* ============ DASHBOARD ============ */
     #page-dashboard { max-width: 1180px; }
     #page-daily { max-width: 1180px; }
+    /* The masterclass boards sit in a two-column grid. At the 400px auth width
+       the board column shrinks to a few pixels, so the board is invisible on a
+       laptop. These pages need the same wide frame as the dashboard. */
+    #page-masterclass, #page-legends { max-width: 1180px; }
 
     .dash-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
     .dash-brand { font-weight: 900; font-size: 1.15rem; letter-spacing: 0.02em; display: flex; align-items: center; gap: 10px; }
