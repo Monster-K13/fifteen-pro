@@ -290,6 +290,25 @@ progress { width: 100%; height: 6px; accent-color: var(--lime); }
 .end-actions { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 360px; }
 #v-story .end-actions .btn { width: 100%; height: 44px; font-size: .84rem; }
 .story-end .fine { margin: 4px auto 0; max-width: 420px; color: #6f777e; font-size: .68rem; line-height: 1.45; }
+.short-video {
+  position: relative; width: min(268px, 62vw); aspect-ratio: 9 / 16; flex: 0 0 auto;
+  margin: 2px auto; overflow: hidden; border: 2px dashed #3c5a07; border-radius: 18px;
+  background: radial-gradient(circle at 50% 28%, #17240f 0, #0a0d0c 72%);
+}
+.short-video.has-video { border: 0; background: #000; }
+.short-video video {
+  position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
+  object-fit: cover; background: #000; opacity: 0; transition: opacity .2s;
+}
+.short-video.has-video video { opacity: 1; }
+.short-video-empty {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 6px; padding: 14px; text-align: center;
+}
+.short-video.has-video .short-video-empty { display: none; }
+.short-video span { font-size: 1.6rem; line-height: 1; color: var(--lime); }
+.short-video b { font-size: .82rem; color: #fff; }
+.short-video small { font-size: .66rem; line-height: 1.4; color: #9aa79e; }
 
 @media (min-width: 760px) {
   #v-story .slide {

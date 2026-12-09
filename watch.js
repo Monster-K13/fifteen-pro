@@ -969,6 +969,13 @@
     try { await navigator.clipboard.writeText(text); flash(btn, "Link copied"); }
     catch (_) { flash(btn, "Couldn't share"); }
   });
+  const svBox = $("#short-video-box"), svEl = $("#short-video");
+  if (svBox && svEl) {
+    const showVideo = () => svBox.classList.add("has-video");
+    svEl.addEventListener("loadeddata", showVideo);
+    svEl.addEventListener("canplay", showVideo);
+    svEl.addEventListener("error", () => svBox.classList.remove("has-video"));
+  }
   $("#replay").addEventListener("click", () => {
     endOpen = false; endEl.hidden = true; if (hintEl) hintEl.hidden = false;
     cur = 0; pos = 0; showCard(0); play();
@@ -978,10 +985,6 @@
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
     endOpen = false; endEl.hidden = true;
     show("dash");
-  });
-  $("#copy").addEventListener("click", async (e) => {
-    try { await navigator.clipboard.writeText(recapText()); e.target.textContent = "Copied"; } catch (_) { e.target.textContent = "Couldn't copy"; }
-    setTimeout(() => (e.target.textContent = "Copy as text"), 1800);
   });
 
   loadPuzzle(0);
