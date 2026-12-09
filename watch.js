@@ -975,6 +975,7 @@
     svEl.addEventListener("loadeddata", showVideo);
     svEl.addEventListener("canplay", showVideo);
     svEl.addEventListener("error", () => svBox.classList.remove("has-video"));
+    if (svEl.readyState >= 2) showVideo();
   }
   $("#replay").addEventListener("click", () => {
     endOpen = false; endEl.hidden = true; if (hintEl) hintEl.hidden = false;

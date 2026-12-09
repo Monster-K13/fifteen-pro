@@ -97,9 +97,14 @@
       <div id="stage" class="story-stage"></div>
       <p id="story-hint" class="story-hint">Hold to pause · tap for the next card</p>
       <div id="story-end" class="story-end" hidden>
-        <p class="eyebrow">That's your story</p>
-        <h2 class="end-title">Ready to win more?</h2>
-        <p class="meta">You know the story of your last games. Now fix the pattern: solve the positions you blundered, one puzzle at a time.</p>
+        <div class="short-video" id="short-video-box" aria-label="KnightsWatch trailer">
+          <video id="short-video" controls playsinline preload="metadata" src="assets/Trailer.mp4"></video>
+          <div class="short-video-empty" id="short-video-empty">
+            <span aria-hidden="true">▶</span>
+            <b>Trailer</b>
+            <small>16:9 · assets/Trailer.mp4</small>
+          </div>
+        </div>
         <div class="premium-card">
           <a id="premium-cta" class="btn improve premium-cta" href="premium.html">♞ Unlock Premium Mentor</a>
           <ul class="premium-features">
@@ -110,15 +115,10 @@
             <li>Legends &amp; Their Tactics</li>
           </ul>
         </div>
+        <p class="eyebrow">That's your story</p>
+        <h2 class="end-title">Ready to win more?</h2>
+        <p class="meta">You know the story of your last games. Now fix the pattern: solve the positions you blundered, one puzzle at a time.</p>
         <p class="end-promo"><span aria-hidden="true">♞</span> <b>KnightsWatch</b> turns any chess.com player's last 15 games into a story like this one, free. <a href="./">Open KnightsWatch</a></p>
-        <div class="short-video" id="short-video-box" aria-label="KnightsWatch trailer">
-          <video id="short-video" controls playsinline preload="metadata" src="assets/Trailer.mp4"></video>
-          <div class="short-video-empty" id="short-video-empty">
-            <span aria-hidden="true">▶</span>
-            <b>Trailer</b>
-            <small>9:16 · assets/Trailer.mp4</small>
-          </div>
-        </div>
         <div class="end-actions">
           <button id="share-end" class="btn ghost" type="button">↗ Share + link</button>
           <button id="replay" class="btn ghost" type="button">↻ Watch it again</button>

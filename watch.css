@@ -256,7 +256,7 @@ progress { width: 100%; height: 6px; accent-color: var(--lime); }
 
 .story-end {
   position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; gap: 14px; text-align: center;
+  align-items: center; justify-content: center; justify-content: safe center; gap: 14px; text-align: center;
   padding: 52px 22px; overflow-y: auto;
   background: radial-gradient(circle at 50% 24%, #1a2822 0, #0a0d0c 55%, #040505 100%);
 }
@@ -291,13 +291,13 @@ progress { width: 100%; height: 6px; accent-color: var(--lime); }
 #v-story .end-actions .btn { width: 100%; height: 44px; font-size: .84rem; }
 .story-end .fine { margin: 4px auto 0; max-width: 420px; color: #6f777e; font-size: .68rem; line-height: 1.45; }
 .short-video {
-  position: relative; width: min(268px, 62vw); aspect-ratio: 9 / 16; flex: 0 0 auto;
-  margin: 2px auto; overflow: hidden; border: 2px dashed #3c5a07; border-radius: 18px;
+  position: relative; width: min(330px, 84vw); aspect-ratio: 16 / 9; flex: 0 0 auto;
+  margin: 2px auto; overflow: hidden; border: 2px dashed #3c5a07; border-radius: 14px;
   background: radial-gradient(circle at 50% 28%, #17240f 0, #0a0d0c 72%);
 }
-.short-video.has-video { border: 0; background: #000; }
+.short-video.has-video { border: 0; background: #000; aspect-ratio: auto; }
 .short-video video {
-  position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
+  display: block; width: 100%; height: auto; border: 0;
   object-fit: contain; background: #000; opacity: 0; transition: opacity .2s;
 }
 .short-video.has-video video { opacity: 1; }
