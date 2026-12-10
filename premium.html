@@ -153,7 +153,13 @@
     .btn-ghost:hover { color: #fff; border-color: #3f444a; }
 
     /* Board stage */
-    .board-stage { display: flex; align-items: center; justify-content: center; min-height: 360px; padding: 4px; }
+    .board-stage { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 360px; padding: 4px; }
+    .board-label {
+      width: 100%; max-width: 560px; margin: 0 auto 8px; font-family: inherit;
+      font-size: 0.64rem; font-weight: 900; letter-spacing: 0.09em; text-transform: uppercase;
+      color: var(--muted); text-align: center; line-height: 1.5;
+    }
+    .board-label b { color: var(--lime); }
     .board-empty {
       width: 100%; height: 100%; min-height: 360px; border: 1px dashed #262a2e; border-radius: 12px;
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
@@ -325,14 +331,24 @@
     .review-ask { font-size: 0.82rem; color: var(--muted); text-align: center; margin: 10px 0 0; line-height: 1.5; }
     .review-tools { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
     .review-tools .icon-btn { padding: 9px 14px; }
-    .review-list { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
-    .review-chip {
-      font-family: inherit; font-size: 0.75rem; font-weight: 800; cursor: pointer;
+    .review-list { display: grid; gap: 10px; margin-top: 12px; }
+    .blunder-box {
+      display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px;
+      width: 100%; text-align: left; font-family: inherit; cursor: pointer;
       background: #0f1113; color: var(--muted); border: 1px solid var(--line);
-      border-radius: 999px; padding: 7px 12px;
+      border-radius: 12px; padding: 11px 13px; font-size: 0.8rem; font-weight: 700; line-height: 1.5;
     }
-    .review-chip:hover { color: #fff; border-color: #3f444a; }
-    .review-chip.on { color: var(--lime); border-color: rgba(163, 255, 18, 0.55); }
+    .blunder-tag {
+      align-self: center; justify-self: start; color: var(--lime);
+      font-size: 0.62rem; font-weight: 900; letter-spacing: 0.09em; text-transform: uppercase;
+      border: 1px solid rgba(163, 255, 18, 0.4); border-radius: 999px; padding: 3px 9px;
+    }
+    .blunder-main { color: var(--text); align-self: center; }
+    .blunder-plan { grid-column: 1 / -1; color: var(--muted); font-weight: 600; font-size: 0.72rem; }
+    .blunder-box:hover { border-color: #3f444a; }
+    .blunder-box:hover .blunder-main { color: #fff; }
+    .blunder-box.on { border-color: rgba(163, 255, 18, 0.55); background: rgba(163, 255, 18, 0.05); }
+    .blunder-box.on .blunder-main { color: #fff; }
 
     @media (max-width: 760px) {
       .feature-grid, .feature-list { grid-template-columns: 1fr; }
@@ -524,6 +540,7 @@
         </aside>
 
         <div class="board-stage">
+          <p class="board-label" id="daily-board-label">Daily puzzle board</p>
           <div class="board-empty" id="board-empty">
             <span>♞</span>
             <p>Your board is ready when you are.</p>
@@ -563,7 +580,8 @@
           </div>
           <button class="btn btn-ghost" id="mc-next-lesson" type="button" onclick="nextMasterclassLesson()" hidden>Next Lesson →</button>
         </aside>
-                <div class="board-stage">
+        <div class="board-stage">
+          <p class="board-label" id="mc-board-label">Masterclass board</p>
           <div class="board" id="mc-board"></div>
         </div>
       </div>
@@ -602,6 +620,7 @@
               </div>
             </aside>
             <div class="board-stage">
+              <p class="board-label" id="mm-board-label">Mentor game board</p>
               <div class="board" id="mentor-board"></div>
             </div>
           </div>
@@ -631,6 +650,7 @@
     </label>
     <button class="btn" id="feature-analyze-btn" type="button" hidden onclick="fetchMentorAnalysis(this)" style="width:100%; margin-bottom:12px;">REVIEW YOUR GAMES →</button>
     <section class="review-board-wrap" id="review-board-wrap" hidden>
+      <p class="board-label" id="review-board-label">Practice board</p>
       <div class="board" id="review-board"></div>
       <p class="review-ask" id="review-ask"></p>
       <div class="review-tools">
@@ -1229,7 +1249,7 @@ const mentorMasterclass = [
         // 7. Put every mistake on the practice board, worst first
         if (mistakes.length > 0) {
           mistakes.sort((a, b) => (b.cpLoss || 0) - (a.cpLoss || 0));
-          speech += `I found ${mistakes.length} ${mistakes.length === 1 ? 'mistake' : 'mistakes'}. The worst was on move ${mistakes[0].move}. ${mistakes[0].reason} Tap another move under the board to see it.`;
+          speech += `I found ${mistakes.length} ${mistakes.length === 1 ? 'blunder' : 'blunders'}. The worst is Blunder 1 on move ${mistakes[0].move}. ${mistakes[0].reason} Tap a blunder box under the board to see it.`;
           showMistakes(mistakes);
         } else {
           speech += 'I found no clear mistake. Well played.';
@@ -1294,6 +1314,17 @@ const mentorMasterclass = [
       if (board) board.innerHTML = '';
       const ask = document.getElementById('review-ask');
       if (ask) ask.textContent = '';
+      const label = document.getElementById('review-board-label');
+      if (label) label.textContent = 'Practice board';
+    }
+
+    // The board label says which blunder you are looking at.
+    function setReviewLabel() {
+      const label = document.getElementById('review-board-label');
+      if (!label) return;
+      const blunder = reviewMistakes[reviewIndex];
+      if (!blunder) { label.textContent = 'Practice board'; return; }
+      label.innerHTML = `Practice board · <b>Blunder ${reviewIndex + 1} of ${reviewMistakes.length}</b> · Move ${blunder.move}`;
     }
 
     // Put the board on the position before the first mistake.
@@ -1323,23 +1354,37 @@ const mentorMasterclass = [
       }
 
       wrap.hidden = false;
+      setReviewLabel();
       renderReviewBoard();
     }
 
-    // Show one button per mistake, then open the first one on the board.
+    // Show one box per blunder, then open the first one on the board.
     function showMistakes(mistakes) {
       reviewMistakes = mistakes;
       const holder = document.getElementById('review-list');
       if (holder) {
         holder.innerHTML = '';
         mistakes.forEach((blunder, index) => {
-          const chip = document.createElement('button');
-          chip.type = 'button';
-          chip.className = 'review-chip';
+          const box = document.createElement('button');
+          box.type = 'button';
+          box.className = 'blunder-box';
+
+          const tag = document.createElement('span');
+          tag.className = 'blunder-tag';
+          tag.textContent = `Blunder ${index + 1}`;
+
+          const main = document.createElement('span');
+          main.className = 'blunder-main';
           const lostPawns = ((blunder.cpLoss || 0) / 100).toFixed(1);
-          chip.textContent = `Move ${blunder.move}: ${blunder.played} → ${blunder.best} (loses ${lostPawns})`;
-          chip.onclick = () => selectMistake(index);
-          holder.appendChild(chip);
+          main.textContent = `Move ${blunder.move}: you played ${blunder.played}. Best was ${blunder.best}. Lost ${lostPawns} pawns.`;
+
+          const plan = document.createElement('span');
+          plan.className = 'blunder-plan';
+          plan.textContent = blunder.line && blunder.line.length ? `Engine line: ${blunder.line.join(' ')}` : '';
+
+          box.append(tag, main, plan);
+          box.onclick = () => selectMistake(index);
+          holder.appendChild(box);
         });
       }
 
@@ -1354,11 +1399,13 @@ const mentorMasterclass = [
       if (!blunder) return;
 
       reviewIndex = index;
-      const chips = document.querySelectorAll('#review-list .review-chip');
-      chips.forEach((chip, i) => chip.classList.toggle('on', i === index));
+      const boxes = document.querySelectorAll('#review-list .blunder-box');
+      boxes.forEach((box, i) => box.classList.toggle('on', i === index));
 
       setReviewPosition(blunder);
-      if (typeof mentorSpeak === 'function') mentorSpeak(`Move ${blunder.move}. ${blunder.reason}`);
+      if (typeof mentorSpeak === 'function') {
+        mentorSpeak(`Blunder ${index + 1} of ${reviewMistakes.length}. Move ${blunder.move}. ${blunder.reason}`);
+      }
     }
 
     function renderReviewBoard() {
@@ -1682,6 +1729,8 @@ const mentorMasterclass = [
       if (nextBtn) nextBtn.hidden = true;
       const board = document.getElementById('mc-board');
       if (board) board.innerHTML = '';
+      const boardLabel = document.getElementById('mc-board-label');
+      if (boardLabel) boardLabel.innerHTML = `Masterclass board · <b>${legend.legendName}</b>`;
       mentorSpeak(legend.legendName);
     }
 
@@ -1700,6 +1749,8 @@ const mentorMasterclass = [
       currentStep = 0;
       const nextBtn = document.getElementById('mc-next-lesson');
       if (nextBtn) nextBtn.hidden = true;
+      const boardLabel = document.getElementById('mc-board-label');
+      if (boardLabel) boardLabel.innerHTML = `Masterclass board · <b>${legend.legendName}</b> · ${lesson.title}`;
       renderBoard();
       mentorSpeak(lesson.mentorText);
     }
@@ -1763,6 +1814,8 @@ const mentorMasterclass = [
       if (lesson) lesson.hidden = false;
       const title = document.getElementById('mm-game-title');
       if (title) title.textContent = g.legendName + ' — ' + g.gameTitle;
+      const boardLabel = document.getElementById('mm-board-label');
+      if (boardLabel) boardLabel.innerHTML = `Mentor game board · <b>${g.legendName}</b> · ${g.gameTitle}`;
       const playBtn = document.getElementById('mm-play-next');
       const testBtn = document.getElementById('mm-test-knowledge');
       const hintBtn = document.getElementById('mm-hint');
@@ -2232,6 +2285,8 @@ const mentorMasterclass = [
       const depth = userMoves > 1
         ? `This one runs ${userMoves} moves deep, so I'll play the replies for you. `
         : '';
+      const boardLabel = document.getElementById('daily-board-label');
+      if (boardLabel) boardLabel.innerHTML = `Daily puzzle board · <b>Puzzle ${dailyIndex + 1} of ${dailyPuzzles.length}</b> · Rating ${puzzle.rating}`;
       mentorSpeak(`Puzzle ${dailyIndex + 1} of ${dailyPuzzles.length} (rating ${puzzle.rating}). ${depth}You play ${youPlay} — find the best move.`);
       renderBoard();
     }
