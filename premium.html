@@ -1359,20 +1359,23 @@ const mentorMasterclass = [
       renderReviewBoard();
     }
 
+    // One short tip from the answer move. It does not name the move.
+    function moveIdea(san) {
+      const best = String(san || '');
+      const names = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight' };
+      if (best.indexOf('#') !== -1) return 'Look for a check. One check may trap the king.';
+      if (best.indexOf('x') !== -1 && best.indexOf('+') !== -1) return 'Look for a capture that also gives check.';
+      if (best.indexOf('x') !== -1) return 'Look for a capture. One enemy piece is loose.';
+      if (best.indexOf('+') !== -1) return 'Look for a check. Ask which piece can check and stay safe.';
+      if (best.indexOf('O-O') !== -1) return 'Think about your king. Castling may be the move.';
+      if (names[best.charAt(0)]) return `Look at your ${names[best.charAt(0)]}. It has a much stronger move.`;
+      return 'Look ahead. One quiet move may win a piece.';
+    }
+
     // A light hint: say the problem, but not the answer.
     function blunderHint(blunder) {
       const lost = ((blunder.cpLoss || 0) / 100).toFixed(1);
-      const best = String(blunder.best || '');
-      const names = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight' };
-      let tip = 'Look for a better square for your pieces.';
-      if (best.indexOf('#') !== -1) tip = 'Look for a check. One check may trap the king.';
-      else if (best.indexOf('x') !== -1 && best.indexOf('+') !== -1) tip = 'Look for a capture that also gives check.';
-      else if (best.indexOf('x') !== -1) tip = 'Look for a capture. One enemy piece is loose.';
-      else if (best.indexOf('+') !== -1) tip = 'Look for a check. Ask which piece can check and stay safe.';
-      else if (best.indexOf('O-O') !== -1) tip = 'Think about your king. Castling may be the move.';
-      else if (names[best.charAt(0)]) tip = `Look at your ${names[best.charAt(0)]}. It has a much stronger move.`;
-      else tip = 'Look at your pawns. One pawn push may fix this.';
-      return `Move ${blunder.move}: you played ${blunder.played}. That loses about ${lost} pawns. ${tip} Play your move, then I will explain.`;
+      return `Move ${blunder.move}: you played ${blunder.played}. That loses about ${lost} pawns. ${moveIdea(blunder.best)} Play your move, then I will explain.`;
     }
 
     // Show one box per blunder, then open the first one on the board.
@@ -1496,7 +1499,8 @@ const mentorMasterclass = [
 
       reviewGame.undo();
       if (typeof playSound === 'function') playSound('wrong');
-      mentorSpeak('Not that one. Look for the engine idea and try again.');
+      const missed = reviewMistakes[reviewIndex];
+      mentorSpeak(`Not that one. ${missed ? moveIdea(missed.best) : 'Try again.'}`);
       renderReviewBoard();
     }
 
@@ -1962,6 +1966,51 @@ const mentorMasterclass = [
       } else {
         mentorSpeak('You completed all lessons for ' + legend.legendName + '!');
       }
+    }
+
+    // The answer in chess text and the reason it is strong, for the Daily 5.
+    function dailySolutionInfo(puzzle) {
+      if (!puzzle || typeof Chess === 'undefined') return null;
+      try {
+        const g = new Chess(puzzle.fen);
+        const sans = [];
+        for (const uci of puzzle.solution.slice(0, 3)) {
+          const m = g.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.length > 4 ? uci[4] : 'q' });
+          if (!m) break;
+          sans.push(m.san);
+        }
+        if (!sans.length) return null;
+        return { san: sans[0], line: sans.join(' ') };
+      } catch (e) { return null; }
+    }
+
+    // Say why the solved move was right. It runs only after the solve.
+    function dailyExplain(puzzle) {
+      const info = dailySolutionInfo(puzzle);
+      if (!info) return '';
+      const first = info.san;
+      let why = 'It improves your position and keeps the attack going.';
+      if (first.indexOf('#') !== -1) why = 'It is mate. The king has no safe square.';
+      else if (first.indexOf('x') !== -1 && first.indexOf('+') !== -1) why = 'It wins material and gives check at the same time.';
+      else if (first.indexOf('x') !== -1) why = 'It wins material, and your opponent cannot win it back.';
+      else if (first.indexOf('+') !== -1) why = 'It is a check, so your opponent must answer it and you gain time.';
+      else if (first.indexOf('O-O') !== -1) why = 'It makes your king safe before the attack starts.';
+      const line = info.line.indexOf(' ') !== -1 ? ` The line is ${info.line}.` : '';
+      return `The answer was ${first}. ${why}${line}`;
+    }
+
+    // The tip for the move the puzzle wants now, without naming it.
+    function dailyTipText() {
+      const fallback = 'Look for a check, a capture or a threat.';
+      const puzzle = dailyPuzzles[dailyIndex];
+      if (!puzzle || !dailyGame || typeof Chess === 'undefined') return fallback;
+      const uci = String(puzzle.solution[dailyStep] || '');
+      if (!uci) return fallback;
+      try {
+        const g = new Chess(dailyGame.fen());
+        const m = g.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.length > 4 ? uci[4] : 'q' });
+        return m ? moveIdea(m.san) : fallback;
+      } catch (e) { return fallback; }
     }
 
     // ============ HINT / ANSWER ============
@@ -2527,8 +2576,8 @@ const mentorMasterclass = [
         dailyLastMove = [];
         playSound('wrong');
         mentorSpeak(dailyStep === 0
-          ? "That's not the best move. Look for a check, a capture or a threat."
-          : "Close, but that's not the line. The position is back — try again.");
+          ? 'Not that one. ' + dailyTipText()
+          : `That is not the line. ${dailyTipText()}`);
         renderBoard();
         return;
       }
@@ -2594,11 +2643,12 @@ const mentorMasterclass = [
 
       const last = dailyIndex === dailyPuzzles.length - 1;
       playSound('success');
-      mentorSpeak(last ? "Solved — that's all five!" : "Solved! Good calculation. Next one coming up.");
+      const explain = dailyExplain(puzzle);
+      mentorSpeak((last ? "Solved — that's all five!" : 'Solved!') + (explain ? ` ${explain}` : ' Good calculation. Next one coming up.'));
       setTimeout(() => {
         dailyIndex++;
         loadPuzzle();
-      }, 1300);
+      }, 4800);
     }
 
     function completeDaily5() {
