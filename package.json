@@ -1,7 +1,10 @@
 {
   "name": "knightswatch-backend",
   "version": "1.0.0",
+  "private": true,
   "dependencies": {
-    "@supabase/supabase-js": "^2.39.0"
+    "@supabase/supabase-js": "^2.39.0",
+    "chess.js": "^0.10.3",
+    "stockfish": "^19.0.1"
   }
 }
