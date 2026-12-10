@@ -1,6 +1,10 @@
 const { Chess } = require('chess.js');
 const initStockfish = require('stockfish');
 
+// The Stockfish wasm build sets globalThis.fetch to null. Keep a private copy,
+// so later requests in the same warm instance can still reach chess.com.
+const httpFetch = typeof globalThis.fetch === 'function' ? globalThis.fetch : null;
+
 const USER_AGENT = 'KnightsWatch-App/1.0 (contact@knightswatch.com)';
 const CHESS_API = 'https://api.chess.com/pub';
 
@@ -15,7 +19,8 @@ const TOTAL_BUDGET_MS = 25000;       // the whole analysis must not run longer
 const DRAW_RESULTS = ['agreed', 'repetition', 'stalemate', 'insufficient', '50move', 'timevsinsufficient'];
 
 async function getJson(url) {
-  const response = await fetch(url, { headers: { 'User-Agent': USER_AGENT } });
+  if (!httpFetch) throw new Error('No fetch implementation is available');
+  const response = await httpFetch(url, { headers: { 'User-Agent': USER_AGENT } });
 
   if (!response.ok) {
     const error = new Error(`Chess.com answered ${response.status} for ${url}`);
@@ -26,60 +31,101 @@ async function getJson(url) {
   return response.json();
 }
 
-// One Stockfish process per request. It talks in the UCI protocol.
-function openEngine() {
-  let listener = null;
-  let dead = false;
+// The wasm build can only be started once per Node process, so one engine is kept
+// warm and shared. Requests take turns through engineQueue.
+let engineState = null;
+let engineQueue = Promise.resolve();
 
-  const engine = initStockfish((line) => {
-    if (listener) listener(String(line).trim());
+function engineInstance() {
+  if (engineState) return engineState;
+
+  const state = { engine: null, onBestmove: null };
+  state.engine = initStockfish((line) => {
+    const text = String(line).trim();
+    if (!text.startsWith('bestmove')) return;
+    if (state.onBestmove) {
+      const callback = state.onBestmove;
+      state.onBestmove = null;
+      callback(text);
+    }
   });
 
-  engine.processCommand('uci');
-  engine.processCommand('setoption name Threads value 1');
-  engine.processCommand('setoption name Hash value 16');
-  engine.processCommand('isready');
+  // Starting the engine clears the global fetch, so put it back.
+  globalThis.fetch = httpFetch;
 
-  return {
-    // Ask for the best move of one position. Resolves to UCI text like "g1f3".
-    bestMove(fen, timeoutMs) {
-      if (dead) return Promise.resolve(null);
-      return new Promise((resolve) => {
-        let done = false;
-        const finish = (uci) => {
-          if (done) return;
-          done = true;
-          listener = null;
-          clearTimeout(timer);
-          resolve(uci);
-        };
+  state.engine.processCommand('uci');
+  state.engine.processCommand('setoption name Threads value 1');
+  state.engine.processCommand('setoption name Hash value 16');
+  state.engine.processCommand('isready');
 
-        listener = (line) => {
-          if (line.startsWith('bestmove')) {
-            const uci = line.split(/\s+/)[1];
-            finish(uci === '(none)' ? null : uci);
-          }
-        };
+  engineState = state;
+  return state;
+}
 
-        const timer = setTimeout(() => {
-          // A late answer would land on the next position, so stop using this engine.
-          dead = true;
-          try { engine.processCommand('stop'); } catch (e) { /* engine is gone */ }
-          finish(null);
-        }, timeoutMs);
+// Ask for the best move of one position. Resolves to UCI text like "g1f3".
+function bestMove(state, fen, timeoutMs) {
+  return new Promise((resolve) => {
+    let finished = false;
 
-        engine.processCommand(`position fen ${fen}`);
-        engine.processCommand(`go depth ${ENGINE_DEPTH}`);
+    const finish = (uci) => {
+      if (finished) return;
+      finished = true;
+      state.onBestmove = null;
+      clearTimeout(timer);
+      resolve(uci);
+    };
+
+    state.onBestmove = (line) => {
+      const uci = line.split(/\s+/)[1];
+      finish(!uci || uci === '(none)' ? null : uci);
+    };
+
+    const timer = setTimeout(() => {
+      try { state.engine.processCommand('stop'); } catch (e) { /* engine is gone */ }
+      // Wait for the engine to stop, so its late answer cannot land on the next position.
+      state.onBestmove = () => finish(null);
+      setTimeout(() => finish(null), 2000);
+    }, timeoutMs);
+
+    state.engine.processCommand(`position fen ${fen}`);
+    state.engine.processCommand(`go depth ${ENGINE_DEPTH}`);
+  });
+}
+
+// Run the engine over the player's moves, one request at a time.
+function findMistakes(playerMoves, deadline) {
+  const run = engineQueue.then(async () => {
+    const state = engineInstance();
+    const blunders = [];
+    let checked = 0;
+    let engineFailed = false;
+
+    for (const move of playerMoves) {
+      if (blunders.length >= MAX_MISTAKES) break;
+      if (checked >= MAX_POSITIONS) break;
+      if (Date.now() > deadline) break;
+
+      const best = await bestMove(state, move.fen, MOVE_TIMEOUT_MS);
+      checked++;
+
+      if (!best) { engineFailed = true; break; }
+      if (best === move.uci) continue;  // the player found the engine move
+
+      const bestSan = uciToSan(move.fen, best);
+      blunders.push({
+        move: move.moveNumber,
+        played: move.san,
+        best: bestSan,
+        reason: `The engine preferred ${bestSan} to maintain the advantage.`
       });
-    },
-
-    close() {
-      listener = null;
-      dead = true;
-      // Do not send "quit": the wasm build ends the whole Node process when it gets it.
-      try { if (typeof engine.terminate === 'function') engine.terminate(); } catch (e) { /* engine is gone */ }
     }
-  };
+
+    return { blunders, checked, engineFailed };
+  });
+
+  // A failed run must not block the queue.
+  engineQueue = run.then(() => undefined, () => undefined);
+  return run;
 }
 
 // Turn a UCI move ("g1f3") into normal chess text ("Nf3").
@@ -148,7 +194,6 @@ module.exports = async function handler(req, res) {
   }
 
   const deadline = Date.now() + TOTAL_BUDGET_MS;
-  let session = null;
 
   try {
     // 1. Find the monthly archives of this player.
@@ -193,32 +238,15 @@ module.exports = async function handler(req, res) {
 
     // 4. Run Stockfish over the player's own moves.
     const playerMoves = collectPlayerMoves(latestGame.pgn || '', isWhite ? 'w' : 'b');
-    const blunders = [];
+    let blunders = [];
     let checked = 0;
     let engineFailed = false;
 
     if (playerMoves.length > 0) {
-      session = openEngine();
-
-      for (const move of playerMoves) {
-        if (blunders.length >= MAX_MISTAKES) break;
-        if (checked >= MAX_POSITIONS) break;
-        if (Date.now() > deadline) break;
-
-        const best = await session.bestMove(move.fen, MOVE_TIMEOUT_MS);
-        checked++;
-
-        if (!best) { engineFailed = true; break; }
-        if (best === move.uci) continue;  // the player found the engine move
-
-        const bestSan = uciToSan(move.fen, best);
-        blunders.push({
-          move: move.moveNumber,
-          played: move.san,
-          best: bestSan,
-          reason: `The engine preferred ${bestSan} to maintain the advantage.`
-        });
-      }
+      const scan = await findMistakes(playerMoves, deadline);
+      blunders = scan.blunders;
+      checked = scan.checked;
+      engineFailed = scan.engineFailed;
     }
 
     // 5. Simple accuracy from the number of mistakes.
@@ -248,7 +276,5 @@ module.exports = async function handler(req, res) {
     console.error('Backend Error:', error);
     const status = error.status >= 500 ? 502 : 500;
     return res.status(status).json({ error: 'Failed to fetch game', details: error.message });
-  } finally {
-    if (session) session.close();
   }
 };
