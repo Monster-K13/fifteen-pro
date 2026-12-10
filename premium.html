@@ -1298,7 +1298,7 @@ const mentorMasterclass = [
       reviewBest = {
         from: uci.slice(0, 2),
         to: uci.slice(2, 4),
-        promotion: uci.slice(4, 5) || 'q',
+        promotion: uci.slice(4, 5) || undefined,
         san: blunder.best
       };
 
@@ -1367,7 +1367,7 @@ const mentorMasterclass = [
       if (piece && piece.color === reviewGame.turn()) { reviewSelected = square; renderReviewBoard(); return; }
       if (!reviewSelected) return;
 
-      const move = reviewGame.move({ from: reviewSelected, to: square, promotion: reviewBest ? reviewBest.promotion : 'q' });
+      const move = reviewGame.move({ from: reviewSelected, to: square, promotion: reviewBest ? reviewBest.promotion : undefined });
       reviewSelected = null;
       if (!move) { renderReviewBoard(); return; }
 
