@@ -1250,7 +1250,7 @@ const mentorMasterclass = [
         // 7. Put every mistake on the practice board, worst first
         if (mistakes.length > 0) {
           mistakes.sort((a, b) => (b.cpLoss || 0) - (a.cpLoss || 0));
-          speech += `I found ${mistakes.length} ${mistakes.length === 1 ? 'blunder' : 'blunders'}. The worst is Blunder 1 on move ${mistakes[0].move}. ${mistakes[0].reason} Tap a blunder box under the board to see it.`;
+          speech += `I found ${mistakes.length} ${mistakes.length === 1 ? 'blunder' : 'blunders'}. Let us start with Blunder 1. ${blunderHint(mistakes[0])}`;
           showMistakes(mistakes);
         } else {
           speech += 'I found no clear mistake. Well played.';
@@ -1359,6 +1359,22 @@ const mentorMasterclass = [
       renderReviewBoard();
     }
 
+    // A light hint: say the problem, but not the answer.
+    function blunderHint(blunder) {
+      const lost = ((blunder.cpLoss || 0) / 100).toFixed(1);
+      const best = String(blunder.best || '');
+      const names = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight' };
+      let tip = 'Look for a better square for your pieces.';
+      if (best.indexOf('#') !== -1) tip = 'Look for a check. One check may trap the king.';
+      else if (best.indexOf('x') !== -1 && best.indexOf('+') !== -1) tip = 'Look for a capture that also gives check.';
+      else if (best.indexOf('x') !== -1) tip = 'Look for a capture. One enemy piece is loose.';
+      else if (best.indexOf('+') !== -1) tip = 'Look for a check. Ask which piece can check and stay safe.';
+      else if (best.indexOf('O-O') !== -1) tip = 'Think about your king. Castling may be the move.';
+      else if (names[best.charAt(0)]) tip = `Look at your ${names[best.charAt(0)]}. It has a much stronger move.`;
+      else tip = 'Look at your pawns. One pawn push may fix this.';
+      return `Move ${blunder.move}: you played ${blunder.played}. That loses about ${lost} pawns. ${tip} Play your move, then I will explain.`;
+    }
+
     // Show one box per blunder, then open the first one on the board.
     function showMistakes(mistakes) {
       reviewMistakes = mistakes;
@@ -1377,13 +1393,9 @@ const mentorMasterclass = [
           const main = document.createElement('span');
           main.className = 'blunder-main';
           const lostPawns = ((blunder.cpLoss || 0) / 100).toFixed(1);
-          main.textContent = `Move ${blunder.move}: you played ${blunder.played}. Best was ${blunder.best}. Lost ${lostPawns} pawns.`;
+          main.textContent = `Move ${blunder.move}: you played ${blunder.played}. That loses ${lostPawns} pawns.`;
 
-          const plan = document.createElement('span');
-          plan.className = 'blunder-plan';
-          plan.textContent = blunder.line && blunder.line.length ? `Engine line: ${blunder.line.join(' ')}` : '';
-
-          box.append(tag, main, plan);
+          box.append(tag, main);
           box.onclick = () => selectMistake(index);
           holder.appendChild(box);
         });
@@ -1405,7 +1417,7 @@ const mentorMasterclass = [
 
       setReviewPosition(blunder);
       if (typeof mentorSpeak === 'function') {
-        mentorSpeak(`Blunder ${index + 1} of ${reviewMistakes.length}. Move ${blunder.move}. ${blunder.reason}`);
+        mentorSpeak(`Blunder ${index + 1} of ${reviewMistakes.length}. ${blunderHint(blunder)}`);
       }
     }
 
@@ -1474,7 +1486,10 @@ const mentorMasterclass = [
         reviewSolved = true;
         reviewLast = [move.from, move.to];
         if (typeof playSound === 'function') playSound(move.captured ? 'capture' : 'move');
-        mentorSpeak(`That is it — ${move.san}. That is the move the engine wanted.`);
+        const right = reviewMistakes[reviewIndex];
+        const ask = document.getElementById('review-ask');
+        if (ask && right) ask.textContent = `Solved. Move ${right.move}: you played ${right.played}. Best was ${right.best}.`;
+        mentorSpeak(`Correct — ${move.san}. ${right ? right.reason : ''}`);
         renderReviewBoard();
         return;
       }
@@ -1489,7 +1504,8 @@ const mentorMasterclass = [
       if (!reviewGame || !reviewBest || reviewSolved) return;
       reviewSelected = reviewBest.from;
       renderReviewBoard();
-      mentorSpeak(`Look at ${reviewBest.san}. I marked the piece to move. Press Answer to see it.`);
+      const blunder = reviewMistakes[reviewIndex];
+      mentorSpeak(`I marked the piece to move. ${blunder ? blunderHint(blunder) : ''}`);
     }
 
     function reviewAnswer() {
@@ -1500,7 +1516,10 @@ const mentorMasterclass = [
       reviewSelected = null;
       reviewLast = [move.from, move.to];
       if (typeof playSound === 'function') playSound('move');
-      mentorSpeak(`Here it is: ${move.san}. Play this idea in your next game.`);
+      const blunder = reviewMistakes[reviewIndex];
+      const ask = document.getElementById('review-ask');
+      if (ask && blunder) ask.textContent = `The answer was ${blunder.best}. Move ${blunder.move}: you played ${blunder.played}.`;
+      mentorSpeak(`Here it is: ${move.san}. ${blunder ? blunder.reason : ''}`);
       renderReviewBoard();
     }
 
