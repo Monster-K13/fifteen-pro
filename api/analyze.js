@@ -10,10 +10,14 @@ const CHESS_API = 'https://api.chess.com/pub';
 
 // Analysis limits. They keep the function inside the Vercel time limit.
 const ENGINE_DEPTH = 8;
-const MAX_MISTAKES = 3;
-const MAX_POSITIONS = 40;            // how many of the player's own moves we check
+const MAX_MISTAKES = 8;              // report this many mistakes at most
+const MAX_POSITIONS = 60;            // how many of the player's own moves we check
+const BLUNDER_CP = 100;              // only a drop of one pawn or more counts
 const MOVE_TIMEOUT_MS = 4000;        // one engine search must not run longer
-const TOTAL_BUDGET_MS = 25000;       // the whole analysis must not run longer
+const TOTAL_BUDGET_MS = 40000;       // the whole analysis must not run longer
+const RECENT_GAMES = 12;             // pick at random from these recent games
+
+const MATE_SCORE = 10000;
 
 // Chess.com result words that mean the game was a draw.
 const DRAW_RESULTS = ['agreed', 'repetition', 'stalemate', 'insufficient', '50move', 'timevsinsufficient'];
@@ -39,14 +43,15 @@ let engineQueue = Promise.resolve();
 function engineInstance() {
   if (engineState) return engineState;
 
-  const state = { engine: null, onBestmove: null };
+  const state = { engine: null, onBestmove: null, lastInfo: '' };
   state.engine = initStockfish((line) => {
     const text = String(line).trim();
+    if (text.startsWith('info')) { state.lastInfo = text; return; }
     if (!text.startsWith('bestmove')) return;
     if (state.onBestmove) {
       const callback = state.onBestmove;
       state.onBestmove = null;
-      callback(text);
+      callback(text, state.lastInfo);
     }
   });
 
@@ -62,22 +67,68 @@ function engineInstance() {
   return state;
 }
 
-// Ask for the best move of one position. Resolves to UCI text like "g1f3".
-function bestMove(state, fen, timeoutMs) {
+// Read the score of one search. The number is from the side to move, in centipawns.
+function scoreFromInfo(info) {
+  const match = /score (cp|mate) (-?\d+)/.exec(info || '');
+  if (!match) return null;
+
+  const value = Number(match[2]);
+  if (match[1] !== 'mate') return value;
+
+  // Mate in n for the side to move is a huge score, mate against it a huge loss.
+  return value > 0 ? MATE_SCORE - value * 10 : -MATE_SCORE - value * 10;
+}
+
+function pvFromInfo(info) {
+  const match = / pv (.+)$/.exec(info || '');
+  return match ? match[1].trim().split(/\s+/) : [];
+}
+
+// Turn a UCI line into normal chess text, like "e4 d5 exd5".
+function pvToSan(fen, pv, limit) {
+  const board = new Chess(fen);
+  const out = [];
+
+  for (const uci of pv.slice(0, limit)) {
+    try {
+      const move = board.move({
+        from: uci.slice(0, 2),
+        to: uci.slice(2, 4),
+        promotion: uci.slice(4, 5) || undefined
+      });
+      if (!move) break;
+      out.push(move.san);
+    } catch (e) {
+      break;
+    }
+  }
+
+  return out;
+}
+
+// Turn a UCI move ("g1f3") into normal chess text ("Nf3").
+function uciToSan(fen, uci) {
+  const san = pvToSan(fen, [uci], 1);
+  return san.length ? san[0] : uci;
+}
+
+// Ask the engine for one search. Resolves to { uci, score, pv }.
+function search(state, fen, timeoutMs, onlyMove) {
   return new Promise((resolve) => {
     let finished = false;
 
-    const finish = (uci) => {
+    const finish = (result) => {
       if (finished) return;
       finished = true;
       state.onBestmove = null;
       clearTimeout(timer);
-      resolve(uci);
+      resolve(result);
     };
 
-    state.onBestmove = (line) => {
+    state.onBestmove = (line, info) => {
       const uci = line.split(/\s+/)[1];
-      finish(!uci || uci === '(none)' ? null : uci);
+      if (!uci || uci === '(none)') { finish(null); return; }
+      finish({ uci, score: scoreFromInfo(info), pv: pvFromInfo(info) });
     };
 
     const timer = setTimeout(() => {
@@ -88,64 +139,23 @@ function bestMove(state, fen, timeoutMs) {
     }, timeoutMs);
 
     state.engine.processCommand(`position fen ${fen}`);
-    state.engine.processCommand(`go depth ${ENGINE_DEPTH}`);
+    state.engine.processCommand(onlyMove
+      ? `go depth ${ENGINE_DEPTH} searchmoves ${onlyMove}`
+      : `go depth ${ENGINE_DEPTH}`);
   });
 }
 
-// Run the engine over the player's moves, one request at a time.
-function findMistakes(playerMoves, deadline) {
-  const run = engineQueue.then(async () => {
-    const state = engineInstance();
-    const blunders = [];
-    let checked = 0;
-    let engineFailed = false;
-
-    for (const move of playerMoves) {
-      if (blunders.length >= MAX_MISTAKES) break;
-      if (checked >= MAX_POSITIONS) break;
-      if (Date.now() > deadline) break;
-
-      const best = await bestMove(state, move.fen, MOVE_TIMEOUT_MS);
-      checked++;
-
-      if (!best) { engineFailed = true; break; }
-      if (best === move.uci) continue;  // the player found the engine move
-
-      const bestSan = uciToSan(move.fen, best);
-              blunders.push({
-          move: move.moveNumber,
-          played: move.san,
-          best: bestSan,
-          fen: move.fen,
-          bestUci: best,
-          reason: `The engine preferred ${bestSan} to maintain the advantage.`
-        });
-    }
-
-    return { blunders, checked, engineFailed };
-  });
-
-  // A failed run must not block the queue.
-  engineQueue = run.then(() => undefined, () => undefined);
-  return run;
-}
-
-// Turn a UCI move ("g1f3") into normal chess text ("Nf3").
-function uciToSan(fen, uci) {
-  try {
-    const board = new Chess(fen);
-    const move = board.move({
-      from: uci.slice(0, 2),
-      to: uci.slice(2, 4),
-      promotion: uci.slice(4, 5) || undefined
-    });
-    return move ? move.san : uci;
-  } catch (e) {
-    return uci;
+// A score in pawns, like "+1.2" or "-0.8".
+function pawnText(cp) {
+  if (cp === null || cp === undefined) return 'an even game';
+  if (Math.abs(cp) >= MATE_SCORE - 1000) {
+    return cp > 0 ? 'a forced mate' : 'a lost game';
   }
+  const pawns = cp / 100;
+  return `${pawns > 0 ? '+' : ''}${pawns.toFixed(1)}`;
 }
 
-// List the player's own moves with the position in front of each move.
+// Read the player's own moves, with the position before each one.
 function collectPlayerMoves(pgn, color) {
   const parsed = new Chess();
   if (!parsed.load_pgn(pgn)) return [];
@@ -174,6 +184,77 @@ function collectPlayerMoves(pgn, color) {
   return list;
 }
 
+// Score every player move, then keep the ones that lose real material.
+async function findMistakes(playerMoves, deadline) {
+  const run = engineQueue.then(async () => {
+    const state = engineInstance();
+    const mistakes = [];
+    let checked = 0;
+    let engineFailed = false;
+
+    for (const move of playerMoves) {
+      if (mistakes.length >= MAX_MISTAKES) break;
+      if (checked >= MAX_POSITIONS) break;
+      if (Date.now() > deadline) break;
+
+      // 1. The engine's own move and its score for this side.
+      const best = await search(state, move.fen, MOVE_TIMEOUT_MS);
+      if (!best) { engineFailed = true; break; }
+
+      // 2. The player's move was already the engine choice: nothing to say.
+      if (best.uci === move.uci) { checked++; continue; }
+
+      // 3. Score the move the player really played.
+      const played = await search(state, move.fen, MOVE_TIMEOUT_MS, move.uci);
+      checked++;
+      if (!played) { engineFailed = true; break; }
+
+      const bestScore = best.score === null ? 0 : best.score;
+      const playedScore = played.score === null ? 0 : played.score;
+      const loss = bestScore - playedScore;
+      if (loss < BLUNDER_CP) continue;   // a small difference is not a mistake
+
+      const bestSan = uciToSan(move.fen, best.uci);
+      const line = pvToSan(move.fen, best.pv, 3);
+      const lostPawns = (loss / 100).toFixed(1);
+
+      mistakes.push({
+        move: move.moveNumber,
+        played: move.san,
+        best: bestSan,
+        fen: move.fen,
+        bestUci: best.uci,
+        evalBest: bestScore,
+        evalPlayed: playedScore,
+        cpLoss: loss,
+        line,
+        reason: `Your move ${move.san} loses about ${lostPawns} pawns. ${bestSan} was the move the engine wanted, and it keeps ${pawnText(bestScore)} for you.`
+      });
+    }
+
+    return { mistakes, checked, engineFailed };
+  });
+
+  // A failed run must not block the queue.
+  engineQueue = run.then(() => undefined, () => undefined);
+  return run;
+}
+
+// Collect the newest games of the player, newest first.
+async function collectRecentGames(archives) {
+  const pool = [];
+
+  for (let i = archives.length - 1; i >= 0 && pool.length < RECENT_GAMES; i--) {
+    const month = await getJson(archives[i]);
+    const games = Array.isArray(month.games) ? month.games : [];
+    for (let j = games.length - 1; j >= 0 && pool.length < RECENT_GAMES; j--) {
+      pool.push(games[j]);
+    }
+  }
+
+  return pool;
+}
+
 module.exports = async function handler(req, res) {
   // Allow CORS
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -184,8 +265,9 @@ module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
-  const { platform, username } = body;
+  const { platform, username, exclude } = body;
   const cleanName = typeof username === 'string' ? username.trim() : '';
+  const skipUrl = typeof exclude === 'string' ? exclude : '';
 
   if (!cleanName) {
     return res.status(400).json({ error: 'Username is required' });
@@ -214,17 +296,15 @@ module.exports = async function handler(req, res) {
       return res.status(404).json({ error: 'This player has no games on chess.com yet', username: cleanName });
     }
 
-    // 2. Walk back from the newest archive until a month with games is found.
-    let latestGame = null;
-    for (let i = archives.length - 1; i >= 0 && !latestGame; i--) {
-      const month = await getJson(archives[i]);
-      const games = Array.isArray(month.games) ? month.games : [];
-      if (games.length > 0) latestGame = games[games.length - 1];
-    }
-
-    if (!latestGame) {
+    // 2. Pick a recent game. The last reviewed game is skipped, so the result changes.
+    const pool = await collectRecentGames(archives);
+    if (pool.length === 0) {
       return res.status(404).json({ error: 'No games found for this player', username: cleanName });
     }
+
+    const fresh = pool.filter((game) => game.url !== skipUrl);
+    const choices = fresh.length > 0 ? fresh : pool;
+    const latestGame = choices[Math.floor(Math.random() * choices.length)];
 
     // 3. Learn which side the player had, and read the opponent and the result.
     const whiteName = (latestGame.white && latestGame.white.username) || '';
@@ -233,27 +313,27 @@ module.exports = async function handler(req, res) {
     const me = isWhite ? latestGame.white : latestGame.black;
     const opponent = isWhite ? latestGame.black : latestGame.white;
 
-    if (!me || !opponent) throw new Error('The latest game has no player names');
+    if (!me || !opponent) throw new Error('The chosen game has no player names');
 
     const rawResult = me.result || 'unknown';
     const result = DRAW_RESULTS.includes(rawResult) ? 'draw' : rawResult;
 
     // 4. Run Stockfish over the player's own moves.
     const playerMoves = collectPlayerMoves(latestGame.pgn || '', isWhite ? 'w' : 'b');
-    let blunders = [];
+    let mistakes = [];
     let checked = 0;
     let engineFailed = false;
 
     if (playerMoves.length > 0) {
       const scan = await findMistakes(playerMoves, deadline);
-      blunders = scan.blunders;
+      mistakes = scan.mistakes;
       checked = scan.checked;
       engineFailed = scan.engineFailed;
     }
 
-    // 5. Simple accuracy from the number of mistakes.
-    //    It is a rough number until the engine gives real centipawns.
-    const accuracy = Math.max(20, 100 - 5 * blunders.length);
+    // 5. Rough accuracy from the size of the mistakes found.
+    const totalLoss = mistakes.reduce((sum, item) => sum + item.cpLoss, 0);
+    const accuracy = Math.max(10, Math.min(100, Math.round(100 - totalLoss / 60)));
 
     const analysis = {
       accuracy,
@@ -270,7 +350,7 @@ module.exports = async function handler(req, res) {
       endTime: latestGame.end_time || null,
       timeClass: latestGame.time_class || '',
       pgn: latestGame.pgn || '',
-      blunders
+      blunders: mistakes
     };
 
     return res.status(200).json({ status: 'analyzed', username: cleanName, analysis });

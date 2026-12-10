@@ -325,6 +325,14 @@
     .review-ask { font-size: 0.82rem; color: var(--muted); text-align: center; margin: 10px 0 0; line-height: 1.5; }
     .review-tools { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
     .review-tools .icon-btn { padding: 9px 14px; }
+    .review-list { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
+    .review-chip {
+      font-family: inherit; font-size: 0.75rem; font-weight: 800; cursor: pointer;
+      background: #0f1113; color: var(--muted); border: 1px solid var(--line);
+      border-radius: 999px; padding: 7px 12px;
+    }
+    .review-chip:hover { color: #fff; border-color: #3f444a; }
+    .review-chip.on { color: var(--lime); border-color: rgba(163, 255, 18, 0.55); }
 
     @media (max-width: 760px) {
       .feature-grid, .feature-list { grid-template-columns: 1fr; }
@@ -629,6 +637,7 @@
         <button class="icon-btn" id="review-hint" type="button" onclick="reviewHint()">💡 Hint</button>
         <button class="icon-btn" id="review-answer" type="button" onclick="reviewAnswer()">👁 Answer</button>
       </div>
+      <div class="review-list" id="review-list"></div>
     </section>
     <div class="feature-mentor">
       <img src="assets/mascot-knight.jpg" alt="Sir Knight, your KnightsWatch mentor">
@@ -1125,6 +1134,7 @@ const mentorMasterclass = [
     const BACKEND_URL = '';
 
     let mentorAnalysisBusy = false;
+    let lastReviewedGameUrl = '';   // so the next analysis picks a different game
 
     // The chess.com name the player typed before, if any.
     function savedChessUsername() {
@@ -1184,7 +1194,7 @@ const mentorMasterclass = [
         const response = await fetch(`${BACKEND_URL}/api/analyze`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ platform: 'chess.com', username })
+          body: JSON.stringify({ platform: 'chess.com', username, exclude: lastReviewedGameUrl })
         });
 
         const data = await response.json().catch(() => null);
@@ -1204,7 +1214,9 @@ const mentorMasterclass = [
         const analysis = data.analysis;
 
         // 6. Format the message for the mascot with the real game data
-        let speech = `Commander, I analyzed your latest game against ${analysis.opponent}. `;
+        lastReviewedGameUrl = analysis.gameUrl || '';
+        const mistakes = Array.isArray(analysis.blunders) ? analysis.blunders.slice() : [];
+        let speech = `Commander, I analyzed your game against ${analysis.opponent}. `;
 
         if (analysis.result === 'win') {
           speech += `You won this one! Excellent work. `;
@@ -1214,17 +1226,13 @@ const mentorMasterclass = [
           speech += `You lost this one. Let's fix it. `;
         }
 
-        if (analysis.blunders && analysis.blunders.length > 0) {
-          const firstBlunder = analysis.blunders[0];
-          speech += `On move ${firstBlunder.move}, you played ${firstBlunder.played}. ${firstBlunder.reason}`;
+        // 7. Put every mistake on the practice board, worst first
+        if (mistakes.length > 0) {
+          mistakes.sort((a, b) => (b.cpLoss || 0) - (a.cpLoss || 0));
+          speech += `I found ${mistakes.length} ${mistakes.length === 1 ? 'mistake' : 'mistakes'}. The worst was on move ${mistakes[0].move}. ${mistakes[0].reason} Tap another move under the board to see it.`;
+          showMistakes(mistakes);
         } else {
-          speech += "You played a flawless game. I am impressed.";
-        }
-
-        // 7. Put the first mistake on the practice board
-        if (analysis.blunders && analysis.blunders.length > 0) {
-          setReviewPosition(analysis.blunders[0]);
-        } else {
+          speech += 'I found no clear mistake. Well played.';
           resetReviewBoard(true);
         }
 
@@ -1267,6 +1275,8 @@ const mentorMasterclass = [
     let reviewLast = [];
     let reviewSolved = false;
     let reviewOrientation = 'w';
+    let reviewMistakes = [];
+    let reviewIndex = 0;
 
     function resetReviewBoard(hide) {
       reviewGame = null;
@@ -1274,6 +1284,10 @@ const mentorMasterclass = [
       reviewSelected = null;
       reviewLast = [];
       reviewSolved = false;
+      reviewMistakes = [];
+      reviewIndex = 0;
+      const list = document.getElementById('review-list');
+      if (list) list.innerHTML = '';
       const wrap = document.getElementById('review-board-wrap');
       if (wrap) wrap.hidden = hide !== false;
       const board = document.getElementById('review-board');
@@ -1305,12 +1319,46 @@ const mentorMasterclass = [
       const ask = document.getElementById('review-ask');
       if (ask) {
         const side = reviewGame.turn() === 'w' ? 'White' : 'Black';
-        ask.textContent = `You played ${blunder.played}. Find the better move for ${side}.`;
+        ask.textContent = `Move ${blunder.move}: you played ${blunder.played}. Find the better move for ${side}.`;
       }
 
       wrap.hidden = false;
       renderReviewBoard();
-      wrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    // Show one button per mistake, then open the first one on the board.
+    function showMistakes(mistakes) {
+      reviewMistakes = mistakes;
+      const holder = document.getElementById('review-list');
+      if (holder) {
+        holder.innerHTML = '';
+        mistakes.forEach((blunder, index) => {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'review-chip';
+          const lostPawns = ((blunder.cpLoss || 0) / 100).toFixed(1);
+          chip.textContent = `Move ${blunder.move}: ${blunder.played} → ${blunder.best} (loses ${lostPawns})`;
+          chip.onclick = () => selectMistake(index);
+          holder.appendChild(chip);
+        });
+      }
+
+      selectMistake(0);
+      const wrap = document.getElementById('review-board-wrap');
+      if (wrap) wrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function selectMistake(index) {
+      if (!reviewMistakes.length) return;
+      const blunder = reviewMistakes[index];
+      if (!blunder) return;
+
+      reviewIndex = index;
+      const chips = document.querySelectorAll('#review-list .review-chip');
+      chips.forEach((chip, i) => chip.classList.toggle('on', i === index));
+
+      setReviewPosition(blunder);
+      if (typeof mentorSpeak === 'function') mentorSpeak(`Move ${blunder.move}. ${blunder.reason}`);
     }
 
     function renderReviewBoard() {
