@@ -606,6 +606,7 @@
       </div>
     </div>
     <div class="feature-list" id="feature-list"></div>
+    <button class="btn" id="feature-analyze-btn" type="button" hidden onclick="fetchMentorAnalysis(this)" style="width:100%; margin-bottom:12px;">REVIEW YOUR GAMES →</button>
     <div class="feature-mentor">
       <img src="assets/mascot-knight.jpg" alt="Sir Knight, your KnightsWatch mentor">
       <p id="feature-mentor-note"></p>
@@ -1065,6 +1066,10 @@ const mentorMasterclass = [
       let el = null;
       if (isMasterclassMode && activeMasterclassData) el = document.getElementById('mm-mentor-text');
       else if (isMasterclassMode) el = document.getElementById('mc-mentor-text');
+      if (!el) {
+        const featurePage = document.getElementById('page-feature');
+        if (featurePage && featurePage.classList.contains('active')) el = document.getElementById('feature-mentor-note');
+      }
       if (!el) el = document.getElementById('mentor-text');
       if (!el) el = document.getElementById('mc-mentor-text');
       if (!el) el = document.getElementById('mm-mentor-text');
@@ -1096,18 +1101,29 @@ const mentorMasterclass = [
     // Empty means "same site", so this works on any Vercel domain.
     const BACKEND_URL = '';
 
-    async function fetchMentorAnalysis() {
-      const btn = document.getElementById('review-games-btn');
-      if (!btn || btn.dataset.busy === '1') return;
+    let mentorAnalysisBusy = false;
 
-      const originalText = btn.innerHTML;
-      const card = btn.closest('.feature-card') || btn;
+    async function fetchMentorAnalysis(trigger) {
+      const reviewBtn = document.getElementById('review-games-btn');
+      const pageBtn = document.getElementById('feature-analyze-btn');
+      const allButtons = [reviewBtn, pageBtn].filter(Boolean);
+      if (!allButtons.length || mentorAnalysisBusy) return;
 
-      // 1. Show loading state on the card
-      btn.dataset.busy = '1';
-      card.style.opacity = "0.5";
-      card.style.pointerEvents = "none";
-      btn.innerHTML = "ANALYZING GAMES... ⏳";
+      const featurePage = document.getElementById('page-feature');
+      const onFeaturePage = featurePage && featurePage.classList.contains('active');
+      const btn = trigger || (onFeaturePage ? pageBtn : reviewBtn) || allButtons[0];
+      if (!btn) return;
+
+      const card = reviewBtn ? reviewBtn.closest('.feature-card') : null;
+
+      // 1. Lock the card and every analysis button so a second tap cannot start again
+      mentorAnalysisBusy = true;
+      if (card) { card.style.opacity = "0.5"; card.style.pointerEvents = "none"; }
+      allButtons.forEach((b) => {
+        if (!b.dataset.originalText) b.dataset.originalText = b.innerHTML;
+        b.dataset.busy = '1';
+        b.innerHTML = "ANALYZING GAMES... ⏳";
+      });
 
       if (typeof mentorSpeak === 'function') {
         mentorSpeak("Commander, I am fetching your latest game from the archives and running Stockfish. Give me a moment...");
@@ -1157,23 +1173,25 @@ const mentorMasterclass = [
           mentorSpeak(speech);
         }
 
-        // 6. Show the success state
-        btn.style.color = "#fff";
-        btn.innerHTML = "ANALYSIS READY ✓";
+        // 6. Show the success state on every analysis button
+        allButtons.forEach((b) => { b.style.color = "#fff"; b.innerHTML = "ANALYSIS READY ✓"; });
       } catch (error) {
         console.error(error);
         if (typeof mentorSpeak === 'function') {
           mentorSpeak("My connection to the citadel is lost. Check your internet or backend.");
         }
-        btn.innerHTML = "ERROR. TRY AGAIN.";
+        allButtons.forEach((b) => { b.innerHTML = "ERROR. TRY AGAIN."; });
       } finally {
         // Reset the button after 4 seconds so it can be clicked again
         setTimeout(() => {
-          card.style.opacity = "1";
-          card.style.pointerEvents = "auto";
-          btn.style.color = "var(--lime)";
-          btn.innerHTML = originalText;
-          delete btn.dataset.busy;
+          mentorAnalysisBusy = false;
+          if (card) { card.style.opacity = "1"; card.style.pointerEvents = ""; }
+          allButtons.forEach((b) => {
+            b.style.color = b === reviewBtn ? "var(--lime)" : "";
+            b.innerHTML = b.dataset.originalText || "REVIEW YOUR GAMES →";
+            delete b.dataset.busy;
+            delete b.dataset.originalText;
+          });
         }, 4000);
       }
     }
@@ -1322,6 +1340,8 @@ const mentorMasterclass = [
       document.getElementById('feature-title').textContent = f.title;
       document.getElementById('feature-sub').textContent = f.sub;
       document.getElementById('feature-mentor-note').textContent = f.note;
+      const analyzeBtn = document.getElementById('feature-analyze-btn');
+      if (analyzeBtn) analyzeBtn.hidden = key !== 'mistakes';
       document.getElementById('feature-list').innerHTML = f.items
         .map((item) => `<article class="lesson-card"><h5>${item.t}</h5><p>${item.d}</p></article>`)
         .join('');
