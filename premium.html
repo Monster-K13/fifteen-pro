@@ -425,7 +425,8 @@
         <div class="feature-icon" aria-hidden="true">↺</div>
         <h4>Improve From Your Own Mistakes</h4>
         <p>Every blunder you make becomes a puzzle, set back one move before it happened.</p>
-        <span class="feature-cta">Review your games →</span>
+        <!-- This link runs the backend analysis and stays on the dashboard -->
+        <span class="feature-cta" id="review-games-btn" role="link" tabindex="0" onclick="event.stopPropagation(); fetchMentorAnalysis(); return false;" style="display:inline-block; cursor:pointer; color: var(--lime); font-weight: 800; text-decoration: none; font-size: 0.85rem;">REVIEW YOUR GAMES →</span>
       </button>
       <button class="feature-card" type="button" onclick="openFeature('masterclass')">
         <div class="feature-icon" aria-hidden="true">♚</div>
@@ -1087,6 +1088,94 @@ const mentorMasterclass = [
     function greetMentor(email) {
       const name = email && email !== 'User' ? email.split('@')[0] : '';
       mentorSpeak(`${name ? name : 'Welcome back'}. Tap Load Daily 5 and I'll fetch five puzzles for you, easiest first.`);
+    }
+
+    // ==========================================
+    // MENTOR BACKEND INTEGRATION
+    // ==========================================
+    // Empty means "same site", so this works on any Vercel domain.
+    const BACKEND_URL = '';
+
+    async function fetchMentorAnalysis() {
+      const btn = document.getElementById('review-games-btn');
+      if (!btn || btn.dataset.busy === '1') return;
+
+      const originalText = btn.innerHTML;
+      const card = btn.closest('.feature-card') || btn;
+
+      // 1. Show loading state on the card
+      btn.dataset.busy = '1';
+      card.style.opacity = "0.5";
+      card.style.pointerEvents = "none";
+      btn.innerHTML = "ANALYZING GAMES... ⏳";
+
+      if (typeof mentorSpeak === 'function') {
+        mentorSpeak("Commander, I am fetching your latest game from the archives and running Stockfish. Give me a moment...");
+      }
+
+      try {
+        // 2. Call the Vercel backend
+        const response = await fetch(`${BACKEND_URL}/api/analyze`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            // A placeholder game URL for now. Swap it for the real game URL later.
+            gameUrl: 'https://www.chess.com/game/live/' + Math.floor(Math.random() * 1000000),
+            platform: 'chess.com',
+            username: 'Commander'
+          })
+        });
+
+        if (!response.ok) throw new Error("Backend failed with status " + response.status);
+
+        const data = await response.json();
+        if (!data || !data.analysis) throw new Error("Backend returned no analysis");
+
+        // 3. Read the response
+        const isCached = data.status === 'cached';
+        const analysis = data.analysis;
+
+        // 4. Format the message for the mascot
+        let speech;
+        if (isCached) {
+          speech = `Commander, I pulled this game from my archives to save time. Your accuracy was ${analysis.accuracy}%. `;
+        } else {
+          speech = `Analysis complete! Your accuracy was ${analysis.accuracy}%. `;
+        }
+
+        if (analysis.blunders && analysis.blunders.length > 0) {
+          const firstBlunder = analysis.blunders[0];
+          const played = firstBlunder.played || firstBlunder.san || 'a move';
+          const best = firstBlunder.best || 'the best move';
+          speech += `I found ${analysis.blunders.length} critical mistakes. Your worst was on move ${firstBlunder.move}: you played ${played} instead of ${best}. Let's fix this pattern.`;
+        } else {
+          speech += "You played a flawless game. I am impressed.";
+        }
+
+        // 5. Make the mascot speak
+        if (typeof mentorSpeak === 'function') {
+          mentorSpeak(speech);
+        }
+
+        // 6. Show the success state
+        btn.style.color = "#fff";
+        btn.innerHTML = "ANALYSIS READY ✓";
+      } catch (error) {
+        console.error(error);
+        if (typeof mentorSpeak === 'function') {
+          mentorSpeak("My connection to the citadel is lost. Check your internet or backend.");
+        }
+        btn.innerHTML = "ERROR. TRY AGAIN.";
+      } finally {
+        // Reset the button after 4 seconds so it can be clicked again
+        setTimeout(() => {
+          card.style.opacity = "1";
+          card.style.pointerEvents = "auto";
+          btn.style.color = "var(--lime)";
+          btn.innerHTML = originalText;
+          delete btn.dataset.busy;
+        }, 4000);
+      }
     }
 
     // ============ SOUND EFFECTS (Web Audio) ============
