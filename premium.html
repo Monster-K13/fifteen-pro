@@ -1178,7 +1178,9 @@ const mentorMasterclass = [
 
         if (!response.ok) {
           if (response.status === 404) {
-            throw new Error("I could not find " + username + " on chess.com. Check the spelling and try again.");
+            const notFound = new Error("I could not find " + username + " on chess.com. Check the spelling and try again.");
+            notFound.notFound = true;
+            throw notFound;
           }
           throw new Error((data && data.error) ? data.error : "Backend failed with status " + response.status);
         }
@@ -1216,7 +1218,9 @@ const mentorMasterclass = [
       } catch (error) {
         console.error(error);
         if (typeof mentorSpeak === 'function') {
-          mentorSpeak("My connection to the citadel is lost. Check your internet or backend.");
+          mentorSpeak(error && error.notFound
+            ? error.message
+            : "My connection to the citadel is lost. Check your internet or backend.");
         }
         allButtons.forEach((b) => { b.innerHTML = "ERROR. TRY AGAIN."; });
       } finally {
