@@ -2461,7 +2461,7 @@ const mentorMasterclass = [
         mmLastMove = [move.from, move.to];
         mmDone = true;
         playSound('success');
-        mentorSpeak(tp.successText);
+        mentorSpeak(`${tp.answer} ${tp.successText}`);
         renderBoard();
         const completeBtn = document.getElementById('mm-complete');
         if (completeBtn) completeBtn.hidden = false;
