@@ -218,6 +218,10 @@ async function findMistakes(playerMoves, deadline) {
       const line = pvToSan(move.fen, best.pv, 3);
       const lostPawns = (loss / 100).toFixed(1);
 
+      // The engine line shows the plan behind the better move.
+      const plan = line.slice(1);
+      const planText = line.length ? ` The line is ${line.join(' ')}.` : '';
+
       mistakes.push({
         move: move.moveNumber,
         played: move.san,
@@ -228,7 +232,8 @@ async function findMistakes(playerMoves, deadline) {
         evalPlayed: playedScore,
         cpLoss: loss,
         line,
-        reason: `Your move ${move.san} loses about ${lostPawns} pawns. ${bestSan} was the move the engine wanted, and it keeps ${pawnText(bestScore)} for you.`
+        plan: plan.join(' '),
+        reason: `Your move ${move.san} loses about ${lostPawns} pawns. The engine wanted ${bestSan}.${planText} It keeps ${pawnText(bestScore)} for you.`
       });
     }
 
