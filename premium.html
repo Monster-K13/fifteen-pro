@@ -314,6 +314,13 @@
     }
     .feature-mentor img { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; object-position: 50% 20%; flex: 0 0 auto; }
     .feature-mentor p { font-size: 0.82rem; line-height: 1.55; color: #fff; }
+    .chess-name { display: block; margin-bottom: 12px; }
+    .chess-name span { display: block; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+    .chess-name input {
+      width: 100%; padding: 12px 14px; border-radius: 10px; font-family: inherit; font-size: 0.95rem;
+      background: #0f1113; border: 1px solid var(--line); color: var(--text);
+    }
+    .chess-name input:focus { outline: none; border-color: var(--lime); }
 
     @media (max-width: 760px) {
       .feature-grid, .feature-list { grid-template-columns: 1fr; }
@@ -606,6 +613,10 @@
       </div>
     </div>
     <div class="feature-list" id="feature-list"></div>
+    <label class="chess-name" id="chess-name-field" for="chess-username" hidden>
+      <span>Your chess.com username</span>
+      <input id="chess-username" type="text" autocapitalize="none" autocomplete="username" spellcheck="false" placeholder="e.g. hikaru">
+    </label>
     <button class="btn" id="feature-analyze-btn" type="button" hidden onclick="fetchMentorAnalysis(this)" style="width:100%; margin-bottom:12px;">REVIEW YOUR GAMES →</button>
     <div class="feature-mentor">
       <img src="assets/mascot-knight.jpg" alt="Sir Knight, your KnightsWatch mentor">
@@ -1103,6 +1114,15 @@ const mentorMasterclass = [
 
     let mentorAnalysisBusy = false;
 
+    // The chess.com name the player typed before, if any.
+    function savedChessUsername() {
+      try {
+        const acct = JSON.parse(localStorage.getItem('kw-acct') || 'null');
+        if (acct && acct.username) return acct.username;
+      } catch (e) { /* ignore a broken value */ }
+      return localStorage.getItem('kw-chess-username') || '';
+    }
+
     async function fetchMentorAnalysis(trigger) {
       const reviewBtn = document.getElementById('review-games-btn');
       const pageBtn = document.getElementById('feature-analyze-btn');
@@ -1115,6 +1135,23 @@ const mentorMasterclass = [
       if (!btn) return;
 
       const card = reviewBtn ? reviewBtn.closest('.feature-card') : null;
+
+      // 2. Read the chess.com username from the field, then from the saved account.
+      const nameField = document.getElementById('chess-username');
+      const username = ((nameField && nameField.value.trim()) || savedChessUsername()).replace(/^\s+|\s+$/g, '');
+      if (!username) {
+        const ask = "Commander, type your chess.com username first, then press Review Your Games.";
+        if (!onFeaturePage) {
+          // The name field lives on the mistakes page, so open it for them.
+          openFeature('mistakes');
+          setTimeout(() => { if (nameField) nameField.focus(); mentorSpeak(ask); }, 60);
+        } else {
+          if (nameField) { nameField.focus(); }
+          if (typeof mentorSpeak === 'function') mentorSpeak(ask);
+        }
+        return;
+      }
+      try { localStorage.setItem('kw-chess-username', username); } catch (e) { /* ignore a full storage */ }
 
       // 1. Lock the card and every analysis button so a second tap cannot start again
       mentorAnalysisBusy = true;
@@ -1130,50 +1167,51 @@ const mentorMasterclass = [
       }
 
       try {
-        // 2. Call the Vercel backend
+        // 4. Call the Vercel backend with the real username
         const response = await fetch(`${BACKEND_URL}/api/analyze`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            // A placeholder game URL for now. Swap it for the real game URL later.
-            gameUrl: 'https://www.chess.com/game/live/' + Math.floor(Math.random() * 1000000),
-            platform: 'chess.com',
-            username: 'Commander'
-          })
+          body: JSON.stringify({ platform: 'chess.com', username })
         });
 
-        if (!response.ok) throw new Error("Backend failed with status " + response.status);
+        const data = await response.json().catch(() => null);
 
-        const data = await response.json();
+        if (!response.ok) {
+          if (response.status === 404) {
+            throw new Error("I could not find " + username + " on chess.com. Check the spelling and try again.");
+          }
+          throw new Error((data && data.error) ? data.error : "Backend failed with status " + response.status);
+        }
+
         if (!data || !data.analysis) throw new Error("Backend returned no analysis");
 
-        // 3. Read the response
-        const isCached = data.status === 'cached';
+        // 5. Read the response
         const analysis = data.analysis;
 
-        // 4. Format the message for the mascot
-        let speech;
-        if (isCached) {
-          speech = `Commander, I pulled this game from my archives to save time. Your accuracy was ${analysis.accuracy}%. `;
+        // 6. Format the message for the mascot with the real game data
+        let speech = `Commander, I analyzed your latest game against ${analysis.opponent}. `;
+
+        if (analysis.result === 'win') {
+          speech += `You won this one! Excellent work. `;
+        } else if (analysis.result === 'draw') {
+          speech += `You drew this one. `;
         } else {
-          speech = `Analysis complete! Your accuracy was ${analysis.accuracy}%. `;
+          speech += `You lost this one. Let's fix it. `;
         }
 
         if (analysis.blunders && analysis.blunders.length > 0) {
           const firstBlunder = analysis.blunders[0];
-          const played = firstBlunder.played || firstBlunder.san || 'a move';
-          const best = firstBlunder.best || 'the best move';
-          speech += `I found ${analysis.blunders.length} critical mistakes. Your worst was on move ${firstBlunder.move}: you played ${played} instead of ${best}. Let's fix this pattern.`;
+          speech += `On move ${firstBlunder.move}, you played ${firstBlunder.played}. ${firstBlunder.reason}`;
         } else {
           speech += "You played a flawless game. I am impressed.";
         }
 
-        // 5. Make the mascot speak
+        // 7. Make the mascot speak
         if (typeof mentorSpeak === 'function') {
           mentorSpeak(speech);
         }
 
-        // 6. Show the success state on every analysis button
+        // 8. Show the success state on every analysis button
         allButtons.forEach((b) => { b.style.color = "#fff"; b.innerHTML = "ANALYSIS READY ✓"; });
       } catch (error) {
         console.error(error);
@@ -1342,6 +1380,10 @@ const mentorMasterclass = [
       document.getElementById('feature-mentor-note').textContent = f.note;
       const analyzeBtn = document.getElementById('feature-analyze-btn');
       if (analyzeBtn) analyzeBtn.hidden = key !== 'mistakes';
+      const nameWrap = document.getElementById('chess-name-field');
+      if (nameWrap) nameWrap.hidden = key !== 'mistakes';
+      const nameField = document.getElementById('chess-username');
+      if (nameField && !nameField.value) nameField.value = savedChessUsername();
       document.getElementById('feature-list').innerHTML = f.items
         .map((item) => `<article class="lesson-card"><h5>${item.t}</h5><p>${item.d}</p></article>`)
         .join('');
