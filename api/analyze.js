@@ -112,12 +112,14 @@ function findMistakes(playerMoves, deadline) {
       if (best === move.uci) continue;  // the player found the engine move
 
       const bestSan = uciToSan(move.fen, best);
-      blunders.push({
-        move: move.moveNumber,
-        played: move.san,
-        best: bestSan,
-        reason: `The engine preferred ${bestSan} to maintain the advantage.`
-      });
+              blunders.push({
+          move: move.moveNumber,
+          played: move.san,
+          best: bestSan,
+          fen: move.fen,
+          bestUci: best,
+          reason: `The engine preferred ${bestSan} to maintain the advantage.`
+        });
     }
 
     return { blunders, checked, engineFailed };

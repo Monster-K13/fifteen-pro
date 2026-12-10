@@ -321,6 +321,10 @@
       background: #0f1113; border: 1px solid var(--line); color: var(--text);
     }
     .chess-name input:focus { outline: none; border-color: var(--lime); }
+    .review-board-wrap { margin: 4px 0 14px; }
+    .review-ask { font-size: 0.82rem; color: var(--muted); text-align: center; margin: 10px 0 0; line-height: 1.5; }
+    .review-tools { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
+    .review-tools .icon-btn { padding: 9px 14px; }
 
     @media (max-width: 760px) {
       .feature-grid, .feature-list { grid-template-columns: 1fr; }
@@ -618,6 +622,14 @@
       <input id="chess-username" type="text" autocapitalize="none" autocomplete="username" spellcheck="false" placeholder="e.g. hikaru">
     </label>
     <button class="btn" id="feature-analyze-btn" type="button" hidden onclick="fetchMentorAnalysis(this)" style="width:100%; margin-bottom:12px;">REVIEW YOUR GAMES →</button>
+    <section class="review-board-wrap" id="review-board-wrap" hidden>
+      <div class="board" id="review-board"></div>
+      <p class="review-ask" id="review-ask"></p>
+      <div class="review-tools">
+        <button class="icon-btn" id="review-hint" type="button" onclick="reviewHint()">💡 Hint</button>
+        <button class="icon-btn" id="review-answer" type="button" onclick="reviewAnswer()">👁 Answer</button>
+      </div>
+    </section>
     <div class="feature-mentor">
       <img src="assets/mascot-knight.jpg" alt="Sir Knight, your KnightsWatch mentor">
       <p id="feature-mentor-note"></p>
@@ -1155,6 +1167,7 @@ const mentorMasterclass = [
 
       // 1. Lock the card and every analysis button so a second tap cannot start again
       mentorAnalysisBusy = true;
+      resetReviewBoard(true);
       if (card) { card.style.opacity = "0.5"; card.style.pointerEvents = "none"; }
       allButtons.forEach((b) => {
         if (!b.dataset.originalText) b.dataset.originalText = b.innerHTML;
@@ -1208,12 +1221,19 @@ const mentorMasterclass = [
           speech += "You played a flawless game. I am impressed.";
         }
 
-        // 7. Make the mascot speak
+        // 7. Put the first mistake on the practice board
+        if (analysis.blunders && analysis.blunders.length > 0) {
+          setReviewPosition(analysis.blunders[0]);
+        } else {
+          resetReviewBoard(true);
+        }
+
+        // 8. Make the mascot speak
         if (typeof mentorSpeak === 'function') {
           mentorSpeak(speech);
         }
 
-        // 8. Show the success state on every analysis button
+        // 9. Show the success state on every analysis button
         allButtons.forEach((b) => { b.style.color = "#fff"; b.innerHTML = "ANALYSIS READY ✓"; });
       } catch (error) {
         console.error(error);
@@ -1236,6 +1256,156 @@ const mentorMasterclass = [
           });
         }, 4000);
       }
+    }
+
+    // ==========================================
+    // MISTAKES PRACTICE BOARD
+    // ==========================================
+    let reviewGame = null;
+    let reviewBest = null;
+    let reviewSelected = null;
+    let reviewLast = [];
+    let reviewSolved = false;
+    let reviewOrientation = 'w';
+
+    function resetReviewBoard(hide) {
+      reviewGame = null;
+      reviewBest = null;
+      reviewSelected = null;
+      reviewLast = [];
+      reviewSolved = false;
+      const wrap = document.getElementById('review-board-wrap');
+      if (wrap) wrap.hidden = hide !== false;
+      const board = document.getElementById('review-board');
+      if (board) board.innerHTML = '';
+      const ask = document.getElementById('review-ask');
+      if (ask) ask.textContent = '';
+    }
+
+    // Put the board on the position before the first mistake.
+    function setReviewPosition(blunder) {
+      const wrap = document.getElementById('review-board-wrap');
+      if (!wrap || !blunder || !blunder.fen) { resetReviewBoard(true); return; }
+
+      try { reviewGame = new Chess(blunder.fen); } catch (e) { resetReviewBoard(true); return; }
+
+      reviewOrientation = reviewGame.turn() === 'b' ? 'b' : 'w';
+      reviewSelected = null;
+      reviewLast = [];
+      reviewSolved = false;
+
+      const uci = String(blunder.bestUci || '');
+      reviewBest = {
+        from: uci.slice(0, 2),
+        to: uci.slice(2, 4),
+        promotion: uci.slice(4, 5) || 'q',
+        san: blunder.best
+      };
+
+      const ask = document.getElementById('review-ask');
+      if (ask) {
+        const side = reviewGame.turn() === 'w' ? 'White' : 'Black';
+        ask.textContent = `You played ${blunder.played}. Find the better move for ${side}.`;
+      }
+
+      wrap.hidden = false;
+      renderReviewBoard();
+      wrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function renderReviewBoard() {
+      const el = document.getElementById('review-board');
+      if (!el || !reviewGame) return;
+      el.innerHTML = '';
+
+      const board = reviewGame.board();
+      const legal = new Set();
+      if (reviewSelected) {
+        for (const m of reviewGame.moves({ square: reviewSelected, verbose: true })) legal.add(m.to);
+      }
+      const rows = reviewOrientation === 'w' ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0];
+      const cols = reviewOrientation === 'w' ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0];
+
+      for (const r of rows) {
+        for (const c of cols) {
+          const piece = board[r][c];
+          const name = BOARD_FILES[c] + (8 - r);
+
+          const sq = document.createElement('div');
+          sq.className = `sq ${(r + c) % 2 === 0 ? 'light' : 'dark'}`;
+          if (reviewSelected === name) sq.classList.add('hl');
+          if (reviewLast.indexOf(name) !== -1) sq.classList.add('last');
+          if (legal.has(name)) sq.classList.add(piece ? 'move-cap' : 'move-dot');
+
+          if (piece) {
+            const img = document.createElement('img');
+            img.className = 'piece-img';
+            img.src = getPieceImage(piece.color, piece.type);
+            img.alt = '';
+            img.onerror = () => {
+              img.remove();
+              const glyph = document.createElement('span');
+              glyph.textContent = PIECE_GLYPH[piece.type] || '?';
+              glyph.style.fontSize = 'clamp(22px, 5.6vw, 54px)';
+              glyph.style.lineHeight = '1';
+              sq.appendChild(glyph);
+            };
+            sq.appendChild(img);
+          }
+
+          sq.onclick = () => handleReviewClick(name);
+          el.appendChild(sq);
+        }
+      }
+    }
+
+    function handleReviewClick(square) {
+      if (!reviewGame || reviewSolved) return;
+
+      if (reviewSelected === square) { reviewSelected = null; renderReviewBoard(); return; }
+      const piece = reviewGame.get(square);
+      if (piece && piece.color === reviewGame.turn()) { reviewSelected = square; renderReviewBoard(); return; }
+      if (!reviewSelected) return;
+
+      const move = reviewGame.move({ from: reviewSelected, to: square, promotion: reviewBest ? reviewBest.promotion : 'q' });
+      reviewSelected = null;
+      if (!move) { renderReviewBoard(); return; }
+
+      const playedUci = move.from + move.to + (move.promotion || '');
+      const wantedUci = reviewBest ? reviewBest.from + reviewBest.to + (reviewBest.promotion || '') : '';
+
+      if (playedUci === wantedUci) {
+        reviewSolved = true;
+        reviewLast = [move.from, move.to];
+        if (typeof playSound === 'function') playSound(move.captured ? 'capture' : 'move');
+        mentorSpeak(`That is it — ${move.san}. That is the move the engine wanted.`);
+        renderReviewBoard();
+        return;
+      }
+
+      reviewGame.undo();
+      if (typeof playSound === 'function') playSound('wrong');
+      mentorSpeak('Not that one. Look for the engine idea and try again.');
+      renderReviewBoard();
+    }
+
+    function reviewHint() {
+      if (!reviewGame || !reviewBest || reviewSolved) return;
+      reviewSelected = reviewBest.from;
+      renderReviewBoard();
+      mentorSpeak(`Look at ${reviewBest.san}. I marked the piece to move. Press Answer to see it.`);
+    }
+
+    function reviewAnswer() {
+      if (!reviewGame || !reviewBest || reviewSolved) return;
+      const move = reviewGame.move({ from: reviewBest.from, to: reviewBest.to, promotion: reviewBest.promotion });
+      if (!move) return;
+      reviewSolved = true;
+      reviewSelected = null;
+      reviewLast = [move.from, move.to];
+      if (typeof playSound === 'function') playSound('move');
+      mentorSpeak(`Here it is: ${move.san}. Play this idea in your next game.`);
+      renderReviewBoard();
     }
 
     // ============ SOUND EFFECTS (Web Audio) ============
@@ -1386,6 +1556,10 @@ const mentorMasterclass = [
       if (analyzeBtn) analyzeBtn.hidden = key !== 'mistakes';
       const nameWrap = document.getElementById('chess-name-field');
       if (nameWrap) nameWrap.hidden = key !== 'mistakes';
+      // The mistakes page shows a practice board instead of the four text cards.
+      const listWrap = document.getElementById('feature-list');
+      if (listWrap) listWrap.style.display = key === 'mistakes' ? 'none' : '';
+      resetReviewBoard(true);
       const nameField = document.getElementById('chess-username');
       if (nameField && !nameField.value) nameField.value = savedChessUsername();
       document.getElementById('feature-list').innerHTML = f.items
