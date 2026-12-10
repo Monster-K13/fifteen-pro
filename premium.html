@@ -314,9 +314,9 @@
     .lesson-card h5 { font-size: 0.88rem; font-weight: 900; margin-bottom: 6px; }
     .lesson-card p { color: var(--muted); font-size: 0.78rem; line-height: 1.55; }
     .feature-mentor {
-      display: flex; gap: 12px; align-items: center;
+      display: flex; gap: 12px; align-items: flex-start;
       background: #0b0d0e; border: 1px solid var(--line); border-left: 3px solid var(--lime);
-      border-radius: 14px; padding: 12px 14px;
+      border-radius: 14px; padding: 12px 14px; margin-bottom: 14px;
     }
     .feature-mentor img { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; object-position: 50% 20%; flex: 0 0 auto; }
     .feature-mentor p { font-size: 0.82rem; line-height: 1.55; color: #fff; }
@@ -649,6 +649,11 @@
       <input id="chess-username" type="text" autocapitalize="none" autocomplete="username" spellcheck="false" placeholder="e.g. hikaru">
     </label>
     <button class="btn" id="feature-analyze-btn" type="button" hidden onclick="fetchMentorAnalysis(this)" style="width:100%; margin-bottom:12px;">REVIEW YOUR GAMES →</button>
+    <!-- The mentor speaks above the board, so his words stay in view. -->
+    <div class="feature-mentor">
+      <img src="assets/mascot-knight.jpg" alt="Sir Knight, your KnightsWatch mentor">
+      <p id="feature-mentor-note"></p>
+    </div>
     <section class="review-board-wrap" id="review-board-wrap" hidden>
       <p class="board-label" id="review-board-label">Practice board</p>
       <div class="board" id="review-board"></div>
@@ -659,10 +664,6 @@
       </div>
       <div class="review-list" id="review-list"></div>
     </section>
-    <div class="feature-mentor">
-      <img src="assets/mascot-knight.jpg" alt="Sir Knight, your KnightsWatch mentor">
-      <p id="feature-mentor-note"></p>
-    </div>
   </div>
 
   <!-- Load Chess.js Library (needed by the Daily 5 board) -->
