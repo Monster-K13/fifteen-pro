@@ -2506,7 +2506,7 @@ const mentorMasterclass = [
           playSound('success');
           const btn = document.getElementById('mc-lesson-' + currentLegendIndex + '-' + currentLessonIndex);
           if (btn) { btn.classList.add('done'); btn.textContent = '\u2713 ' + lesson.title; }
-          mentorSpeak(lesson.successText);
+          mentorSpeak(`${move.san} is the answer. ${lesson.successText}`);
           renderBoard();
           const nextBtn = document.getElementById('mc-next-lesson');
           if (nextBtn) nextBtn.hidden = false;
@@ -2538,7 +2538,7 @@ const mentorMasterclass = [
             playSound('success');
             const btn2 = document.getElementById('mc-lesson-' + currentLegendIndex + '-' + currentLessonIndex);
             if (btn2) { btn2.classList.add('done'); btn2.textContent = '\u2713 ' + lesson.title; }
-            mentorSpeak(lesson.successText);
+            mentorSpeak(`${replied ? replied.san + ' is the answer. ' : ''}${lesson.successText}`);
             const nextBtn2 = document.getElementById('mc-next-lesson');
             if (nextBtn2) nextBtn2.hidden = false;
           } else {
