@@ -1372,6 +1372,17 @@ const mentorMasterclass = [
       return 'Look ahead. One quiet move may win a piece.';
     }
 
+    // Read the normal chess text for a move in square form, like g1f3 -> Nf3.
+    function sanForUci(g, uci) {
+      const text = String(uci || '');
+      if (!text || !g || typeof Chess === 'undefined') return '';
+      try {
+        const copy = new Chess(g.fen());
+        const m = copy.move({ from: text.slice(0, 2), to: text.slice(2, 4), promotion: text.length > 4 ? text[4] : 'q' });
+        return m ? m.san : '';
+      } catch (e) { return ''; }
+    }
+
     // A light hint: say the problem, but not the answer.
     function blunderHint(blunder) {
       const lost = ((blunder.cpLoss || 0) / 100).toFixed(1);
@@ -2004,13 +2015,8 @@ const mentorMasterclass = [
       const fallback = 'Look for a check, a capture or a threat.';
       const puzzle = dailyPuzzles[dailyIndex];
       if (!puzzle || !dailyGame || typeof Chess === 'undefined') return fallback;
-      const uci = String(puzzle.solution[dailyStep] || '');
-      if (!uci) return fallback;
-      try {
-        const g = new Chess(dailyGame.fen());
-        const m = g.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.length > 4 ? uci[4] : 'q' });
-        return m ? moveIdea(m.san) : fallback;
-      } catch (e) { return fallback; }
+      const san = sanForUci(dailyGame, puzzle.solution[dailyStep]);
+      return san ? moveIdea(san) : fallback;
     }
 
     // ============ HINT / ANSWER ============
@@ -2447,7 +2453,7 @@ const mentorMasterclass = [
           game.undo();
           mmLastMove = [];
           playSound('wrong');
-          mentorSpeak('That is not the move. Try again.');
+          mentorSpeak(`Not that one. ${moveIdea(sanForUci(game, expected))}`);
           renderBoard();
           return;
         }
@@ -2485,7 +2491,7 @@ const mentorMasterclass = [
           game.undo();
           mcLastMove = [];
           playSound('wrong');
-          mentorSpeak('That is not the move. Try again.');
+          mentorSpeak(`Not that one. ${moveIdea(sanForUci(game, expected))}`);
           renderBoard();
           return;
         }
