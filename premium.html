@@ -1043,6 +1043,9 @@ const mentorMasterclass = [
         // User is logged in.
         document.getElementById('user-email').textContent = session.user.email;
 
+        // Bring this account's saved progress into the browser before anything draws.
+        await pullProgress();
+
         // Check if they are premium (using a fake check for now)
         // In the future, we will ask Supabase: "Does this user have an active subscription?"
         const isPremium = localStorage.getItem('kw-premium-active') === 'true';
@@ -1089,6 +1092,7 @@ const mentorMasterclass = [
     async function logoutUser() {
       await sb.auth.signOut();
       localStorage.removeItem('kw-premium-active'); // Clear fake premium status
+      clearSavedProgress();
       showPage('page-signup');
     }
 
@@ -1590,7 +1594,8 @@ const mentorMasterclass = [
     // ==========================================
     // 5. DASHBOARD STATS
     // ==========================================
-    // Kept in localStorage for now; a real subscription will read these from Supabase.
+    // The browser keeps the copy; the signed-in account keeps the master copy,
+    // so a new phone or a cleared cache does not lose anything.
     const STATS_KEY = 'kw-stats';
     let stats = { streak: 0, total: 0, best: 0 };
 
@@ -1609,6 +1614,169 @@ const mentorMasterclass = [
 
     function saveStats() {
       try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (e) {}
+      pushProgressSoon();
+    }
+
+    // ==========================================
+    // 5a. SAVED PROGRESS ON THE ACCOUNT
+    // ==========================================
+    // One row per user in the "player_state" table holds the streak, the solved
+    // puzzles, today's Daily 5 set and the finished lessons. The browser copy is
+    // read first, so the page still works before the sync and when offline.
+    const LESSONS_KEY = 'kw-lessons-done';
+    const STATE_TABLE = 'player_state';
+    let signedInUserId = null;
+    let pushTimer = null;
+    let pushInFlight = false;
+    let pushAgain = false;
+
+    // Never let a slow or dead network freeze the page.
+    function withTimeout(promise, ms) {
+      return Promise.race([
+        promise,
+        new Promise((resolve) => setTimeout(() => resolve(null), ms))
+      ]);
+    }
+
+    function readLessonsDone() {
+      try { return JSON.parse(localStorage.getItem(LESSONS_KEY) || '{}') || {}; } catch (e) { return {}; }
+    }
+    function lessonDone(legendIndex, lessonIndex) {
+      return !!readLessonsDone()[legendIndex + '-' + lessonIndex];
+    }
+    function markLessonDone(legendIndex, lessonIndex) {
+      const done = readLessonsDone();
+      done[legendIndex + '-' + lessonIndex] = true;
+      try { localStorage.setItem(LESSONS_KEY, JSON.stringify(done)); } catch (e) {}
+      pushProgressSoon();
+    }
+
+    // The whole saved picture, in the shape the account row uses.
+    function progressSnapshot() {
+      const daily = { date: null, puzzles: null, solved: null, current: 0, completed: null };
+      try {
+        const cache = JSON.parse(localStorage.getItem(DAILY_CACHE_KEY) || 'null');
+        const prog = JSON.parse(localStorage.getItem(DAILY_PROGRESS_KEY) || 'null');
+        daily.date = (cache && cache.date) || (prog && prog.date) || null;
+        daily.puzzles = (cache && cache.puzzles) || null;
+        daily.solved = (prog && prog.solved) || null;
+        daily.current = (prog && prog.current) || 0;
+        daily.completed = localStorage.getItem(DAILY_COMPLETED_KEY) || null;
+      } catch (e) {}
+      return { stats: { ...stats }, daily, lessons: readLessonsDone() };
+    }
+
+    // Keep the largest numbers and the newest day, so two devices never cancel
+    // out each other's work.
+    function mergedProgress(remote) {
+      const local = progressSnapshot();
+      if (!remote) return local;
+      const rs = remote.stats || {};
+      const out = {
+        stats: {
+          streak: Math.max(Number(rs.streak) || 0, local.stats.streak || 0),
+          total: Math.max(Number(rs.total) || 0, local.stats.total || 0),
+          best: Math.max(Number(rs.best) || 0, local.stats.best || 0)
+        },
+        daily: { ...local.daily },
+        lessons: { ...(remote.lessons || {}), ...local.lessons }
+      };
+      const rd = remote.daily || {};
+      const ld = local.daily || {};
+      if ((rd.date || '') > (ld.date || '')) {
+        out.daily = { date: rd.date, puzzles: rd.puzzles || null, solved: rd.solved || null, current: rd.current || 0, completed: rd.completed || null };
+      } else if (rd.date && rd.date === ld.date) {
+        // Same day: keep either puzzle set and count a puzzle solved on either device.
+        if (rd.puzzles && (!ld.puzzles || !ld.puzzles.length)) out.daily.puzzles = rd.puzzles;
+        const ls = ld.solved || [];
+        const rsd = rd.solved || [];
+        out.daily.solved = Array.from({ length: DAILY_TOTAL }, (_, i) => !!(ls[i] || rsd[i]));
+        out.daily.completed = ld.completed || rd.completed || null;
+      }
+      return out;
+    }
+
+    // Write the account copy into this browser and into the live page state.
+    function applyProgress(saved) {
+      if (!saved) return;
+      stats = {
+        streak: Number(saved.stats && saved.stats.streak) || 0,
+        total: Number(saved.stats && saved.stats.total) || 0,
+        best: Number(saved.stats && saved.stats.best) || 0
+      };
+      try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (e) {}
+
+      const d = saved.daily || {};
+      if (d.date && Array.isArray(d.puzzles) && d.puzzles.length) {
+        try { localStorage.setItem(DAILY_CACHE_KEY, JSON.stringify({ date: d.date, puzzles: d.puzzles })); } catch (e) {}
+        if (d.date === localDateKey()) dailyPuzzles = d.puzzles;
+      }
+      if (d.date && Array.isArray(d.solved)) {
+        try { localStorage.setItem(DAILY_PROGRESS_KEY, JSON.stringify({ date: d.date, solved: d.solved, current: d.current || 0 })); } catch (e) {}
+        if (d.date === localDateKey()) restoreProgressDots(d.solved);
+      }
+      if (d.completed) { try { localStorage.setItem(DAILY_COMPLETED_KEY, d.completed); } catch (e) {} }
+      if (saved.lessons && typeof saved.lessons === 'object') {
+        try { localStorage.setItem(LESSONS_KEY, JSON.stringify(saved.lessons)); } catch (e) {}
+      }
+      renderStats();
+    }
+
+    // Save after a short pause, so a burst of moves makes one write, not ten.
+    function pushProgressSoon() {
+      if (!signedInUserId) return;
+      clearTimeout(pushTimer);
+      pushTimer = setTimeout(() => { pushProgress(); }, 700);
+    }
+
+    async function pushProgress() {
+      if (!signedInUserId) return;
+      if (pushInFlight) { pushAgain = true; return; }
+      pushInFlight = true;
+      const snap = progressSnapshot();
+      try {
+        await withTimeout(sb.from(STATE_TABLE).upsert({
+          user_id: signedInUserId,
+          stats: snap.stats,
+          daily: snap.daily,
+          lessons: snap.lessons,
+          updated_at: new Date().toISOString()
+        }), 8000);
+      } catch (e) {
+        // Offline or table not created yet: the browser copy still has it.
+      }
+      pushInFlight = false;
+      if (pushAgain) { pushAgain = false; pushProgressSoon(); }
+    }
+
+    // Called once the page knows who is signed in.
+    async function pullProgress() {
+      try {
+        const { data: { session } } = await sb.auth.getSession();
+        if (!session || !session.user) { signedInUserId = null; return; }
+        signedInUserId = session.user.id;
+        const res = await withTimeout(
+          sb.from(STATE_TABLE).select('stats,daily,lessons').eq('user_id', signedInUserId).maybeSingle(),
+          8000
+        );
+        if (!res || res.error) return;  // no table yet or offline: keep the browser copy
+        const saved = mergedProgress(res.data);
+        applyProgress(saved);
+        if (!res.data) await pushProgress(); // first sign-in on an old account: send what is here
+      } catch (e) {
+        // Offline: keep the browser copy.
+      }
+    }
+
+    // Signing out must not leave the last user's numbers on this device.
+    function clearSavedProgress() {
+      signedInUserId = null;
+      [STATS_KEY, DAILY_CACHE_KEY, DAILY_PROGRESS_KEY, DAILY_COMPLETED_KEY, LESSONS_KEY]
+        .forEach((k) => { try { localStorage.removeItem(k); } catch (e) {} });
+      stats = { streak: 0, total: 0, best: 0 };
+      dailyPuzzles = [];
+      restoreProgressDots(new Array(DAILY_TOTAL).fill(false));
+      renderStats();
     }
 
     function renderStats() {
@@ -1755,7 +1923,7 @@ const mentorMasterclass = [
       const list = document.getElementById('mc-lesson-list');
       if (list) {
         list.innerHTML = legend.lessons.map((l, j) =>
-          `<button class="lesson-btn" type="button" id="mc-lesson-${legendIndex}-${j}" onclick="loadMasterclassLesson(${legendIndex}, ${j})">
+          `<button class="lesson-btn${lessonDone(legendIndex, j) ? ' done' : ''}" type="button" id="mc-lesson-${legendIndex}-${j}" onclick="loadMasterclassLesson(${legendIndex}, ${j})">
              <span class="lesson-num">${l.lessonNumber}</span> ${l.title}
            </button>`
         ).join('');
@@ -2207,6 +2375,7 @@ const mentorMasterclass = [
 
     function writeDailyCache(puzzles) {
       try { localStorage.setItem(DAILY_CACHE_KEY, JSON.stringify({ date: localDateKey(), puzzles })); } catch (e) {}
+      pushProgressSoon();
     }
 
     function readDailyProgress() {
@@ -2225,6 +2394,7 @@ const mentorMasterclass = [
           current: current || 0
         }));
       } catch (e) {}
+      pushProgressSoon();
     }
 
     function restoreProgressDots(solved) {
@@ -2506,6 +2676,7 @@ const mentorMasterclass = [
           playSound('success');
           const btn = document.getElementById('mc-lesson-' + currentLegendIndex + '-' + currentLessonIndex);
           if (btn) { btn.classList.add('done'); btn.textContent = '\u2713 ' + lesson.title; }
+          markLessonDone(currentLegendIndex, currentLessonIndex);
           mentorSpeak(`${move.san} is the answer. ${lesson.successText}`);
           renderBoard();
           const nextBtn = document.getElementById('mc-next-lesson');
@@ -2538,6 +2709,7 @@ const mentorMasterclass = [
             playSound('success');
             const btn2 = document.getElementById('mc-lesson-' + currentLegendIndex + '-' + currentLessonIndex);
             if (btn2) { btn2.classList.add('done'); btn2.textContent = '\u2713 ' + lesson.title; }
+            markLessonDone(currentLegendIndex, currentLessonIndex);
             mentorSpeak(`${replied ? replied.san + ' is the answer. ' : ''}${lesson.successText}`);
             const nextBtn2 = document.getElementById('mc-next-lesson');
             if (nextBtn2) nextBtn2.hidden = false;
@@ -2670,6 +2842,7 @@ const mentorMasterclass = [
         stats.streak += 1;
         saveStats();
         try { localStorage.setItem(DAILY_COMPLETED_KEY, localDateKey()); } catch (e) {}
+        pushProgressSoon();
         mentorSpeak("Daily 5 Complete! Streak increased!");
       } else {
         mentorSpeak("Daily 5 Complete! (Streak already counted today.)");
