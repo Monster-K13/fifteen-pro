@@ -166,7 +166,7 @@
     .btn:disabled { background: #333; color: #888; cursor: not-allowed; }
     .btn-ghost { background: transparent; border: 1px solid #2a2e32; color: var(--muted); margin-top: 0; }
     .btn-ghost:hover { color: #fff; border-color: #3f444a; }
-    .btn, .btn-google, .btn-unlock, .back-btn, .icon-btn { min-height: 44px; }
+    .btn, .btn-google, .btn-unlock, .back-btn, .icon-btn { min-height: 44px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
     .icon-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 
     /* Board stage */
@@ -261,7 +261,7 @@
     .daily-box.fs .board-empty { min-height: 0; }
 
     /* ============ FEATURE CARDS ============ */
-    .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-bottom: 16px; }
     .feature-card {
       position: relative; text-align: left; font-family: inherit; color: var(--text); cursor: pointer;
       background: linear-gradient(180deg, #121416, #0a0b0c);
@@ -487,7 +487,6 @@
       .settings-row label { justify-content: space-between; }
       .settings-row select { width: 100%; }
       .daily-box { padding: 12px; }
-      .mascot-logo { height: 150px; }
     }
   </style>
 </head>
