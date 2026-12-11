@@ -373,6 +373,33 @@
     .blunder-box.on { border-color: rgba(163, 255, 18, 0.55); background: rgba(163, 255, 18, 0.05); }
     .blunder-box.on .blunder-main { color: #fff; }
 
+    /* OLD MISTAKES (the mistake bank) */
+    .mistake-bank {
+      margin: 4px 0 14px; padding: 12px 13px; background: #0c0e10;
+      border: 1px solid var(--line); border-radius: 14px;
+    }
+    .mistake-bank-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .mistake-bank h3 { font-size: 0.92rem; font-weight: 900; letter-spacing: 0.02em; }
+    .mistake-bank-head p { color: var(--muted); font-size: 0.7rem; font-weight: 700; }
+    .bank-list { display: grid; gap: 8px; margin-top: 10px; }
+    .bank-row {
+      display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px;
+      width: 100%; text-align: left; font-family: inherit; cursor: pointer;
+      background: #0f1113; color: var(--muted); border: 1px solid var(--line);
+      border-radius: 12px; padding: 10px 12px; font-size: 0.78rem; font-weight: 700; line-height: 1.5;
+    }
+    .bank-row:hover { border-color: #3f444a; }
+    .bank-row:hover .bank-main b { color: #fff; }
+    .bank-tag {
+      align-self: center; justify-self: start; color: var(--lime);
+      font-size: 0.58rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;
+      border: 1px solid rgba(163, 255, 18, 0.4); border-radius: 999px; padding: 3px 8px;
+    }
+    .bank-main { min-width: 0; }
+    .bank-main b { display: block; color: var(--text); }
+    .bank-main span { display: block; color: var(--muted); font-size: 0.7rem; font-weight: 600; }
+    .bank-empty { color: var(--muted); font-size: 0.72rem; font-weight: 600; margin: 2px 0 0; }
+
     @media (max-width: 760px) {
       .feature-grid, .feature-list { grid-template-columns: 1fr; }
       .feature-hero { padding: 16px; }
@@ -679,6 +706,14 @@
       <p class="game-picker-title" id="game-picker-title">Your recent chess.com games</p>
       <div class="game-picker-list" id="game-picker-list"></div>
     </div>
+    <!-- Old mistakes. Each blunder stays in the browser and comes back when it is due. -->
+    <section class="mistake-bank" id="mistake-bank" hidden>
+      <div class="mistake-bank-head">
+        <h3>Old mistakes</h3>
+        <p id="mistake-bank-count"></p>
+      </div>
+      <div class="bank-list" id="mistake-bank-list"></div>
+    </section>
     <!-- The mentor speaks above the board, so his words stay in view. -->
     <div class="feature-mentor">
       <img src="assets/mascot-knight.jpg" alt="Sir Knight, your KnightsWatch mentor">
@@ -1391,6 +1426,189 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       } catch (e) {}
     }
 
+    // ---- MISTAKE BANK ----
+    // Every blunder from an analyzed game is kept, so it can come back later.
+    // Each mistake has a box. The box sets the wait before the mistake is due:
+    // today, then 1 day, 3 days, 7 days, 21 days and 60 days.
+    const MISTAKE_BANK_PREFIX = 'kw-mistakes-v1:';
+    const MISTAKE_BANK_MAX = 200;
+    const MISTAKE_DAYS = [0, 1, 3, 7, 21, 60];
+    const MISTAKE_LAST_BOX = MISTAKE_DAYS.length - 1;
+    const DAY_MS = 24 * 60 * 60 * 1000;
+
+    function mistakeBankKey(username) {
+      return MISTAKE_BANK_PREFIX + String(username || '').toLowerCase();
+    }
+
+    function readMistakeBank(username) {
+      if (!username) return [];
+      try {
+        const raw = JSON.parse(localStorage.getItem(mistakeBankKey(username)) || '[]');
+        if (!Array.isArray(raw)) return [];
+        return raw.filter((e) => e && e.id && e.fen && e.bestUci);
+      } catch (e) { return []; }
+    }
+
+    function writeMistakeBank(username, entries) {
+      if (!username) return;
+      try {
+        const rows = (entries || []).slice()
+          .sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0))
+          .slice(0, MISTAKE_BANK_MAX);
+        localStorage.setItem(mistakeBankKey(username), JSON.stringify(rows));
+      } catch (e) { /* a full storage is not worth an error */ }
+    }
+
+    function bankName() {
+      return pickerUsername || savedChessUsername();
+    }
+
+    // Copy the blunders of one game into the bank. A mistake is not added twice.
+    function bankAnalysis(username, analysis) {
+      if (!username || !analysis || !Array.isArray(analysis.blunders)) return;
+      const entries = readMistakeBank(username);
+      const known = new Set(entries.map((e) => e.id));
+      let added = 0;
+      analysis.blunders.forEach((b) => {
+        if (!b || !b.fen || !b.bestUci) return;
+        const id = String(analysis.gameUrl || '') + '#' + b.move;
+        if (known.has(id)) return;
+        known.add(id);
+        entries.push({
+          id,
+          gameUrl: analysis.gameUrl || '',
+          opponent: analysis.opponent || '',
+          endTime: analysis.endTime || 0,
+          addedAt: Date.now(),
+          move: b.move,
+          played: b.played,
+          best: b.best,
+          bestUci: b.bestUci,
+          cpLoss: b.cpLoss || 0,
+          fen: b.fen,
+          reason: b.reason || '',
+          box: 0,
+          dueAt: Date.now()
+        });
+        added++;
+      });
+      if (added) writeMistakeBank(username, entries);
+      renderMistakeBank();
+    }
+
+    function isMistakeDue(entry, now) {
+      return (Number(entry.dueAt) || 0) <= (now || Date.now());
+    }
+
+    // "due now", "due tomorrow" or "due in N days".
+    function dueText(entry, now) {
+      const at = Number(entry.dueAt) || 0;
+      const today = now || Date.now();
+      if (at <= today) return 'due now';
+      const days = Math.ceil((at - today) / DAY_MS);
+      return days <= 1 ? 'due tomorrow' : 'due in ' + days + ' days';
+    }
+
+    // The same text for a sentence: "tomorrow", "in 3 days" or "now".
+    function dueWhen(entry, now) {
+      return dueText(entry, now).replace(/^due /, '');
+    }
+
+    // A right answer moves the mistake to the next box. A wrong answer keeps it due.
+    function bankMistakeTried(username, id, solved) {
+      if (!username || !id) return null;
+      const entries = readMistakeBank(username);
+      const entry = entries.find((e) => e.id === id);
+      if (!entry) return null;
+      const now = Date.now();
+      if (solved) {
+        entry.box = Math.min((entry.box || 0) + 1, MISTAKE_LAST_BOX);
+        entry.dueAt = now + MISTAKE_DAYS[entry.box] * DAY_MS;
+      } else {
+        entry.dueAt = now;
+      }
+      writeMistakeBank(username, entries);
+      renderMistakeBank();
+      return entry;
+    }
+
+    // The bank list on the mistakes page: the mistakes that are due now.
+    function renderMistakeBank() {
+      const holder = document.getElementById('mistake-bank');
+      const list = document.getElementById('mistake-bank-list');
+      const count = document.getElementById('mistake-bank-count');
+      if (!holder || !list) return;
+
+      const username = bankName();
+      const entries = readMistakeBank(username);
+      if (!username || !entries.length) {
+        holder.hidden = true;
+        list.innerHTML = '';
+        return;
+      }
+
+      holder.hidden = false;
+      const now = Date.now();
+      const due = entries.filter((e) => isMistakeDue(e, now))
+        .sort((a, b) => (Number(a.dueAt) || 0) - (Number(b.dueAt) || 0) || (b.cpLoss || 0) - (a.cpLoss || 0));
+
+      if (count) {
+        count.textContent = due.length
+          ? `${due.length} of ${entries.length} ready to practice`
+          : `${entries.length} saved ${entries.length === 1 ? 'mistake is' : 'mistakes are'} done for now`;
+      }
+
+      list.innerHTML = '';
+      const shown = due.slice(0, 6);
+      if (!shown.length) {
+        const next = entries.slice().sort((a, b) => (Number(a.dueAt) || 0) - (Number(b.dueAt) || 0))[0];
+        const row = document.createElement('p');
+        row.className = 'bank-empty';
+        row.textContent = next ? `Next old mistake is ${dueText(next, now)}.` : '';
+        list.appendChild(row);
+        return;
+      }
+
+      shown.forEach((entry) => {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'bank-row';
+        row.dataset.id = entry.id;
+        row.onclick = () => practiceBankMistake(entry.id);
+
+        const tag = document.createElement('span');
+        tag.className = 'bank-tag';
+        tag.textContent = dueText(entry, now);
+
+        const main = document.createElement('span');
+        main.className = 'bank-main';
+        const head = document.createElement('b');
+        head.textContent = `Move ${entry.move}: you played ${entry.played}.`;
+        const meta = document.createElement('span');
+        const lost = ((entry.cpLoss || 0) / 100).toFixed(1);
+        meta.textContent = `Lost ${lost} pawns · vs ${entry.opponent || 'an opponent'}`
+          + (entry.endTime ? ' · ' + gameDateText(entry.endTime) : '');
+        main.append(head, meta);
+
+        row.append(tag, main);
+        list.appendChild(row);
+      });
+
+      if (due.length > shown.length) {
+        const more = document.createElement('p');
+        more.className = 'bank-empty';
+        more.textContent = `And ${due.length - shown.length} more after these.`;
+        list.appendChild(more);
+      }
+    }
+
+    // One old mistake on the practice board. The board code is the same as a game blunder.
+    function practiceBankMistake(id) {
+      const entry = readMistakeBank(bankName()).find((e) => e.id === id);
+      if (!entry) { renderMistakeBank(); return; }
+      showMistakes([entry], id);
+    }
+
     function analysisButtons() {
       return [document.getElementById('review-games-btn'), document.getElementById('feature-analyze-btn')].filter(Boolean);
     }
@@ -1562,6 +1780,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       // A saved game opens at once: no Stockfish, no waiting.
       const saved = readSavedAnalysis(username, url);
       if (saved) {
+        bankAnalysis(username, saved);
         showAnalysis(saved, true);
         markGameSaved(url);
         setTimeout(resetAnalysisButtons, 1500);
@@ -1577,6 +1796,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       try {
         const analysis = await requestAnalysis(username, url);
         saveAnalysis(username, url, analysis);
+        bankAnalysis(username, analysis);
         showAnalysis(analysis, false);
         markGameSaved(url);
       } catch (error) {
@@ -1654,6 +1874,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
             setAnalysisButtons('ANALYZING GAMES... ⏳');
             const analysis = await requestAnalysis(username, '');
             saveAnalysis(username, analysis.gameUrl, analysis);
+            bankAnalysis(username, analysis);
             showAnalysis(analysis, false);
           } catch (inner) {
             handleAnalysisError(inner, username);
@@ -1677,8 +1898,10 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
     let reviewOrientation = 'w';
     let reviewMistakes = [];
     let reviewIndex = 0;
+    let reviewBankId = '';   // set when the board shows an old mistake from the bank
 
     function resetReviewBoard(hide) {
+      reviewBankId = '';
       reviewGame = null;
       reviewBest = null;
       reviewSelected = null;
@@ -1704,6 +1927,10 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       if (!label) return;
       const blunder = reviewMistakes[reviewIndex];
       if (!blunder) { label.textContent = 'Practice board'; return; }
+      if (reviewBankId) {
+        label.innerHTML = `Old mistake · <b>Move ${blunder.move}</b> · from your mistake bank`;
+        return;
+      }
       label.innerHTML = `Practice board · <b>Blunder ${reviewIndex + 1} of ${reviewMistakes.length}</b> · Move ${blunder.move}`;
     }
 
@@ -1770,7 +1997,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
     }
 
     // Show one box per blunder, then open the first one on the board.
-    function showMistakes(mistakes) {
+    // A bank mistake passes its id, so the board and the speech say "old mistake".
+    function showMistakes(mistakes, bankId) {
+      reviewBankId = bankId || '';
       reviewMistakes = mistakes;
       const holder = document.getElementById('review-list');
       if (holder) {
@@ -1782,7 +2011,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
 
           const tag = document.createElement('span');
           tag.className = 'blunder-tag';
-          tag.textContent = `Blunder ${index + 1}`;
+          tag.textContent = bankId ? 'Old mistake' : `Blunder ${index + 1}`;
 
           const main = document.createElement('span');
           main.className = 'blunder-main';
@@ -1811,7 +2040,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
 
       setReviewPosition(blunder);
       if (typeof mentorSpeak === 'function') {
-        mentorSpeak(`Blunder ${index + 1} of ${reviewMistakes.length}. ${blunderHint(blunder)}`);
+        mentorSpeak(reviewBankId
+          ? `This one is back from your mistake bank. ${blunderHint(blunder)}`
+          : `Blunder ${index + 1} of ${reviewMistakes.length}. ${blunderHint(blunder)}`);
       }
     }
 
@@ -1884,6 +2115,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
         const ask = document.getElementById('review-ask');
         if (ask && right) ask.textContent = `Solved. Move ${right.move}: you played ${right.played}. Best was ${right.best}.`;
         mentorSpeak(`Correct — ${move.san}. ${right ? right.reason : ''}`);
+        // An old mistake moves to the next box, so it waits longer before it comes back.
+        if (reviewBankId) {
+          const saved = bankMistakeTried(bankName(), reviewBankId, true);
+          if (ask && saved) ask.textContent = `Solved. This old mistake comes back ${dueWhen(saved)}.`;
+          mentorSpeak(`Correct — ${move.san}. This old mistake comes back ${saved ? dueWhen(saved) : 'later'}.`);
+        }
         showReviewNext();
         renderReviewBoard();
         return;
@@ -1892,6 +2129,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       reviewGame.undo();
       if (typeof playSound === 'function') playSound('wrong');
       const missed = reviewMistakes[reviewIndex];
+      if (reviewBankId) bankMistakeTried(bankName(), reviewBankId, false);
       mentorSpeak(`Not that one. ${missed ? moveIdea(missed.best) : 'Try again.'}`);
       renderReviewBoard();
     }
@@ -1916,6 +2154,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       const ask = document.getElementById('review-ask');
       if (ask && blunder) ask.textContent = `The answer was ${blunder.best}. Move ${blunder.move}: you played ${blunder.played}.`;
       mentorSpeak(`Here it is: ${move.san}. ${blunder ? blunder.reason : ''}`);
+      // The answer was shown, so an old mistake stays due for a real try.
+      if (reviewBankId) bankMistakeTried(bankName(), reviewBankId, false);
       showReviewNext();
       renderReviewBoard();
     }
@@ -1935,6 +2175,14 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
     function reviewNext() {
       if (!reviewSolved) return;
       if (reviewIndex < reviewMistakes.length - 1) { selectMistake(reviewIndex + 1); return; }
+      if (reviewBankId) {
+        reviewBankId = '';
+        renderMistakeBank();
+        const bank = document.getElementById('mistake-bank');
+        if (bank) bank.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        mentorSpeak('Good work. That mistake stays in your bank and comes back later.');
+        return;
+      }
       const list = document.getElementById('review-list');
       if (list) list.scrollIntoView({ behavior: 'smooth', block: 'center' });
       mentorSpeak('That is the last blunder. Pick any blunder above to try it again.');
@@ -2256,6 +2504,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       const listWrap = document.getElementById('feature-list');
       if (listWrap) listWrap.style.display = key === 'mistakes' ? 'none' : '';
       resetReviewBoard(true);
+      if (key === 'mistakes') renderMistakeBank();
       const nameField = document.getElementById('chess-username');
       if (nameField && !nameField.value) nameField.value = savedChessUsername();
       document.getElementById('feature-list').innerHTML = f.items
