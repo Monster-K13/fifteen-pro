@@ -1219,6 +1219,7 @@ let voiceOn = true;
 try { voiceOn = localStorage.getItem('kw-voice') !== 'off'; } catch (e) {}
 let mentorAudio = null;
 let mentorVoice = null;
+let mentorVoiceIsMale = false;   // false when the device has no male English voice
 
 function pickMentorVoice() {
   if (!('speechSynthesis' in window)) return;
@@ -1227,14 +1228,18 @@ function pickMentorVoice() {
   const english = voices.filter(v => /^en/i.test(v.lang));
   // A natural or neural voice sounds like a person. The plain ones sound like a robot.
   const natural = v => /natural|neural|online|premium|enhanced|siri|google/i.test(v.name);
-  const isMale = v => /male|david|daniel|george|mark|guy|ryan|ravi|prabhat|arthur|fred|thomas|oliver/i.test(v.name) && !/female/i.test(v.name);
+  const isMale = v => /male|david|daniel|george|mark|guy|ryan|ravi|prabhat|arthur|fred|thomas|oliver|alex|eric|christopher|roger|steffan|james|andrew|brian|tom/i.test(v.name) && !/female/i.test(v.name);
+  // The mentor is male, so a male English voice comes first, natural ones before the rest.
+  const men = english.filter(isMale);
   mentorVoice =
-    english.find(v => natural(v) && isMale(v)) ||
+    men.find(natural) ||
+    men.find(v => /en-(GB|US|IN)/i.test(v.lang)) ||
+    men[0] ||
+    // No male English voice: use the best English voice and make it a little deeper.
     english.find(natural) ||
-    english.find(v => isMale(v) && /en-(US|GB|IN)/i.test(v.lang)) ||
-    english.find(isMale) ||
-    english.find(v => /en-(US|GB|IN)/i.test(v.lang)) ||
+    english.find(v => /en-(GB|US|IN)/i.test(v.lang)) ||
     english[0] || null;
+  mentorVoiceIsMale = !!(mentorVoice && isMale(mentorVoice));
 }
 if ('speechSynthesis' in window) {
   pickMentorVoice();
@@ -1257,8 +1262,10 @@ function speakWithBrowser(text) {
     const piece = part.trim();
     if (!piece) return;
     const u = new SpeechSynthesisUtterance(piece);
-    if (mentorVoice) { u.voice = mentorVoice; u.lang = mentorVoice.lang; }
-    u.pitch = 1;     // a natural pitch, not the deep robot voice (0 to 2)
+    if (mentorVoice) u.voice = mentorVoice;
+    // English even when the device offers no voice at all, so the words are not read wrong.
+    u.lang = mentorVoice ? mentorVoice.lang : 'en-US';
+    u.pitch = mentorVoiceIsMale ? 1 : 0.85;   // a little deeper when the voice is not male
     u.rate = 1;      // normal talking speed
     u.volume = 1;
     speechSynthesis.speak(u);
