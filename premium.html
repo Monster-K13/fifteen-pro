@@ -175,7 +175,7 @@
       width: min(100%, 560px); aspect-ratio: 1; margin: 0 auto;
       background: var(--sq-light); border-radius: 6px; border: 4px solid #2a2e32;
       display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
-      overflow: hidden; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+      overflow: visible; touch-action: manipulation; user-select: none; -webkit-user-select: none;
       box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
     }
     .board:empty { display: none; }
@@ -185,6 +185,29 @@
     .sq.hl { box-shadow: inset 0 0 0 4px rgba(255, 235, 59, 0.85); }
     .sq.last { box-shadow: inset 0 0 0 100px rgba(163, 255, 18, 0.28); }
     .sq.last.hl { box-shadow: inset 0 0 0 4px rgba(255, 235, 59, 0.85), inset 0 0 0 100px rgba(163, 255, 18, 0.28); }
+    /* Keep the board corners rounded even though overflow is visible for badges. */
+    .board > .sq:first-child { border-top-left-radius: 6px; }
+    .board > .sq:nth-child(8) { border-top-right-radius: 6px; }
+    .board > .sq:nth-child(57) { border-bottom-left-radius: 6px; }
+    .board > .sq:nth-child(64) { border-bottom-right-radius: 6px; }
+    /* Move-classification badge, like chess.com */
+    .move-badge {
+      position: absolute; top: -18%; right: -18%;
+      width: 40%; height: 40%; min-width: 22px; min-height: 22px;
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: clamp(10px, 2.2vw, 16px); color: #fff;
+      z-index: 6; pointer-events: none; box-shadow: 0 2px 4px rgba(0,0,0,0.45);
+      animation: badgePop 0.18s ease-out;
+    }
+    @keyframes badgePop { from { transform: scale(0); } to { transform: scale(1); } }
+    .move-badge.brilliant { background: #1baca6; }
+    .move-badge.great { background: #5c8bb0; }
+    .move-badge.good { background: #81b64c; }
+    .move-badge.incorrect { background: #e06b3f; }
+    .move-badge.blunder { background: #ca3431; }
+    .sq.shake { animation: squareShake 0.32s ease; }
+    .board.board-locked { pointer-events: none; }
+    @keyframes squareShake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
     /* Legal-move hints: a dot on empty squares, a ring around a piece you can take */
     .sq.move-dot::after {
       content: ""; position: absolute; width: 30%; height: 30%; border-radius: 50%;
@@ -1985,6 +2008,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
     let reviewSelected = null;
     let reviewLast = [];
     let reviewSolved = false;
+    let reviewWrongTries = 0;
     let reviewOrientation = 'w';
     let reviewMistakes = [];
     let reviewIndex = 0;
@@ -2139,6 +2163,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
     function renderReviewBoard() {
       const el = document.getElementById('review-board');
       if (!el || !reviewGame) return;
+      removeTryAgainButton();
       el.innerHTML = '';
 
       const board = reviewGame.board();
@@ -2156,6 +2181,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
 
           const sq = document.createElement('div');
           sq.className = `sq ${(r + c) % 2 === 0 ? 'light' : 'dark'}`;
+          sq.dataset.square = name;
           if (reviewSelected === name) sq.classList.add('hl');
           if (reviewLast.indexOf(name) !== -1) sq.classList.add('last');
           if (legal.has(name)) sq.classList.add(piece ? 'move-cap' : 'move-dot');
@@ -2176,6 +2202,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
             sq.appendChild(img);
           }
 
+          const _rType = badgeTypeFor('review', name);
+          if (_rType) showBadgeOnSquare(sq, _rType);
           sq.onclick = () => handleReviewClick(name);
           el.appendChild(sq);
         }
@@ -2184,12 +2212,14 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
 
     function handleReviewClick(square) {
       if (!reviewGame || reviewSolved) return;
+      if (tryAgainState && tryAgainState.board === 'review') return;
 
       if (reviewSelected === square) { reviewSelected = null; renderReviewBoard(); return; }
       const piece = reviewGame.get(square);
       if (piece && piece.color === reviewGame.turn()) { reviewSelected = square; renderReviewBoard(); return; }
       if (!reviewSelected) return;
 
+      const gameBefore = new Chess(reviewGame.fen());
       const move = reviewGame.move({ from: reviewSelected, to: square, promotion: reviewBest ? reviewBest.promotion : undefined });
       reviewSelected = null;
       if (!move) { renderReviewBoard(); return; }
@@ -2198,6 +2228,10 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       const wantedUci = reviewBest ? reviewBest.from + reviewBest.to + (reviewBest.promotion || '') : '';
 
       if (playedUci === wantedUci) {
+        const rType = classifyCorrect(gameBefore, move);
+        setMoveBadge('review', move.to, rType);
+        if (rType === 'brilliant') mentorSpeak('Brilliant! ' + move.san + '.');
+        else if (rType === 'great') mentorSpeak('Great move! ' + move.san + '.');
         reviewSolved = true;
         reviewLast = [move.from, move.to];
         if (typeof playSound === 'function') playSound(move.captured ? 'capture' : 'move');
@@ -2216,12 +2250,30 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
         return;
       }
 
-      reviewGame.undo();
+      const wType = classifyIncorrect(reviewGame);
+      reviewWrongTries++;
+      reviewLast = [move.from, move.to];
+      setMoveBadge('review', move.to, wType);
       if (typeof playSound === 'function') playSound('wrong');
       const missed = reviewMistakes[reviewIndex];
       if (reviewBankId) bankMistakeTried(bankName(), reviewBankId, false);
       mentorSpeak(`Not that one. ${missed ? moveIdea(missed.best) : 'Try again.'}`);
+      if (wType === 'blunder')           mentorSpeak('That is a serious mistake. Look again.');
       renderReviewBoard();
+      const destSq = document.querySelector('#review-board [data-square="' + move.to + '"]');
+      shakeSquareEl(destSq);
+      tryAgainState = { board: 'review' };
+      addTryAgainButton(document.getElementById('review-board'), () => {
+        reviewGame.undo();
+        reviewLast = [];
+        clearMoveBadge();
+        tryAgainState = null;
+        removeTryAgainButton();
+        renderReviewBoard();
+        if (reviewWrongTries > MAX_WRONG_TRIES) {
+          if (typeof reviewAnswer === 'function') reviewAnswer();
+        }
+      });
     }
 
     function reviewHint() {
@@ -2686,6 +2738,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       mcLastMove = [];
       mcDone = false;
       mcBusy = false;
+      mcWrongTries = 0;
       currentStep = 0;
       const nextBtn = document.getElementById('mc-next-lesson');
       if (nextBtn) nextBtn.hidden = true;
@@ -2833,6 +2886,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       mmOrientation = game.turn() === 'b' ? 'b' : 'w';
       mmLastMove = [];
       mmDone = false;
+      mmWrongTries = 0;
       renderBoard();
       mentorSpeak(tp.introText);
       const testBtn = document.getElementById('mm-test-knowledge');
@@ -3079,6 +3133,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
     let dailyBusy = false;  // true while the opponent's reply is being played
     let dailyLastMove = []; // squares of the last move, for the highlight
     let dailyNextTimer = null; // auto-advance timer after a solve
+    let dailyWrongTries = 0;
 
     // ============ LEGENDS MASTERCLASS STATE ============
     let isMasterclassMode = false;
@@ -3091,6 +3146,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
     let mcDone = false;
     let mcBusy = false;        // true while the opponent's reply is being played
     let currentStep = 0;      // index into the current lesson's solution array
+    let mcWrongTries = 0;
 
     // ============ MENTOR MASTERCLASS STATE ============
     let isTestingMode = false;
@@ -3099,11 +3155,94 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
     let mmOrientation = 'w';
     let mmLastMove = [];
     let mmDone = false;
+    let mmWrongTries = 0;
     // Lichess' open-source cburnett piece set, served as plain SVGs.
     function getPieceImage(color, type) {
       return `https://lichess1.org/assets/piece/cburnett/${color}${type.toUpperCase()}.svg`;
     }
     const PIECE_GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+    const PIECE_VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+    const MAX_WRONG_TRIES = 1;
+    let moveBadge = { board: null, square: null, type: null };
+    let tryAgainState = null;
+    function removeTryAgainButton() {
+      document.querySelectorAll('.try-again-btn').forEach((b) => b.remove());
+      document.querySelectorAll('.board').forEach((b) => b.classList.remove('board-locked'));
+    }
+    function addTryAgainButton(boardEl, onClick) {
+      removeTryAgainButton();
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-ghost try-again-btn';
+      btn.textContent = 'Try again';
+      btn.style.marginTop = '8px';
+      btn.onclick = onClick;
+      boardEl.classList.add('board-locked');
+      boardEl.insertAdjacentElement('afterend', btn);
+      return btn;
+    }
+    function setMoveBadge(board, square, type) { moveBadge = { board: board, square: square, type: type }; }
+    function badgeTypeFor(board, square) { return (moveBadge.board === board && moveBadge.square === square) ? moveBadge.type : null; }
+    function clearMoveBadge() { moveBadge = { board: null, square: null, type: null }; }
+    function badgeText(type) {
+      return type === 'brilliant' ? '!!' : type === 'great' ? '!' : type === 'good' ? '\u2713' : type === 'incorrect' ? '\u2717' : '??';
+    }
+    function badgeLabel(type) {
+      return type === 'brilliant' ? 'Brilliant move' : type === 'great' ? 'Great move' : type === 'good' ? 'Good move' : type === 'incorrect' ? 'Incorrect move' : 'Blunder';
+    }
+    function materialBalance(game, color) {
+      let s = 0;
+      for (const row of game.board()) for (const sq of row) {
+        if (sq) s += (sq.color === color ? 1 : -1) * PIECE_VAL[sq.type];
+      }
+      return s;
+    }
+    function classifyCorrect(gameBefore, move) {
+      try {
+        const after = new Chess(gameBefore.fen());
+        after.move({ from: move.from, to: move.to, promotion: move.promotion });
+        if (after.in_checkmate()) return 'great';
+        // Sacrifice: the moved piece can be captured for a net loss.
+        const oppCaps = after.moves({ verbose: true }).filter((m) => m.to === move.to && m.color !== move.color);
+        for (const c of oppCaps) {
+          if (PIECE_VAL[c.piece] < PIECE_VAL[move.piece]) { return 'brilliant'; }
+        }
+        if (move.captured && PIECE_VAL[move.captured] >= 3) return 'great';
+        return 'good';
+      } catch (e) { return 'good'; }
+    }
+    function classifyIncorrect(gameAfterWrong) {
+      try {
+        const oppMoves = gameAfterWrong.moves({ verbose: true });
+        // Mate in 1 for the opponent.
+        for (const m of oppMoves) {
+          const g = new Chess(gameAfterWrong.fen());
+          const mv = g.move({ from: m.from, to: m.to, promotion: m.promotion });
+          if (mv && g.in_checkmate()) return 'blunder';
+        }
+        // Hanging a piece worth 3+ points.
+        for (const m of oppMoves) {
+          if (m.captured && PIECE_VAL[m.captured] >= 3) return 'blunder';
+        }
+        // Any of our pieces attacked and worth 3+ with no equal defender: simple heuristic.
+        return 'incorrect';
+      } catch (e) { return 'incorrect'; }
+    }
+    function showBadgeOnSquare(sq, type) {
+      if (!sq) return;
+      const b = document.createElement('span');
+      b.className = 'move-badge ' + type;
+      b.textContent = badgeText(type);
+      b.setAttribute('aria-label', badgeLabel(type));
+      b.title = badgeLabel(type);
+      sq.appendChild(b);
+    }
+    function shakeSquareEl(sq) {
+      if (!sq) return;
+      sq.classList.remove('shake');
+      void sq.offsetWidth;
+      sq.classList.add('shake');
+    }
 
     function setProgressCircles(reset) {
       for (let i = 0; i < DAILY_TOTAL; i++) {
@@ -3289,6 +3428,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       dailyStep = 0;
       dailyDone = false;
       dailyBusy = false;
+      dailyWrongTries = 0;
       dailyLastMove = [];
       hideDailyNext();
 
@@ -3309,6 +3449,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       const _orientation = activeMasterclassData ? mmOrientation : (isMasterclassMode ? mcOrientation : dailyOrientation);
       const _lastMove = activeMasterclassData ? mmLastMove : (isMasterclassMode ? mcLastMove : dailyLastMove);
       if (!boardEl) return;
+      removeTryAgainButton();
       boardEl.innerHTML = "";
 
       const _game = isMasterclassMode ? game : dailyGame;
@@ -3327,6 +3468,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
 
           const sq = document.createElement('div');
           sq.className = `sq ${(r + c) % 2 === 0 ? 'light' : 'dark'}`;
+          sq.dataset.square = sqName;
           if (_selected === sqName) sq.classList.add('hl');
           if (_lastMove.indexOf(sqName) !== -1) sq.classList.add('last');
           if (legalTargets.has(sqName)) sq.classList.add(piece ? 'move-cap' : 'move-dot');
@@ -3363,6 +3505,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
             sq.appendChild(rankLabel);
           }
 
+          const _bid = activeMasterclassData ? 'mm' : (isMasterclassMode ? 'mc' : 'daily');
+          const _bType = badgeTypeFor(_bid, sqName);
+          if (_bType) showBadgeOnSquare(sq, _bType);
           sq.onclick = () => handleSquareClick(sqName);
           boardEl.appendChild(sq);
         }
@@ -3371,6 +3516,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
 
     // Play the line so far, moving both sides, and check the user's move each time.
     function handleSquareClick(square) {
+      const currentBoard = activeMasterclassData ? 'mm' : (isMasterclassMode ? 'mc' : 'daily');
+      if (tryAgainState && tryAgainState.board === currentBoard) return;
+      clearMoveBadge();
       // Mentor Masterclass (story-driven) mode
       if (isMasterclassMode && activeMasterclassData) {
         if (!isTestingMode) return; // no piece movement during teaching
@@ -3382,19 +3530,43 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
         const tp = activeMasterclassData.testPuzzle;
         const expected = String((tp.solution && tp.solution[0]) || '');
         const promotion = expected.length > 4 ? expected[4] : 'q';
+        const gameBefore = new Chess(game.fen());
         const move = game.move({ from: mmSelected, to: square, promotion });
         mmSelected = null;
         if (!move) { renderBoard(); return; }
         const played = move.from + move.to + (move.promotion || '');
         if (played !== expected) {
-          game.undo();
-          mmLastMove = [];
+          const wType = classifyIncorrect(game);
+          mmWrongTries++;
+          mmLastMove = [move.from, move.to];
+          setMoveBadge('mm', move.to, wType);
           playSound('wrong');
           mentorSpeak(`Not that one. ${moveIdea(sanForUci(game, expected))}`);
+          if (wType === 'blunder')           mentorSpeak('That is a serious mistake. Look again.');
           renderBoard();
+          const destSq = document.querySelector('#mentor-board [data-square="' + move.to + '"]');
+          shakeSquareEl(destSq);
+          tryAgainState = { board: 'mm' };
+          addTryAgainButton(document.getElementById('mentor-board'), () => {
+            game.undo();
+            mmLastMove = [];
+            clearMoveBadge();
+            tryAgainState = null;
+            removeTryAgainButton();
+            renderBoard();
+            if (mmWrongTries > MAX_WRONG_TRIES) {
+              mmSelected = expected.slice(0, 2);
+              renderBoard();
+              mentorSpeak('Hint: look at the piece on ' + expected.slice(0, 2).toUpperCase() + '.');
+            }
+          });
           return;
         }
         playSound(move.captured ? 'capture' : 'move');
+        const mmType = classifyCorrect(gameBefore, move);
+        setMoveBadge('mm', move.to, mmType);
+        if (mmType === 'brilliant') mentorSpeak('Brilliant! ' + move.san + '.');
+        else if (mmType === 'great') mentorSpeak('Great move! ' + move.san + '.');
         mmLastMove = [move.from, move.to];
         mmDone = true;
         playSound('success');
@@ -3421,20 +3593,44 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
         const sol = Array.isArray(lesson.solution) ? lesson.solution : [lesson.solution];
         const expected = String(sol[currentStep] || '');
         const promotion = expected.length > 4 ? expected[4] : 'q';
+        const gameBefore = new Chess(game.fen());
         const move = game.move({ from: mcSelected, to: square, promotion });
         mcSelected = null;
         if (!move) { renderBoard(); return; }
         const played = move.from + move.to + (move.promotion || '');
         if (played !== expected) {
-          game.undo();
-          mcLastMove = [];
+          const wType = classifyIncorrect(game);
+          mcWrongTries++;
+          mcLastMove = [move.from, move.to];
+          setMoveBadge('mc', move.to, wType);
           playSound('wrong');
           mentorSpeak(`Not that one. ${moveIdea(sanForUci(game, expected))}`);
+          if (wType === 'blunder')           mentorSpeak('That is a serious mistake. Look again.');
           renderBoard();
+          const destSq = document.querySelector('#mc-board [data-square="' + move.to + '"]');
+          shakeSquareEl(destSq);
+          tryAgainState = { board: 'mc' };
+          addTryAgainButton(document.getElementById('mc-board'), () => {
+            game.undo();
+            mcLastMove = [];
+            clearMoveBadge();
+            tryAgainState = null;
+            removeTryAgainButton();
+            renderBoard();
+            if (mcWrongTries > MAX_WRONG_TRIES) {
+              mcSelected = expected.slice(0, 2);
+              renderBoard();
+              mentorSpeak('Hint: look at the piece on ' + expected.slice(0, 2).toUpperCase() + '.');
+            }
+          });
           return;
         }
         // Correct move: keep it on the board.
         playSound(move.captured ? 'capture' : 'move');
+        const mcType = classifyCorrect(gameBefore, move);
+        setMoveBadge('mc', move.to, mcType);
+        if (mcType === 'brilliant') mentorSpeak('Brilliant! ' + move.san + '.');
+        else if (mcType === 'great') mentorSpeak('Great move! ' + move.san + '.');
         mcLastMove = [move.from, move.to];
         currentStep++;
 
@@ -3506,6 +3702,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
 
       const expected = String(puzzle.solution[dailyStep] || "");
       const promotion = expected.length > 4 ? expected[4] : 'q';
+      const gameBefore = new Chess(dailyGame.fen());
       const move = dailyGame.move({ from: dailySelected, to: square, promotion });
       dailySelected = null;
 
@@ -3516,19 +3713,42 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
 
       const played = move.from + move.to + (move.promotion || "");
 
-      // Wrong move: take it back and let them try the position again.
+      // Wrong move: keep it on the board briefly, badge it, then take it back.
       if (played !== expected) {
-        dailyGame.undo();
-        dailyLastMove = [];
+        const wType = classifyIncorrect(dailyGame);
+        dailyWrongTries++;
+        dailyLastMove = [move.from, move.to];
+        setMoveBadge('daily', move.to, wType);
         playSound('wrong');
         mentorSpeak(dailyStep === 0
           ? 'Not that one. ' + dailyTipText()
           : `That is not the line. ${dailyTipText()}`);
+        if (wType === 'blunder')           mentorSpeak('That is a serious mistake. Look again.');
         renderBoard();
+        const destSq = document.querySelector('#board [data-square="' + move.to + '"]');
+        shakeSquareEl(destSq);
+        tryAgainState = { board: 'daily' };
+        addTryAgainButton(document.getElementById('board'), () => {
+          dailyGame.undo();
+          dailyLastMove = [];
+          clearMoveBadge();
+          tryAgainState = null;
+          removeTryAgainButton();
+          renderBoard();
+          if (dailyWrongTries > MAX_WRONG_TRIES) {
+            dailySelected = expected.slice(0, 2);
+            renderBoard();
+            mentorSpeak('Here is the piece to move. ' + dailyTipText());
+          }
+        });
         return;
       }
 
       playSound(move.captured ? 'capture' : 'move');
+      const cType = classifyCorrect(gameBefore, move);
+      setMoveBadge('daily', move.to, cType);
+      if (cType === 'brilliant') mentorSpeak('Brilliant! ' + move.san + '.');
+      else if (cType === 'great') mentorSpeak('Great move! ' + move.san + '.');
       dailyStep++;
       dailyLastMove = [move.from, move.to];
       renderBoard();
