@@ -399,6 +399,13 @@
     .bank-main b { display: block; color: var(--text); }
     .bank-main span { display: block; color: var(--muted); font-size: 0.7rem; font-weight: 600; }
     .bank-empty { color: var(--muted); font-size: 0.72rem; font-weight: 600; margin: 2px 0 0; }
+    .bank-fill {
+      width: 100%; margin-top: 10px; font-family: inherit; cursor: pointer;
+      background: #0f1113; color: var(--lime); border: 1px solid rgba(163, 255, 18, 0.35);
+      border-radius: 10px; padding: 9px 12px;
+      font-size: 0.64rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;
+    }
+    .bank-fill:hover { border-color: rgba(163, 255, 18, 0.75); background: rgba(163, 255, 18, 0.05); }
 
     @media (max-width: 760px) {
       .feature-grid, .feature-list { grid-template-columns: 1fr; }
@@ -712,6 +719,8 @@
         <h3>Old mistakes</h3>
         <p id="mistake-bank-count"></p>
       </div>
+      <button class="bank-fill" id="mistake-bank-fill" type="button" hidden onclick="bankSavedAnalyses(bankName())">Add saved games to the bank</button>
+      <p class="bank-empty" id="mistake-bank-note" hidden></p>
       <div class="bank-list" id="mistake-bank-list"></div>
     </section>
     <!-- The mentor speaks above the board, so his words stay in view. -->
@@ -1463,37 +1472,83 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       return pickerUsername || savedChessUsername();
     }
 
-    // Copy the blunders of one game into the bank. A mistake is not added twice.
-    function bankAnalysis(username, analysis) {
-      if (!username || !analysis || !Array.isArray(analysis.blunders)) return;
+    // Copy the blunders of saved games into the bank. A mistake is not added twice.
+    // It answers how many mistakes are new.
+    function bankAnalyses(username, analyses) {
+      if (!username) return 0;
       const entries = readMistakeBank(username);
       const known = new Set(entries.map((e) => e.id));
       let added = 0;
-      analysis.blunders.forEach((b) => {
-        if (!b || !b.fen || !b.bestUci) return;
-        const id = String(analysis.gameUrl || '') + '#' + b.move;
-        if (known.has(id)) return;
-        known.add(id);
-        entries.push({
-          id,
-          gameUrl: analysis.gameUrl || '',
-          opponent: analysis.opponent || '',
-          endTime: analysis.endTime || 0,
-          addedAt: Date.now(),
-          move: b.move,
-          played: b.played,
-          best: b.best,
-          bestUci: b.bestUci,
-          cpLoss: b.cpLoss || 0,
-          fen: b.fen,
-          reason: b.reason || '',
-          box: 0,
-          dueAt: Date.now()
+      (analyses || []).forEach((analysis) => {
+        if (!analysis || !Array.isArray(analysis.blunders)) return;
+        analysis.blunders.forEach((b) => {
+          if (!b || !b.fen || !b.bestUci) return;
+          const id = String(analysis.gameUrl || '') + '#' + b.move;
+          if (known.has(id)) return;
+          known.add(id);
+          entries.push({
+            id,
+            gameUrl: analysis.gameUrl || '',
+            opponent: analysis.opponent || '',
+            endTime: analysis.endTime || 0,
+            addedAt: Date.now(),
+            move: b.move,
+            played: b.played,
+            best: b.best,
+            bestUci: b.bestUci,
+            cpLoss: b.cpLoss || 0,
+            fen: b.fen,
+            reason: b.reason || '',
+            box: 0,
+            dueAt: Date.now()
+          });
+          added++;
         });
-        added++;
       });
       if (added) writeMistakeBank(username, entries);
       renderMistakeBank();
+      return added;
+    }
+
+    // One game is the usual case.
+    function bankAnalysis(username, analysis) {
+      return bankAnalyses(username, [analysis]);
+    }
+
+    // Every saved game of this name, newest first.
+    function savedAnalyses(username) {
+      if (!username) return [];
+      const prefix = analysisCacheKey(username, '');
+      const list = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key || key.indexOf(prefix) !== 0) continue;
+        try {
+          const raw = JSON.parse(localStorage.getItem(key) || 'null');
+          if (raw && raw.analysis) list.push({ at: raw.savedAt || 0, analysis: raw.analysis });
+        } catch (e) { /* a broken value is the same as no value */ }
+      }
+      return list.sort((a, b) => b.at - a.at).map((row) => row.analysis);
+    }
+
+    // The button on the mistakes page: fill the bank from every saved game at once.
+    function bankSavedAnalyses(username) {
+      const analyses = savedAnalyses(username);
+      if (!analyses.length) return;
+      const added = bankAnalyses(username, analyses);
+      const games = analyses.length === 1 ? '1 saved game' : `${analyses.length} saved games`;
+      const note = document.getElementById('mistake-bank-note');
+      if (note) {
+        note.hidden = false;
+        note.textContent = added
+          ? `Added ${added} old ${added === 1 ? 'mistake' : 'mistakes'} from ${games}.`
+          : `All ${analyses.length === 1 ? 'the mistake in that saved game is' : 'the mistakes in those saved games are'} in the bank already.`;
+      }
+      if (typeof mentorSpeak === 'function') {
+        mentorSpeak(added
+          ? `I added ${added} old ${added === 1 ? 'mistake' : 'mistakes'} from your saved games, Commander.`
+          : 'Your saved games are in the bank already, Commander.');
+      }
     }
 
     function isMistakeDue(entry, now) {
@@ -1538,10 +1593,16 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       const list = document.getElementById('mistake-bank-list');
       const count = document.getElementById('mistake-bank-count');
       if (!holder || !list) return;
+      // A new render drops the last "added" note; the fill button sets it again.
+      const note = document.getElementById('mistake-bank-note');
+      if (note) { note.hidden = true; note.textContent = ''; }
 
       const username = bankName();
       const entries = readMistakeBank(username);
-      if (!username || !entries.length) {
+      const saved = savedAnalyses(username);
+      const fill = document.getElementById('mistake-bank-fill');
+      if (fill) fill.hidden = !saved.length;
+      if (!username || (!entries.length && !saved.length)) {
         holder.hidden = true;
         list.innerHTML = '';
         return;
@@ -1553,19 +1614,23 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
         .sort((a, b) => (Number(a.dueAt) || 0) - (Number(b.dueAt) || 0) || (b.cpLoss || 0) - (a.cpLoss || 0));
 
       if (count) {
-        count.textContent = due.length
-          ? `${due.length} of ${entries.length} ready to practice`
-          : `${entries.length} saved ${entries.length === 1 ? 'mistake is' : 'mistakes are'} done for now`;
+        count.textContent = !entries.length
+          ? `${saved.length} saved ${saved.length === 1 ? 'game' : 'games'} ready`
+          : due.length
+            ? `${due.length} of ${entries.length} ready to practice`
+            : `${entries.length} saved ${entries.length === 1 ? 'mistake is' : 'mistakes are'} done for now`;
       }
 
       list.innerHTML = '';
       const shown = due.slice(0, 6);
       if (!shown.length) {
         const next = entries.slice().sort((a, b) => (Number(a.dueAt) || 0) - (Number(b.dueAt) || 0))[0];
-        const row = document.createElement('p');
-        row.className = 'bank-empty';
-        row.textContent = next ? `Next old mistake is ${dueText(next, now)}.` : '';
-        list.appendChild(row);
+        if (next) {
+          const row = document.createElement('p');
+          row.className = 'bank-empty';
+          row.textContent = `Next old mistake is ${dueText(next, now)}.`;
+          list.appendChild(row);
+        }
         return;
       }
 
