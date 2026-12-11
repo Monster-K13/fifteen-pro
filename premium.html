@@ -17,6 +17,7 @@
       --sq-light: #eeeed2; --sq-dark: #769656;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+    html { overflow-x: hidden; }
     body {
       background-color: var(--bg);
       color: var(--text);
@@ -24,8 +25,10 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 24px 0;
+      padding: 24px max(16px, env(safe-area-inset-left, 0px)) 24px max(16px, env(safe-area-inset-right, 0px));
+      padding-bottom: max(24px, env(safe-area-inset-bottom, 0px));
       background: radial-gradient(circle at 50% 0%, #111a05 0%, #050505 60%);
+      overflow-x: hidden;
     }
     body.fs-open { overflow: hidden; }
 
@@ -81,6 +84,16 @@
     .stat-label { font-size: 0.64rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
     .stat-card strong { font-size: 1.65rem; font-weight: 900; color: var(--lime); line-height: 1; text-shadow: 0 0 18px rgba(163, 255, 18, 0.25); }
     .stat-card strong i { font-style: normal; font-size: 0.85rem; color: var(--muted); text-shadow: none; font-weight: 700; }
+
+    /* Dashboard settings row */
+    .settings-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 0 0 14px; }
+    .settings-row label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.8rem; font-weight: 700; }
+    .settings-row select {
+      padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line);
+      background: #0f1113; color: var(--text); font-family: inherit; font-size: 0.85rem;
+      min-height: 36px; cursor: pointer;
+    }
+    .settings-row select:focus { outline: none; border-color: var(--lime); }
 
     /* ============ DAILY PUZZLE BOX ============ */
     .daily-box {
@@ -153,11 +166,13 @@
     .btn:disabled { background: #333; color: #888; cursor: not-allowed; }
     .btn-ghost { background: transparent; border: 1px solid #2a2e32; color: var(--muted); margin-top: 0; }
     .btn-ghost:hover { color: #fff; border-color: #3f444a; }
+    .btn, .btn-google, .btn-unlock, .back-btn, .icon-btn { min-height: 44px; }
+    .icon-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 
     /* Board stage */
     .board-stage { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 360px; padding: 4px; }
     .board-label {
-      width: 100%; max-width: 560px; margin: 0 auto 8px; font-family: inherit;
+      width: 100%; max-width: 640px; margin: 0 auto 8px; font-family: inherit;
       font-size: 0.64rem; font-weight: 900; letter-spacing: 0.09em; text-transform: uppercase;
       color: var(--muted); text-align: center; line-height: 1.5;
     }
@@ -172,7 +187,7 @@
     #daily-box.playing .board-empty { display: none; }
 
     .board {
-      width: min(100%, 560px); aspect-ratio: 1; margin: 0 auto;
+      width: min(100%, 640px); aspect-ratio: 1; margin: 0 auto;
       background: var(--sq-light); border-radius: 6px; border: 4px solid #2a2e32;
       display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
       overflow: visible; touch-action: manipulation; user-select: none; -webkit-user-select: none;
@@ -207,7 +222,8 @@
     .move-badge.blunder { background: #ca3431; }
     .sq.shake { animation: squareShake 0.32s ease; }
     .board.board-locked { pointer-events: none; opacity: 0.6; filter: grayscale(0.35); cursor: not-allowed; }
-    .daily-ring { width: 52px; height: 52px; border-radius: 50%; background: conic-gradient(var(--lime) 0deg, #2a2e32 0deg); display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 800; color: #fff; }
+    .daily-ring { width: 52px; height: 52px; border-radius: 50%; background: conic-gradient(var(--lime) 0deg, #2a2e32 0deg); display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 800; color: #fff; flex: 0 0 auto; }
+    .daily-analysis { margin: 10px 0; padding: 10px 12px; border: 1px solid #2a2e32; border-radius: 8px; color: var(--muted); font-size: 0.85rem; line-height: 1.5; word-break: break-word; }
     .confetti-piece { position: fixed; top: -10px; width: 8px; height: 12px; opacity: 0.9; pointer-events: none; z-index: 9999; animation: confettiFall 1s ease-out forwards; }
     @keyframes confettiFall { 0% { transform: translateY(0) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
     @keyframes squareShake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
@@ -245,7 +261,7 @@
     .daily-box.fs .board-empty { min-height: 0; }
 
     /* ============ FEATURE CARDS ============ */
-    .feature-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 16px; }
     .feature-card {
       position: relative; text-align: left; font-family: inherit; color: var(--text); cursor: pointer;
       background: linear-gradient(180deg, #121416, #0a0b0c);
@@ -272,7 +288,7 @@
     .feature-cta { margin-top: 4px; font-size: 0.64rem; font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase; color: var(--lime); }
 
     /* ============ LEGENDS MASTERCLASS ============ */
-    .legends-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .legends-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 16px; }
     .legend-card {
       text-align: left; font-family: inherit; color: var(--text); cursor: pointer;
       background: linear-gradient(180deg, #121416, #0a0b0c);
@@ -295,7 +311,7 @@
       background: rgba(163, 255, 18, 0.1); border: 1px solid rgba(163, 255, 18, 0.35);
       display: flex; align-items: center; justify-content: center; font-size: 0.95rem;
     }
-    .mc-lessons-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .mc-lessons-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
     .mc-lessons-head h3 { font-size: 1.05rem; font-weight: 900; }
     .mc-lesson-list { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 12px; }
     .lesson-btn {
@@ -323,7 +339,7 @@
 
     /* ============ FEATURE VIEW ============ */
     #page-feature { max-width: 900px; }
-    .feature-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    .feature-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
     .back-btn {
       background: rgba(255, 255, 255, 0.04); border: 1px solid #2a2e32; color: var(--text);
       font-weight: 800; font-size: 0.75rem; padding: 9px 13px; border-radius: 8px; cursor: pointer; font-family: inherit;
@@ -337,7 +353,7 @@
     .feature-hero .feature-icon { width: 44px; height: 44px; font-size: 1.25rem; }
     .feature-hero h2 { font-size: 1.35rem; font-weight: 900; letter-spacing: -0.01em; }
     .feature-hero p { color: var(--muted); font-size: 0.84rem; line-height: 1.55; margin-top: 6px; }
-    .feature-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+    .feature-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-bottom: 12px; }
     .lesson-card { background: #0f1113; border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
     .lesson-card h5 { font-size: 0.88rem; font-weight: 900; margin-bottom: 6px; }
     .lesson-card p { color: var(--muted); font-size: 0.78rem; line-height: 1.55; }
@@ -462,6 +478,17 @@
       .daily-box.fs .mentor-bubble { min-height: 0; }
       .daily-box.fs .board { width: 100%; height: auto; margin: 0 auto; }
     }
+
+    @media (max-width: 480px) {
+      .page { padding: 12px; }
+      .stat-grid { grid-template-columns: 1fr; }
+      .daily-tools { justify-content: center; }
+      .settings-row { flex-direction: column; align-items: stretch; }
+      .settings-row label { justify-content: space-between; }
+      .settings-row select { width: 100%; }
+      .daily-box { padding: 12px; }
+      .mascot-logo { height: 150px; }
+    }
   </style>
 </head>
 <body>
@@ -521,17 +548,17 @@
       </div>
     </div>
 
-    <div class="settings-row" style="display:flex; gap:10px; flex-wrap:wrap; margin: 0 0 14px;">
-      <label style="color:var(--muted); font-size:0.8rem;">Board theme
-        <select id="board-theme-select" onchange="applyBoardTheme(this.value)" style="margin-left:6px;">
+    <div class="settings-row">
+      <label>Board theme
+        <select id="board-theme-select" onchange="applyBoardTheme(this.value)">
           <option value="classic">Classic</option>
           <option value="blue">Blue</option>
           <option value="green">Green</option>
           <option value="brown">Brown</option>
         </select>
       </label>
-      <label style="color:var(--muted); font-size:0.8rem;">Piece set
-        <select id="piece-set-select" onchange="applyPieceSet(this.value)" style="margin-left:6px;">
+      <label>Piece set
+        <select id="piece-set-select" onchange="applyPieceSet(this.value)">
           <option value="cburnett">Cburnett</option>
           <option value="alpha">Alpha</option>
           <option value="merida">Merida</option>
@@ -606,7 +633,7 @@
                 </div>
         </div>
 
-    <div id="daily-analysis" class="daily-analysis" hidden style="margin:10px 0; padding:10px; border:1px solid #2a2e32; border-radius:8px; color:var(--muted); font-size:0.85rem;"></div>
+    <div id="daily-analysis" class="daily-analysis" hidden></div>
 
     <section class="daily-box" id="daily-box">
       <div class="daily-head">
