@@ -1225,7 +1225,12 @@ function pickMentorVoice() {
   if (!('speechSynthesis' in window)) return;
   const voices = speechSynthesis.getVoices();
   if (!voices.length) return;
-  const english = voices.filter(v => /^en/i.test(v.lang));
+  const allEnglish = voices.filter(v => /^en/i.test(v.lang));
+  // Fun and very old system voices sound odd for the mentor, so leave them out
+  // when the device has a normal English voice too.
+  const novelty = /bad news|good news|bells|boing|bubbles|cellos|jester|organ|superstar|trinoids|whisper|wobble|zarvox|bahh|albert|junior|ralph|fred|grandma|grandpa|kathy/i;
+  const plain = allEnglish.filter(v => !novelty.test(v.name));
+  const english = plain.length ? plain : allEnglish;
   // A natural or neural voice sounds like a person. The plain ones sound like a robot.
   const natural = v => /natural|neural|online|premium|enhanced|siri|google/i.test(v.name);
   const isMale = v => /male|david|daniel|george|mark|guy|ryan|ravi|prabhat|arthur|fred|thomas|oliver|alex|eric|christopher|roger|steffan|james|andrew|brian|tom/i.test(v.name) && !/female/i.test(v.name);
