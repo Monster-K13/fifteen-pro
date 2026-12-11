@@ -1391,12 +1391,15 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       return null;
     }
 
+    // A saved game always puts its blunders in the bank, so the bank does not
+    // depend on the player opening that game again.
     function saveAnalysis(username, gameUrl, analysis) {
       if (!username || !gameUrl || !analysis) return;
       try {
         localStorage.setItem(analysisCacheKey(username, gameUrl), JSON.stringify({ savedAt: Date.now(), analysis }));
         pruneSavedAnalyses();
       } catch (e) { /* a full storage is not worth an error */ }
+      bankAnalysis(username, analysis);
     }
 
     // Keep only the newest few, so the browser storage cannot fill up.
@@ -1601,7 +1604,11 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       const entries = readMistakeBank(username);
       const saved = savedAnalyses(username);
       const fill = document.getElementById('mistake-bank-fill');
-      if (fill) fill.hidden = !saved.length;
+      // The button is a backfill for saved games the bank has not seen yet.
+      const knownId = new Set(entries.map((e) => e.id));
+      const pending = saved.filter((a) => (Array.isArray(a.blunders) ? a.blunders : []).some((b) =>
+        b && b.bestUci && !knownId.has(String(a.gameUrl || '') + '#' + b.move))).length;
+      if (fill) fill.hidden = !pending;
       if (!username || (!entries.length && !saved.length)) {
         holder.hidden = true;
         list.innerHTML = '';
@@ -1861,7 +1868,6 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       try {
         const analysis = await requestAnalysis(username, url);
         saveAnalysis(username, url, analysis);
-        bankAnalysis(username, analysis);
         showAnalysis(analysis, false);
         markGameSaved(url);
       } catch (error) {
@@ -1939,7 +1945,6 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
             setAnalysisButtons('ANALYZING GAMES... ⏳');
             const analysis = await requestAnalysis(username, '');
             saveAnalysis(username, analysis.gameUrl, analysis);
-            bankAnalysis(username, analysis);
             showAnalysis(analysis, false);
           } catch (inner) {
             handleAnalysisError(inner, username);
