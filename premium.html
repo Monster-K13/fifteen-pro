@@ -523,7 +523,7 @@
 
     <div class="settings-row" style="display:flex; gap:10px; flex-wrap:wrap; margin: 0 0 14px;">
       <label style="color:var(--muted); font-size:0.8rem;">Board theme
-        <select onchange="applyBoardTheme(this.value)" style="margin-left:6px;">
+        <select id="board-theme-select" onchange="applyBoardTheme(this.value)" style="margin-left:6px;">
           <option value="classic">Classic</option>
           <option value="blue">Blue</option>
           <option value="green">Green</option>
@@ -531,7 +531,7 @@
         </select>
       </label>
       <label style="color:var(--muted); font-size:0.8rem;">Piece set
-        <select onchange="applyPieceSet(this.value)" style="margin-left:6px;">
+        <select id="piece-set-select" onchange="applyPieceSet(this.value)" style="margin-left:6px;">
           <option value="cburnett">Cburnett</option>
           <option value="alpha">Alpha</option>
           <option value="merida">Merida</option>
@@ -1181,6 +1181,7 @@ const mentorMasterclass = [
             dailyPuzzles = _cached;
             const _prog = readDailyProgress();
             if (_prog && _prog.solved) restoreProgressDots(_prog.solved);
+            updateDailyRing();
           }
           renderStats();
           greetMentor(session.user.email);
@@ -1232,6 +1233,7 @@ const mentorMasterclass = [
         dailyPuzzles = _cached2;
         const _prog2 = readDailyProgress();
         if (_prog2 && _prog2.solved) restoreProgressDots(_prog2.solved);
+        updateDailyRing();
       }
       renderStats();
       greetMentor(document.getElementById('user-email').textContent);
@@ -3229,14 +3231,27 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       document.documentElement.style.setProperty('--sq-light', t.light);
       document.documentElement.style.setProperty('--sq-dark', t.dark);
       try { localStorage.setItem('kw-board-theme', name); } catch (e) {}
+      const sel = document.getElementById('board-theme-select');
+      if (sel && sel.value !== name) sel.value = name;
     }
     function applyPieceSet(name) {
       pieceSet = name || 'cburnett';
       try { localStorage.setItem('kw-piece-set', pieceSet); } catch (e) {}
+      const sel = document.getElementById('piece-set-select');
+      if (sel && sel.value !== pieceSet) sel.value = pieceSet;
       renderBoard();
       if (isMasterclassMode) renderBoard();
     }
     try { applyBoardTheme(localStorage.getItem('kw-board-theme') || 'classic'); } catch (e) { applyBoardTheme('classic'); }
+    // Sync dropdowns to saved values once the DOM is ready.
+    setTimeout(() => {
+      try {
+        const bt = document.getElementById('board-theme-select');
+        if (bt) bt.value = localStorage.getItem('kw-board-theme') || 'classic';
+        const ps = document.getElementById('piece-set-select');
+        if (ps) ps.value = localStorage.getItem('kw-piece-set') || 'cburnett';
+      } catch (e) {}
+    }, 0);
 
     const PIECE_GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
     const PIECE_VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
@@ -3483,6 +3498,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
         if (allDone) {
           dailyIndex = DAILY_TOTAL;
           restoreProgressDots(progress.solved);
+          updateDailyRing();
           document.getElementById('board').innerHTML = '';
           document.getElementById('again-btn').hidden = false;
           document.getElementById('setup-area').hidden = true;
@@ -3510,8 +3526,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
     function updateDailyRing() {
       const ring = document.getElementById('daily-ring');
       if (!ring) return;
-      const solved = dailyPuzzles.length ? dailyIndex : 0;
       const total = dailyPuzzles.length || 5;
+      let solved = 0;
+      for (let i = 0; i < total; i++) {
+        const c = document.getElementById('circle-' + i);
+        if (c && c.classList.contains('solved')) solved++;
+      }
       const deg = Math.round((solved / total) * 360);
       ring.style.background = 'conic-gradient(var(--lime) ' + deg + 'deg, #2a2e32 0deg)';
       ring.textContent = solved + '/' + total;
