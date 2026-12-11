@@ -1144,8 +1144,8 @@ const VOICE_FILES = {
   "Daily 5 Complete! (Streak already counted today.)": "streak-same.mp3"
 };
 
-// Set this to true once the MP3s are in assets/voice/. Until then all lines use the browser voice.
-const MENTOR_MP3_READY = false;
+// The MP3s are in assets/voice/. If one fails to play, the browser voice reads the line.
+const MENTOR_MP3_READY = true;
 
 let voiceOn = true;
 try { voiceOn = localStorage.getItem('kw-voice') !== 'off'; } catch (e) {}
@@ -1204,7 +1204,14 @@ function mentorVoiceSay(text) {
   if (file) {
     const audio = new Audio('assets/voice/' + file);
     mentorAudio = audio;
-    audio.play().catch(() => { if (mentorAudio === audio) speakWithBrowser(clean); });
+    let fellBack = false;
+    const useBrowser = () => {   // one fallback only, and only while this line is the current one
+      if (fellBack) return;
+      fellBack = true;
+      if (mentorAudio === audio && voiceOn) speakWithBrowser(clean);
+    };
+    audio.addEventListener('error', useBrowser);
+    audio.play().catch(useBrowser);
   } else {
     speakWithBrowser(clean);
   }
