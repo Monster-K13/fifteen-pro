@@ -134,6 +134,8 @@
     .mascot-logo { display: block; width: 100%; height: 190px; object-fit: cover; object-position: 50% 22%; }
     .mentor-name { font-size: 0.8rem; font-weight: 900; letter-spacing: 0.05em; text-transform: uppercase; }
     .mentor-name span { color: var(--muted); font-weight: 700; letter-spacing: 0.02em; text-transform: none; }
+    .voice-toggle { margin-left: 8px; padding: 2px 9px; background: transparent; color: inherit; border: 1px solid rgba(255,255,255,0.25); border-radius: 999px; font-size: 0.85rem; line-height: 1.4; cursor: pointer; vertical-align: middle; }
+    .voice-toggle:hover { border-color: rgba(255,255,255,0.5); }
     .mentor-bubble {
       background: #131517; border: 1px solid #2a2e32; border-left: 3px solid var(--lime);
       border-radius: 12px; padding: 12px 14px; min-height: 74px;
@@ -521,6 +523,7 @@
           <button class="icon-btn" id="fs-btn" type="button" onclick="toggleFullscreen()">⛶ Full screen</button>
           <button class="icon-btn" id="daily-hint-btn" type="button" onclick="dailyHint()">💡 Hint</button>
           <button class="icon-btn" id="daily-answer-btn" type="button" onclick="dailyAnswer()">👁 Answer</button>
+          <button class="icon-btn" id="daily-next-btn" type="button" onclick="dailyNext()" hidden>Next →</button>
         </div>
       </div>
 
@@ -577,8 +580,8 @@
           <div class="daily-tools" style="justify-content:flex-start;">
             <button class="icon-btn" type="button" onclick="mcHint()">💡 Hint</button>
             <button class="icon-btn" type="button" onclick="mcAnswer()">👁 Answer</button>
+            <button class="icon-btn" id="mc-next-lesson" type="button" onclick="nextMasterclassLesson()" hidden>Next →</button>
           </div>
-          <button class="btn btn-ghost" id="mc-next-lesson" type="button" onclick="nextMasterclassLesson()" hidden>Next Lesson →</button>
         </aside>
         <div class="board-stage">
           <p class="board-label" id="mc-board-label">Masterclass board</p>
@@ -616,6 +619,7 @@
                 <button class="btn btn-ghost" id="mm-test-knowledge" type="button" onclick="mentorTestKnowledge()" hidden>Test Your Knowledge</button>
                 <button class="icon-btn" id="mm-hint" type="button" onclick="mentorHint()" hidden>💡 Hint</button>
                 <button class="icon-btn" id="mm-answer" type="button" onclick="mentorAnswer()" hidden>👁 Answer</button>
+                <button class="icon-btn" id="mm-next-btn" type="button" onclick="mentorNextGame()" hidden>Next Game →</button>
                 <button class="btn" id="mm-complete" type="button" onclick="mentorCompleteLesson()" hidden>Complete Lesson</button>
               </div>
             </aside>
@@ -661,6 +665,7 @@
       <div class="review-tools">
         <button class="icon-btn" id="review-hint" type="button" onclick="reviewHint()">💡 Hint</button>
         <button class="icon-btn" id="review-answer" type="button" onclick="reviewAnswer()">👁 Answer</button>
+        <button class="icon-btn" id="review-next-btn" type="button" onclick="reviewNext()" hidden>Next →</button>
       </div>
       <div class="review-list" id="review-list"></div>
     </section>
@@ -1119,6 +1124,125 @@ const mentorMasterclass = [
     // ==========================================
     let mentorTimer = null;
 
+// ===== MENTOR VOICE: MP3s for fixed lines, browser voice for the rest =====
+const VOICE_FILES = {
+  "Commander, I am fetching your latest game from the archives and running Stockfish. Give me a moment...": "fetching-game.mp3",
+  "Not that one. Try again.": "not-that-one.mp3",
+  "Back to it — the board is right here.": "back-to-it.mp3",
+  "You've finished today's set. Load a new Daily 5 whenever you want.": "finished-set.mp3",
+  "This game could not load. Choose another game.": "game-load-fail.mp3",
+  "Lesson complete. Choose another game whenever you are ready.": "lesson-complete.mp3",
+  "The chess library didn't load. Check your connection and reload the page.": "lib-fail.mp3",
+  "Connecting to Lichess and fetching puzzles…": "connecting.mp3",
+  "Today's Daily 5 is ready — picking up where you left off.": "daily-ready.mp3",
+  "You've completed today's Daily 5. A new set arrives at midnight. Replay anytime.": "daily-done.mp3",
+  "Puzzles loaded!": "puzzles-loaded.mp3",
+  "I couldn't load puzzles from Lichess. Check your connection and try again.": "puzzles-fail.mp3",
+  "That is not the move. Try again.": "wrong-move.mp3",
+  "Good — now find the next move.": "next-move.mp3",
+  "Daily 5 Complete! Streak increased!": "streak-up.mp3",
+  "Daily 5 Complete! (Streak already counted today.)": "streak-same.mp3"
+};
+
+// Set this to true once the MP3s are in assets/voice/. Until then all lines use the browser voice.
+const MENTOR_MP3_READY = false;
+
+let voiceOn = true;
+try { voiceOn = localStorage.getItem('kw-voice') !== 'off'; } catch (e) {}
+let mentorAudio = null;
+let mentorVoice = null;
+
+function pickMentorVoice() {
+  if (!('speechSynthesis' in window)) return;
+  const voices = speechSynthesis.getVoices();
+  if (!voices.length) return;
+  const english = voices.filter(v => /^en/i.test(v.lang));
+  const isMale = v => /male|david|daniel|george|mark|guy|ryan|ravi|prabhat|arthur|fred/i.test(v.name) && !/female/i.test(v.name);
+  mentorVoice =
+    english.find(v => isMale(v) && /en-(IN|GB)/i.test(v.lang)) ||
+    english.find(isMale) ||
+    english.find(v => /en-(IN|GB)/i.test(v.lang)) ||
+    english[0] || null;
+}
+if ('speechSynthesis' in window) {
+  pickMentorVoice();
+  speechSynthesis.addEventListener('voiceschanged', pickMentorVoice);
+}
+
+function stopMentorVoice() {
+  if (mentorAudio) { mentorAudio.pause(); mentorAudio = null; }
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+}
+
+function speakWithBrowser(text) {
+  if (!('speechSynthesis' in window)) return;
+  const clean = String(text).replace(/[\u{1F000}-\u{1FFFF}\u2600-\u27BF]/gu, '').replace(/[*_#`]/g, '');
+  const parts = clean.match(/[^.!?…]+[.!?…]*/g) || [clean];   // short chunks avoid cut-offs
+  parts.forEach(part => {
+    const piece = part.trim();
+    if (!piece) return;
+    const u = new SpeechSynthesisUtterance(piece);
+    if (mentorVoice) { u.voice = mentorVoice; u.lang = mentorVoice.lang; }
+    u.pitch = 0.3;   // lower = deeper (0 to 2)
+    u.rate = 0.9;
+    speechSynthesis.speak(u);
+  });
+}
+
+function mentorVoiceSay(text) {
+  if (!voiceOn) return;
+  stopMentorVoice();
+  const clean = String(text).replace(/\s+/g, ' ').trim();
+  if (!clean) return;
+  if (!MENTOR_MP3_READY) { speakWithBrowser(clean); return; }
+  let file = VOICE_FILES[clean];
+  if (!file) {
+    // Dynamic wrong-move lines never match a fixed key exactly, so map them by prefix.
+    if (/^Not that one\./.test(clean)) file = 'not-that-one.mp3';
+    else if (/^That is not the (move|line)\./.test(clean)) file = 'wrong-move.mp3';
+  }
+  if (file) {
+    const audio = new Audio('assets/voice/' + file);
+    mentorAudio = audio;
+    audio.play().catch(() => { if (mentorAudio === audio) speakWithBrowser(clean); });
+  } else {
+    speakWithBrowser(clean);
+  }
+}
+
+function updateVoiceButtons() {
+  document.querySelectorAll('.voice-toggle').forEach(b => {
+    b.textContent = voiceOn ? '🔊' : '🔇';
+    b.setAttribute('aria-pressed', String(voiceOn));
+    b.title = voiceOn ? 'Mentor voice on' : 'Mentor voice off';
+  });
+}
+
+function toggleMentorVoice() {
+  voiceOn = !voiceOn;
+  try { localStorage.setItem('kw-voice', voiceOn ? 'on' : 'off'); } catch (e) {}
+  if (!voiceOn) stopMentorVoice();
+  updateVoiceButtons();
+}
+
+function addVoiceButtons() {
+  document.querySelectorAll('.mentor-name').forEach(n => {
+    if (n.querySelector('.voice-toggle')) return;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'voice-toggle';
+    b.setAttribute('aria-label', 'Toggle mentor voice');
+    b.addEventListener('click', toggleMentorVoice);
+    n.appendChild(b);
+  });
+  updateVoiceButtons();
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addVoiceButtons);
+else addVoiceButtons();
+
+window.addEventListener('pagehide', stopMentorVoice);
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopMentorVoice(); });
+
     function mentorSpeak(text) {
       let el = null;
       if (isMasterclassMode && activeMasterclassData) el = document.getElementById('mm-mentor-text');
@@ -1131,6 +1255,7 @@ const mentorMasterclass = [
       if (!el) el = document.getElementById('mc-mentor-text');
       if (!el) el = document.getElementById('mm-mentor-text');
       if (!el) return;
+      mentorVoiceSay(text);
       clearTimeout(mentorTimer);
       el.textContent = "";
       el.classList.add('typing');
@@ -1359,6 +1484,7 @@ const mentorMasterclass = [
       }
 
       wrap.hidden = false;
+      hideReviewNext();
       setReviewLabel();
       renderReviewBoard();
     }
@@ -1508,6 +1634,7 @@ const mentorMasterclass = [
         const ask = document.getElementById('review-ask');
         if (ask && right) ask.textContent = `Solved. Move ${right.move}: you played ${right.played}. Best was ${right.best}.`;
         mentorSpeak(`Correct — ${move.san}. ${right ? right.reason : ''}`);
+        showReviewNext();
         renderReviewBoard();
         return;
       }
@@ -1539,7 +1666,28 @@ const mentorMasterclass = [
       const ask = document.getElementById('review-ask');
       if (ask && blunder) ask.textContent = `The answer was ${blunder.best}. Move ${blunder.move}: you played ${blunder.played}.`;
       mentorSpeak(`Here it is: ${move.san}. ${blunder ? blunder.reason : ''}`);
+      showReviewNext();
       renderReviewBoard();
+    }
+
+    function showReviewNext() {
+      const btn = document.getElementById('review-next-btn');
+      if (!btn) return;
+      btn.hidden = false;
+      btn.textContent = reviewIndex < reviewMistakes.length - 1 ? 'Next →' : 'Finish →';
+    }
+
+    function hideReviewNext() {
+      const btn = document.getElementById('review-next-btn');
+      if (btn) btn.hidden = true;
+    }
+
+    function reviewNext() {
+      if (!reviewSolved) return;
+      if (reviewIndex < reviewMistakes.length - 1) { selectMistake(reviewIndex + 1); return; }
+      const list = document.getElementById('review-list');
+      if (list) list.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      mentorSpeak('That is the last blunder. Pick any blunder above to try it again.');
     }
 
     // ============ SOUND EFFECTS (Web Audio) ============
@@ -1990,6 +2138,7 @@ const mentorMasterclass = [
       const lesson = document.getElementById('mm-lesson');
       if (list) list.style.display = '';
       if (lesson) lesson.hidden = true;
+      hideMentorNext();
       const mentor = document.getElementById('mm-mentor-text');
       if (mentor) mentor.textContent = 'Choose a game to begin.';
     }
@@ -2002,6 +2151,7 @@ const mentorMasterclass = [
       mmSelected = null;
       mmLastMove = [];
       mmDone = false;
+      hideMentorNext();
       const g = activeMasterclassData;
       try {
         game = new Chess(g.teachingSequence[0].fen);
@@ -2102,6 +2252,7 @@ const mentorMasterclass = [
       if (testBtn) testBtn.hidden = true;
       if (hintBtn) hintBtn.hidden = false;
       if (ansBtn) ansBtn.hidden = false;
+      hideMentorNext();
     }
 
     function mentorHint() {
@@ -2125,12 +2276,37 @@ const mentorMasterclass = [
       }
       renderBoard();
       mentorSpeak(tp.answer);
+      mmDone = true;
       const hintBtn = document.getElementById('mm-hint');
       const ansBtn = document.getElementById('mm-answer');
       const compBtn = document.getElementById('mm-complete');
       if (hintBtn) hintBtn.hidden = true;
       if (ansBtn) ansBtn.hidden = true;
       if (compBtn) compBtn.hidden = false;
+      showMentorNext();
+    }
+
+    function showMentorNext() {
+      const btn = document.getElementById('mm-next-btn');
+      if (!btn) return;
+      const idx = mentorMasterclass.indexOf(activeMasterclassData);
+      btn.hidden = false;
+      btn.textContent = idx >= 0 && idx < mentorMasterclass.length - 1 ? 'Next Game →' : 'Games →';
+    }
+
+    function hideMentorNext() {
+      const btn = document.getElementById('mm-next-btn');
+      if (btn) btn.hidden = true;
+    }
+
+    function mentorNextGame() {
+      const idx = mentorMasterclass.indexOf(activeMasterclassData);
+      if (idx >= 0 && idx < mentorMasterclass.length - 1) {
+        selectMentorGame(idx + 1);
+        return;
+      }
+      mentorSpeak('That was the last game. Choose another game to review.');
+      mmBackToGames();
     }
 
     function mentorCompleteLesson() {
@@ -2313,6 +2489,7 @@ const mentorMasterclass = [
     let dailyDone = false;  // current puzzle already solved
     let dailyBusy = false;  // true while the opponent's reply is being played
     let dailyLastMove = []; // squares of the last move, for the highlight
+    let dailyNextTimer = null; // auto-advance timer after a solve
 
     // ============ LEGENDS MASTERCLASS STATE ============
     let isMasterclassMode = false;
@@ -2524,6 +2701,7 @@ const mentorMasterclass = [
       dailyDone = false;
       dailyBusy = false;
       dailyLastMove = [];
+      hideDailyNext();
 
       const youPlay = dailyOrientation === 'w' ? 'White' : 'Black';
       const userMoves = Math.ceil(puzzle.solution.length / 2);
@@ -2639,6 +2817,7 @@ const mentorMasterclass = [
         const ansBtn = document.getElementById('mm-answer');
         if (hintBtn) hintBtn.hidden = true;
         if (ansBtn) ansBtn.hidden = true;
+        showMentorNext();
         return;
       }
 
@@ -2823,13 +3002,37 @@ const mentorMasterclass = [
       playSound('success');
       const explain = dailyExplain(puzzle);
       mentorSpeak((last ? "Solved — that's all five!" : 'Solved!') + (explain ? ` ${explain}` : ' Good calculation. Next one coming up.'));
-      setTimeout(() => {
+      showDailyNext();
+      dailyNextTimer = setTimeout(() => {
+        dailyNextTimer = null;
         dailyIndex++;
         loadPuzzle();
       }, 4800);
     }
 
+    function showDailyNext() {
+      const btn = document.getElementById('daily-next-btn');
+      if (!btn) return;
+      btn.hidden = false;
+      btn.textContent = dailyIndex >= dailyPuzzles.length - 1 ? 'Finish →' : 'Next →';
+    }
+
+    function hideDailyNext() {
+      const btn = document.getElementById('daily-next-btn');
+      if (btn) btn.hidden = true;
+    }
+
+    function dailyNext() {
+      if (!dailyDone) return;
+      if (dailyNextTimer) { clearTimeout(dailyNextTimer); dailyNextTimer = null; }
+      dailyDone = false;
+      hideDailyNext();
+      dailyIndex++;
+      loadPuzzle();
+    }
+
     function completeDaily5() {
+      hideDailyNext();
       document.getElementById('board').innerHTML = "";
       dailyLastMove = [];
       dailySelected = null;
