@@ -1225,11 +1225,15 @@ function pickMentorVoice() {
   const voices = speechSynthesis.getVoices();
   if (!voices.length) return;
   const english = voices.filter(v => /^en/i.test(v.lang));
-  const isMale = v => /male|david|daniel|george|mark|guy|ryan|ravi|prabhat|arthur|fred/i.test(v.name) && !/female/i.test(v.name);
+  // A natural or neural voice sounds like a person. The plain ones sound like a robot.
+  const natural = v => /natural|neural|online|premium|enhanced|siri|google/i.test(v.name);
+  const isMale = v => /male|david|daniel|george|mark|guy|ryan|ravi|prabhat|arthur|fred|thomas|oliver/i.test(v.name) && !/female/i.test(v.name);
   mentorVoice =
-    english.find(v => isMale(v) && /en-(IN|GB)/i.test(v.lang)) ||
+    english.find(v => natural(v) && isMale(v)) ||
+    english.find(natural) ||
+    english.find(v => isMale(v) && /en-(US|GB|IN)/i.test(v.lang)) ||
     english.find(isMale) ||
-    english.find(v => /en-(IN|GB)/i.test(v.lang)) ||
+    english.find(v => /en-(US|GB|IN)/i.test(v.lang)) ||
     english[0] || null;
 }
 if ('speechSynthesis' in window) {
@@ -1244,15 +1248,19 @@ function stopMentorVoice() {
 
 function speakWithBrowser(text) {
   if (!('speechSynthesis' in window)) return;
-  const clean = String(text).replace(/[\u{1F000}-\u{1FFFF}\u2600-\u27BF]/gu, '').replace(/[*_#`]/g, '');
+  // A dash or a dot sounds odd when read. Turn both into a comma, so the voice
+  // takes a short breath there, the way a person does.
+  const clean = String(text).replace(/[\u{1F000}-\u{1FFFF}\u2600-\u27BF]/gu, '').replace(/[*_#`]/g, '')
+    .replace(/\s*[—–·]\s*/g, ', ');
   const parts = clean.match(/[^.!?…]+[.!?…]*/g) || [clean];   // short chunks avoid cut-offs
   parts.forEach(part => {
     const piece = part.trim();
     if (!piece) return;
     const u = new SpeechSynthesisUtterance(piece);
     if (mentorVoice) { u.voice = mentorVoice; u.lang = mentorVoice.lang; }
-    u.pitch = 0.3;   // lower = deeper (0 to 2)
-    u.rate = 0.9;
+    u.pitch = 1;     // a natural pitch, not the deep robot voice (0 to 2)
+    u.rate = 1;      // normal talking speed
+    u.volume = 1;
     speechSynthesis.speak(u);
   });
 }
