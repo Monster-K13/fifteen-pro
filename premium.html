@@ -207,6 +207,9 @@
     .move-badge.blunder { background: #ca3431; }
     .sq.shake { animation: squareShake 0.32s ease; }
     .board.board-locked { pointer-events: none; opacity: 0.6; filter: grayscale(0.35); cursor: not-allowed; }
+    .daily-ring { width: 52px; height: 52px; border-radius: 50%; background: conic-gradient(var(--lime) 0deg, #2a2e32 0deg); display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 800; color: #fff; }
+    .confetti-piece { position: fixed; top: -10px; width: 8px; height: 12px; opacity: 0.9; pointer-events: none; z-index: 9999; animation: confettiFall 1s ease-out forwards; }
+    @keyframes confettiFall { 0% { transform: translateY(0) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
     @keyframes squareShake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
     /* Legal-move hints: a dot on empty squares, a ring around a piece you can take */
     .sq.move-dot::after {
@@ -513,10 +516,29 @@
       <div class="dash-brand">KNIGHTS<span>WATCH</span> <span class="dash-badge">Premium</span></div>
       <div class="dash-actions">
         <span class="dash-email" id="user-email">User</span>
+        <button class="btn-logout" id="sound-toggle" onclick="toggleSound()">Sound: On</button>
         <button class="btn-logout" onclick="logoutUser()">Sign Out</button>
       </div>
     </div>
 
+    <div class="settings-row" style="display:flex; gap:10px; flex-wrap:wrap; margin: 0 0 14px;">
+      <label style="color:var(--muted); font-size:0.8rem;">Board theme
+        <select onchange="applyBoardTheme(this.value)" style="margin-left:6px;">
+          <option value="classic">Classic</option>
+          <option value="blue">Blue</option>
+          <option value="green">Green</option>
+          <option value="brown">Brown</option>
+        </select>
+      </label>
+      <label style="color:var(--muted); font-size:0.8rem;">Piece set
+        <select onchange="applyPieceSet(this.value)" style="margin-left:6px;">
+          <option value="cburnett">Cburnett</option>
+          <option value="alpha">Alpha</option>
+          <option value="merida">Merida</option>
+          <option value="maestro">Maestro</option>
+        </select>
+      </label>
+    </div>
     <div class="feature-grid">
       <button class="feature-card hero" type="button" onclick="openFeature('mentor')">
         <div class="feature-icon" aria-hidden="true">♞</div>
@@ -581,8 +603,10 @@
       <div class="stat-card">
         <span class="stat-label">Best puzzle</span>
         <strong id="best-rating">—</strong>
-      </div>
-    </div>
+                </div>
+        </div>
+
+    <div id="daily-analysis" class="daily-analysis" hidden style="margin:10px 0; padding:10px; border:1px solid #2a2e32; border-radius:8px; color:var(--muted); font-size:0.85rem;"></div>
 
     <section class="daily-box" id="daily-box">
       <div class="daily-head">
@@ -590,6 +614,7 @@
           <h3>Daily Puzzles</h3>
           <p>Five Lichess positions, easiest first. Some need the whole line, not just the first move.</p>
         </div>
+        <div class="daily-ring" id="daily-ring" aria-label="Daily progress">0/5</div>
         <div class="daily-tools">
           <div class="progress-row" aria-label="Daily 5 progress">
             <div class="dot" id="circle-0">1</div>
@@ -2337,15 +2362,43 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       if (_audioCtx && _audioCtx.state === 'suspended') { _audioCtx.resume().catch(() => {}); }
       return _audioCtx;
     }
+    let soundEnabled = true;
+    let soundVolume = 0.8;
+    try {
+      soundEnabled = localStorage.getItem('kw-sound-enabled') !== 'false';
+      const v = parseFloat(localStorage.getItem('kw-sound-volume'));
+      if (!isNaN(v)) soundVolume = Math.max(0, Math.min(1, v));
+    } catch (e) {}
+    function setSoundEnabled(on) {
+      soundEnabled = !!on;
+      try { localStorage.setItem('kw-sound-enabled', String(soundEnabled)); } catch (e) {}
+    }
+    function setSoundVolume(v) {
+      soundVolume = Math.max(0, Math.min(1, v));
+      try { localStorage.setItem('kw-sound-volume', String(soundVolume)); } catch (e) {}
+    }
+    function toggleSound() {
+      setSoundEnabled(!soundEnabled);
+      const btn = document.getElementById('sound-toggle');
+      if (btn) btn.textContent = 'Sound: ' + (soundEnabled ? 'On' : 'Off');
+      playSound('click');
+    }
+    // Sync the button label on load.
+    setTimeout(() => {
+      const btn = document.getElementById('sound-toggle');
+      if (btn) btn.textContent = 'Sound: ' + (soundEnabled ? 'On' : 'Off');
+    }, 0);
     function playTone(freq, dur, type, gain, delay) {
+      if (!soundEnabled) return;
       const ctx = audioCtx(); if (!ctx) return;
+      const volGain = (gain || 0.1) * soundVolume;
       const t0 = ctx.currentTime + (delay || 0);
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
       osc.type = type || 'sine';
       osc.frequency.setValueAtTime(freq, t0);
       g.gain.setValueAtTime(0, t0);
-      g.gain.linearRampToValueAtTime(gain || 0.1, t0 + 0.01);
+      g.gain.linearRampToValueAtTime(volGain, t0 + 0.01);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
       osc.connect(g); g.connect(ctx.destination);
       osc.start(t0); osc.stop(t0 + dur + 0.05);
@@ -3160,12 +3213,46 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
     let mmDone = false;
     let mmWrongTries = 0;
     // Lichess' open-source cburnett piece set, served as plain SVGs.
+    let pieceSet = 'cburnett';
+    try { pieceSet = localStorage.getItem('kw-piece-set') || 'cburnett'; } catch (e) {}
     function getPieceImage(color, type) {
-      return `https://lichess1.org/assets/piece/cburnett/${color}${type.toUpperCase()}.svg`;
+      return `https://lichess1.org/assets/piece/${pieceSet}/${color}${type.toUpperCase()}.svg`;
     }
+    const BOARD_THEMES = {
+      classic: { light: '#eeeed2', dark: '#769656' },
+      blue: { light: '#dee3e6', dark: '#8ca2ad' },
+      green: { light: '#ffffdd', dark: '#86a666' },
+      brown: { light: '#f0d9b5', dark: '#b58863' }
+    };
+    function applyBoardTheme(name) {
+      const t = BOARD_THEMES[name] || BOARD_THEMES.classic;
+      document.documentElement.style.setProperty('--sq-light', t.light);
+      document.documentElement.style.setProperty('--sq-dark', t.dark);
+      try { localStorage.setItem('kw-board-theme', name); } catch (e) {}
+    }
+    function applyPieceSet(name) {
+      pieceSet = name || 'cburnett';
+      try { localStorage.setItem('kw-piece-set', pieceSet); } catch (e) {}
+      renderBoard();
+      if (isMasterclassMode) renderBoard();
+    }
+    try { applyBoardTheme(localStorage.getItem('kw-board-theme') || 'classic'); } catch (e) { applyBoardTheme('classic'); }
+
     const PIECE_GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
     const PIECE_VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
     const MAX_WRONG_TRIES = 1;
+    function showConfetti() {
+      const colors = ['#1baca6', '#5c8bb0', '#81b64c', '#e06b3f', '#ca3431'];
+      for (let i = 0; i < 24; i++) {
+        const el = document.createElement('div');
+        el.className = 'confetti-piece';
+        el.style.left = Math.random() * 100 + 'vw';
+        el.style.background = colors[i % colors.length];
+        el.style.animationDelay = (Math.random() * 0.2) + 's';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 1100);
+      }
+    }
     let moveBadge = { board: null, square: null, type: null };
     let tryAgainState = null;
     function removeTryAgainButton() {
@@ -3420,6 +3507,15 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       }
     }
 
+    function updateDailyRing() {
+      const ring = document.getElementById('daily-ring');
+      if (!ring) return;
+      const solved = dailyPuzzles.length ? dailyIndex : 0;
+      const total = dailyPuzzles.length || 5;
+      const deg = Math.round((solved / total) * 360);
+      ring.style.background = 'conic-gradient(var(--lime) ' + deg + 'deg, #2a2e32 0deg)';
+      ring.textContent = solved + '/' + total;
+    }
     function loadPuzzle() {
       if (dailyIndex >= dailyPuzzles.length) {
         completeDaily5();
@@ -3436,6 +3532,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       dailyWrongTries = 0;
       dailyLastMove = [];
       hideDailyNext();
+      const aEl = document.getElementById('daily-analysis');
+      if (aEl) { aEl.hidden = true; aEl.textContent = ''; }
 
       const youPlay = dailyOrientation === 'w' ? 'White' : 'Black';
       const userMoves = Math.ceil(puzzle.solution.length / 2);
@@ -3446,6 +3544,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       if (boardLabel) boardLabel.innerHTML = `Daily puzzle board · <b>Puzzle ${dailyIndex + 1} of ${dailyPuzzles.length}</b> · Rating ${puzzle.rating}`;
       mentorSpeak(`Puzzle ${dailyIndex + 1} of ${dailyPuzzles.length} (rating ${puzzle.rating}). ${depth}You play ${youPlay} — find the best move.`);
       renderBoard();
+      updateDailyRing();
     }
 
     function renderBoard() {
@@ -3570,8 +3669,10 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
         playSound(move.captured ? 'capture' : 'move');
         const mmType = classifyCorrect(gameBefore, move);
         setMoveBadge('mm', move.to, mmType);
-        if (mmType === 'brilliant') mentorSpeak('Brilliant! ' + move.san + '.');
-        else if (mmType === 'great') mentorSpeak('Great move! ' + move.san + '.');
+                 if (mmType === 'brilliant') { mentorSpeak('Brilliant! ' + move.san + '.'); showConfetti(); }
+         else if (mmType === 'great') mentorSpeak('Great move! ' + move.san + '.');
+         else mentorSpeak('Good. ' + move.san + '.');
+
         mmLastMove = [move.from, move.to];
         mmDone = true;
         playSound('success');
@@ -3634,8 +3735,10 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
         playSound(move.captured ? 'capture' : 'move');
         const mcType = classifyCorrect(gameBefore, move);
         setMoveBadge('mc', move.to, mcType);
-        if (mcType === 'brilliant') mentorSpeak('Brilliant! ' + move.san + '.');
-        else if (mcType === 'great') mentorSpeak('Great move! ' + move.san + '.');
+                 if (mcType === 'brilliant') { mentorSpeak('Brilliant! ' + move.san + '.'); showConfetti(); }
+         else if (mcType === 'great') mentorSpeak('Great move! ' + move.san + '.');
+         else mentorSpeak('Good. ' + move.san + '.');
+
         mcLastMove = [move.from, move.to];
         currentStep++;
 
@@ -3752,8 +3855,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       playSound(move.captured ? 'capture' : 'move');
       const cType = classifyCorrect(gameBefore, move);
       setMoveBadge('daily', move.to, cType);
-      if (cType === 'brilliant') mentorSpeak('Brilliant! ' + move.san + '.');
+      if (cType === 'brilliant') { mentorSpeak('Brilliant! ' + move.san + '.'); showConfetti(); }
       else if (cType === 'great') mentorSpeak('Great move! ' + move.san + '.');
+      else mentorSpeak('Good. ' + move.san + '.');
       dailyStep++;
       dailyLastMove = [move.from, move.to];
       renderBoard();
@@ -3803,6 +3907,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       if (puzzle && puzzle.rating > stats.best) stats.best = puzzle.rating;
       saveStats();
       renderStats();
+      updateDailyRing();
 
       // Track today's progress so a reload resumes instead of restarting.
       const solved = Array.from({ length: DAILY_TOTAL }, (_, i) => {
@@ -3816,6 +3921,17 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       playSound('success');
       const explain = dailyExplain(puzzle);
       mentorSpeak((last ? "Solved — that's all five!" : 'Solved!') + (explain ? ` ${explain}` : ' Good calculation. Next one coming up.'));
+      // Show a simple analysis line with the best moves.
+      try {
+        const ag = new Chess(puzzle.fen);
+        const sans = [];
+        for (const u of (puzzle.solution || [])) {
+          const m = ag.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u.length > 4 ? u[4] : 'q' });
+          if (m) sans.push(m.san);
+        }
+        const el = document.getElementById('daily-analysis');
+        if (el) { el.hidden = false; el.textContent = 'Best line: ' + sans.join(' '); }
+      } catch (e) {}
       showDailyNext();
       dailyNextTimer = setTimeout(() => {
         dailyNextTimer = null;
