@@ -206,7 +206,7 @@
     .move-badge.incorrect { background: #e06b3f; }
     .move-badge.blunder { background: #ca3431; }
     .sq.shake { animation: squareShake 0.32s ease; }
-    .board.board-locked { pointer-events: none; }
+    .board.board-locked { pointer-events: none; opacity: 0.6; filter: grayscale(0.35); cursor: not-allowed; }
     @keyframes squareShake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
     /* Legal-move hints: a dot on empty squares, a ring around a piece you can take */
     .sq.move-dot::after {
@@ -2367,6 +2367,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
         case 'wrong':
           playTone(200, 0.15, 'sawtooth', 0.08);
           playTone(150, 0.15, 'sawtooth', 0.08, 0.12); break;
+        case 'tryagain':
+          playTone(330, 0.08, 'triangle', 0.08);
+          playTone(440, 0.1, 'triangle', 0.08, 0.08); break;
         case 'hint':
           playTone(440, 0.08, 'sine', 0.08);
           playTone(554, 0.1, 'sine', 0.08, 0.08); break;
@@ -3167,7 +3170,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
     let tryAgainState = null;
     function removeTryAgainButton() {
       document.querySelectorAll('.try-again-btn').forEach((b) => b.remove());
-      document.querySelectorAll('.board').forEach((b) => b.classList.remove('board-locked'));
+      document.querySelectorAll('.board').forEach((b) => { b.classList.remove('board-locked'); b.removeAttribute('aria-disabled'); });
     }
     function addTryAgainButton(boardEl, onClick) {
       removeTryAgainButton();
@@ -3176,9 +3179,11 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       btn.className = 'btn btn-ghost try-again-btn';
       btn.textContent = 'Try again';
       btn.style.marginTop = '8px';
-      btn.onclick = onClick;
+      btn.onclick = () => { playSound('tryagain'); onClick(); };
       boardEl.classList.add('board-locked');
+      boardEl.setAttribute('aria-disabled', 'true');
       boardEl.insertAdjacentElement('afterend', btn);
+      setTimeout(() => { try { btn.focus(); } catch (e) {} }, 0);
       return btn;
     }
     function setMoveBadge(board, square, type) { moveBadge = { board: board, square: square, type: type }; }
