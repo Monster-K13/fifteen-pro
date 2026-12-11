@@ -329,6 +329,27 @@
       background: #0f1113; border: 1px solid var(--line); color: var(--text);
     }
     .chess-name input:focus { outline: none; border-color: var(--lime); }
+    .game-picker { margin: 0 0 12px; }
+    .game-picker-title { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+    .game-picker-list { display: grid; gap: 8px; }
+    .game-row {
+      display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px;
+      width: 100%; text-align: left; font-family: inherit; cursor: pointer;
+      background: #0f1113; color: var(--text); border: 1px solid var(--line);
+      border-radius: 12px; padding: 10px 12px; font-size: 0.8rem; font-weight: 700;
+    }
+    .game-row:hover { border-color: #3f444a; }
+    .game-row.on { border-color: rgba(163, 255, 18, 0.55); background: rgba(163, 255, 18, 0.05); }
+    .game-res {
+      font-size: 0.62rem; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase;
+      border-radius: 999px; padding: 3px 8px; border: 1px solid var(--line); color: var(--muted);
+    }
+    .game-res.win { color: #b6ff5c; border-color: rgba(163, 255, 18, 0.4); }
+    .game-res.loss { color: #ff9b9b; border-color: rgba(255, 107, 107, 0.4); }
+    .game-main { min-width: 0; }
+    .game-main b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .game-main span { display: block; color: var(--muted); font-size: 0.72rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .game-saved { color: var(--lime); font-size: 0.66rem; font-weight: 800; white-space: nowrap; }
     .review-board-wrap { margin: 4px 0 14px; }
     .review-ask { font-size: 0.82rem; color: var(--muted); text-align: center; margin: 10px 0 0; line-height: 1.5; }
     .review-tools { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
@@ -653,6 +674,11 @@
       <input id="chess-username" type="text" autocapitalize="none" autocomplete="username" spellcheck="false" placeholder="e.g. hikaru">
     </label>
     <button class="btn" id="feature-analyze-btn" type="button" hidden onclick="fetchMentorAnalysis(this)" style="width:100%; margin-bottom:12px;">REVIEW YOUR GAMES →</button>
+    <!-- Recent games, so the player picks the game to review. -->
+    <div class="game-picker" id="game-picker" hidden>
+      <p class="game-picker-title" id="game-picker-title">Your recent chess.com games</p>
+      <div class="game-picker-list" id="game-picker-list"></div>
+    </div>
     <!-- The mentor speaks above the board, so his words stay in view. -->
     <div class="feature-mentor">
       <img src="assets/mascot-knight.jpg" alt="Sir Knight, your KnightsWatch mentor">
@@ -1289,7 +1315,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
     const BACKEND_URL = '';
 
     let mentorAnalysisBusy = false;
-    let lastReviewedGameUrl = '';   // so the next analysis picks a different game
+    let lastReviewedGameUrl = '';   // so an old button still picks a different game
 
     // The chess.com name the player typed before, if any.
     function savedChessUsername() {
@@ -1300,6 +1326,268 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       return localStorage.getItem('kw-chess-username') || '';
     }
 
+    // ---- SAVED ANALYSES ----
+    // A game that was checked before opens at once, with no Stockfish run.
+    const ANALYSIS_CACHE_PREFIX = 'kw-analysis-v1:';
+    const ANALYSIS_CACHE_MAX = 12;
+    const GAME_LIST_PREFIX = 'kw-games-v1:';
+    const GAME_LIST_MAX_AGE = 10 * 60 * 1000;   // ten minutes
+    let pickerUsername = '';
+
+    function analysisCacheKey(username, gameUrl) {
+      return ANALYSIS_CACHE_PREFIX + String(username || '').toLowerCase() + ':' + gameUrl;
+    }
+
+    function readSavedAnalysis(username, gameUrl) {
+      if (!username || !gameUrl) return null;
+      try {
+        const raw = JSON.parse(localStorage.getItem(analysisCacheKey(username, gameUrl)) || 'null');
+        if (raw && raw.analysis) return raw.analysis;
+      } catch (e) { /* a broken value is the same as no value */ }
+      return null;
+    }
+
+    function saveAnalysis(username, gameUrl, analysis) {
+      if (!username || !gameUrl || !analysis) return;
+      try {
+        localStorage.setItem(analysisCacheKey(username, gameUrl), JSON.stringify({ savedAt: Date.now(), analysis }));
+        pruneSavedAnalyses();
+      } catch (e) { /* a full storage is not worth an error */ }
+    }
+
+    // Keep only the newest few, so the browser storage cannot fill up.
+    function pruneSavedAnalyses() {
+      const keys = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.indexOf(ANALYSIS_CACHE_PREFIX) === 0) keys.push(key);
+      }
+      if (keys.length <= ANALYSIS_CACHE_MAX) return;
+      const rows = keys.map((key) => {
+        let at = 0;
+        try { at = JSON.parse(localStorage.getItem(key) || '{}').savedAt || 0; } catch (e) {}
+        return { key, at };
+      }).sort((a, b) => a.at - b.at);
+      rows.slice(0, rows.length - ANALYSIS_CACHE_MAX).forEach((row) => {
+        try { localStorage.removeItem(row.key); } catch (e) {}
+      });
+    }
+
+    function readGameList(username) {
+      if (!username) return null;
+      try {
+        const raw = JSON.parse(localStorage.getItem(GAME_LIST_PREFIX + username.toLowerCase()) || 'null');
+        if (raw && Array.isArray(raw.games) && raw.games.length && Date.now() - (raw.at || 0) < GAME_LIST_MAX_AGE) {
+          return raw.games;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function saveGameList(username, games) {
+      if (!username || !Array.isArray(games) || !games.length) return;
+      try {
+        localStorage.setItem(GAME_LIST_PREFIX + username.toLowerCase(), JSON.stringify({ at: Date.now(), games }));
+      } catch (e) {}
+    }
+
+    function analysisButtons() {
+      return [document.getElementById('review-games-btn'), document.getElementById('feature-analyze-btn')].filter(Boolean);
+    }
+
+    function setAnalysisButtons(text) {
+      analysisButtons().forEach((b) => {
+        if (!b.dataset.originalText) b.dataset.originalText = b.innerHTML;
+        b.innerHTML = text;
+      });
+    }
+
+    function resetAnalysisButtons() {
+      analysisButtons().forEach((b) => {
+        b.style.color = b.id === 'review-games-btn' ? 'var(--lime)' : '';
+        b.innerHTML = b.dataset.originalText || 'REVIEW YOUR GAMES →';
+        delete b.dataset.originalText;
+      });
+    }
+
+    function apiError(response, data) {
+      const error = new Error((data && data.error) ? data.error : 'Backend failed with status ' + response.status);
+      error.code = (data && data.code) || '';
+      error.status = response.status;
+      return error;
+    }
+
+    async function requestGameList(username) {
+      const response = await fetch(`${BACKEND_URL}/api/analyze`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ platform: 'chess.com', username, action: 'list' })
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw apiError(response, data);
+      if (!data || !Array.isArray(data.games) || data.games.length === 0) {
+        const error = new Error('This player has no games on chess.com yet');
+        error.code = 'no-games';
+        throw error;
+      }
+      return data.games;
+    }
+
+    async function requestAnalysis(username, gameUrl) {
+      const response = await fetch(`${BACKEND_URL}/api/analyze`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ platform: 'chess.com', username, gameUrl: gameUrl || '' })
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw apiError(response, data);
+      if (!data || !data.analysis) throw new Error('Backend returned no analysis');
+      return data.analysis;
+    }
+
+    function handleAnalysisError(error, username) {
+      console.error(error);
+      let speech = 'My connection to the citadel is lost. Check your internet and try again.';
+      if (error && error.code === 'username-not-found') speech = `I could not find ${username || 'that name'} on chess.com. Check the spelling and try again.`;
+      else if (error && error.code === 'no-games') speech = 'chess.com shows no games for that name yet. Play a game first, then come back.';
+      else if (error && error.code === 'game-not-found') speech = 'That game is not on chess.com any more. Pick another one.';
+      else if (error && error.code === 'not-your-game') speech = 'That game is not yours, Commander. Pick one of your own games.';
+      else if (error && (error.status || error.code) && error.message) speech = error.message;
+      if (typeof mentorSpeak === 'function') mentorSpeak(speech);
+      setAnalysisButtons('ERROR. TRY AGAIN.');
+    }
+
+    // One line under the opponent name: side, time control, date.
+    function gameDateText(endTime) {
+      if (!endTime) return '';
+      try {
+        return new Date(endTime * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+      } catch (e) { return ''; }
+    }
+
+    function showGamePicker(games, username) {
+      const holder = document.getElementById('game-picker');
+      const list = document.getElementById('game-picker-list');
+      if (!holder || !list) return;
+      pickerUsername = username;
+      list.innerHTML = '';
+      holder.hidden = false;
+
+      const title = document.getElementById('game-picker-title');
+      if (title) title.textContent = 'Your recent chess.com games — pick one to review';
+
+      (games || []).forEach((game) => {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'game-row';
+        row.dataset.url = game.url;
+
+        const res = document.createElement('span');
+        res.className = 'game-res'
+          + (game.result === 'win' ? ' win' : '')
+          + (game.result === 'loss' ? ' loss' : '');
+        res.textContent = game.result === 'win' ? 'Win'
+          : game.result === 'loss' ? 'Loss'
+          : game.result === 'draw' ? 'Draw' : 'Game';
+
+        const main = document.createElement('span');
+        main.className = 'game-main';
+        const name = document.createElement('b');
+        name.textContent = 'vs ' + (game.opponent || 'your opponent')
+          + (game.opponentRating ? ' (' + game.opponentRating + ')' : '');
+        const meta = document.createElement('span');
+        const parts = [
+          game.color === 'white' ? 'White' : 'Black',
+          game.timeClass || '',
+          gameDateText(game.endTime)
+        ].filter(Boolean);
+        if (game.myRating) parts.push('you ' + game.myRating);
+        meta.textContent = parts.join(' · ');
+        main.append(name, meta);
+
+        const saved = document.createElement('span');
+        saved.className = 'game-saved';
+        saved.textContent = readSavedAnalysis(username, game.url) ? 'Saved ✓' : '';
+
+        row.append(res, main, saved);
+        row.onclick = () => { pickGame(username, game); };
+        list.appendChild(row);
+      });
+    }
+
+    function markGameSaved(url) {
+      document.querySelectorAll('#game-picker-list .game-row').forEach((row) => {
+        if (row.dataset.url !== url) return;
+        const tag = row.querySelector('.game-saved');
+        if (tag) tag.textContent = 'Saved ✓';
+      });
+    }
+
+    // Put one analyzed game on the page: the mentor line, the blunder list and the board.
+    function showAnalysis(analysis, fromSaved) {
+      lastReviewedGameUrl = analysis.gameUrl || '';
+      const mistakes = Array.isArray(analysis.blunders) ? analysis.blunders.slice() : [];
+      let speech = fromSaved
+        ? `Commander, this is your saved analysis of the game against ${analysis.opponent}. `
+        : `Commander, I analyzed your game against ${analysis.opponent}. `;
+
+      if (analysis.result === 'win') {
+        speech += `You won this one! Excellent work. `;
+      } else if (analysis.result === 'draw') {
+        speech += `You drew this one. `;
+      } else {
+        speech += `You lost this one. Let's fix it. `;
+      }
+
+      if (mistakes.length > 0) {
+        mistakes.sort((a, b) => (b.cpLoss || 0) - (a.cpLoss || 0));
+        speech += `I found ${mistakes.length} ${mistakes.length === 1 ? 'blunder' : 'blunders'}. Let us start with Blunder 1. ${blunderHint(mistakes[0])}`;
+        showMistakes(mistakes);
+      } else {
+        speech += 'I found no clear mistake. Well played.';
+        resetReviewBoard(true);
+      }
+
+      if (typeof mentorSpeak === 'function') mentorSpeak(speech);
+      setAnalysisButtons(fromSaved ? 'SAVED ANALYSIS ✓' : 'ANALYSIS READY ✓');
+    }
+
+    async function pickGame(username, game) {
+      if (mentorAnalysisBusy || !game || !game.url) return;
+      const url = game.url;
+      document.querySelectorAll('#game-picker-list .game-row').forEach((row) => {
+        row.classList.toggle('on', row.dataset.url === url);
+      });
+
+      // A saved game opens at once: no Stockfish, no waiting.
+      const saved = readSavedAnalysis(username, url);
+      if (saved) {
+        showAnalysis(saved, true);
+        markGameSaved(url);
+        setTimeout(resetAnalysisButtons, 1500);
+        return;
+      }
+
+      mentorAnalysisBusy = true;
+      resetReviewBoard(true);
+      setAnalysisButtons('ANALYZING GAMES... ⏳');
+      if (typeof mentorSpeak === 'function') {
+        mentorSpeak("Commander, I am running Stockfish on that game. Give me a moment...");
+      }
+      try {
+        const analysis = await requestAnalysis(username, url);
+        saveAnalysis(username, url, analysis);
+        showAnalysis(analysis, false);
+        markGameSaved(url);
+      } catch (error) {
+        handleAnalysisError(error, username);
+      } finally {
+        mentorAnalysisBusy = false;
+        setTimeout(resetAnalysisButtons, 1500);
+      }
+    }
+
+    // Load the recent games, so the player picks the game to review.
     async function fetchMentorAnalysis(trigger) {
       const reviewBtn = document.getElementById('review-games-btn');
       const pageBtn = document.getElementById('feature-analyze-btn');
@@ -1313,7 +1601,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
 
       const card = reviewBtn ? reviewBtn.closest('.feature-card') : null;
 
-      // 2. Read the chess.com username from the field, then from the saved account.
+      // 1. Read the chess.com username from the field, then from the saved account.
       const nameField = document.getElementById('chess-username');
       const username = ((nameField && nameField.value.trim()) || savedChessUsername()).replace(/^\s+|\s+$/g, '');
       if (!username) {
@@ -1330,94 +1618,51 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       }
       try { localStorage.setItem('kw-chess-username', username); } catch (e) { /* ignore a full storage */ }
 
-      // 1. Lock the card and every analysis button so a second tap cannot start again
+      // The game list and the practice board live on the mistakes page.
+      if (!onFeaturePage) openFeature('mistakes');
+
+      // 2. Lock the buttons, then show the list at once if we have a recent copy.
       mentorAnalysisBusy = true;
       resetReviewBoard(true);
       if (card) { card.style.opacity = "0.5"; card.style.pointerEvents = "none"; }
-      allButtons.forEach((b) => {
-        if (!b.dataset.originalText) b.dataset.originalText = b.innerHTML;
-        b.dataset.busy = '1';
-        b.innerHTML = "ANALYZING GAMES... ⏳";
-      });
+      setAnalysisButtons('LOADING GAMES…');
 
-      if (typeof mentorSpeak === 'function') {
-        mentorSpeak("Commander, I am fetching your latest game from the archives and running Stockfish. Give me a moment...");
-      }
+      const cachedGames = readGameList(username);
+      if (cachedGames) showGamePicker(cachedGames, username);
 
       try {
-        // 4. Call the Vercel backend with the real username
-        const response = await fetch(`${BACKEND_URL}/api/analyze`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ platform: 'chess.com', username, exclude: lastReviewedGameUrl })
-        });
-
-        const data = await response.json().catch(() => null);
-
-        if (!response.ok) {
-          if (response.status === 404) {
-            const notFound = new Error("I could not find " + username + " on chess.com. Check the spelling and try again.");
-            notFound.notFound = true;
-            throw notFound;
-          }
-          throw new Error((data && data.error) ? data.error : "Backend failed with status " + response.status);
-        }
-
-        if (!data || !data.analysis) throw new Error("Backend returned no analysis");
-
-        // 5. Read the response
-        const analysis = data.analysis;
-
-        // 6. Format the message for the mascot with the real game data
-        lastReviewedGameUrl = analysis.gameUrl || '';
-        const mistakes = Array.isArray(analysis.blunders) ? analysis.blunders.slice() : [];
-        let speech = `Commander, I analyzed your game against ${analysis.opponent}. `;
-
-        if (analysis.result === 'win') {
-          speech += `You won this one! Excellent work. `;
-        } else if (analysis.result === 'draw') {
-          speech += `You drew this one. `;
-        } else {
-          speech += `You lost this one. Let's fix it. `;
-        }
-
-        // 7. Put every mistake on the practice board, worst first
-        if (mistakes.length > 0) {
-          mistakes.sort((a, b) => (b.cpLoss || 0) - (a.cpLoss || 0));
-          speech += `I found ${mistakes.length} ${mistakes.length === 1 ? 'blunder' : 'blunders'}. Let us start with Blunder 1. ${blunderHint(mistakes[0])}`;
-          showMistakes(mistakes);
-        } else {
-          speech += 'I found no clear mistake. Well played.';
-          resetReviewBoard(true);
-        }
-
-        // 8. Make the mascot speak
+        const games = await requestGameList(username);
+        saveGameList(username, games);
+        showGamePicker(games, username);
+        resetAnalysisButtons();
         if (typeof mentorSpeak === 'function') {
-          mentorSpeak(speech);
+          mentorSpeak("Here are your recent games, Commander. Choose one and I will check it.");
         }
-
-        // 9. Show the success state on every analysis button
-        allButtons.forEach((b) => { b.style.color = "#fff"; b.innerHTML = "ANALYSIS READY ✓"; });
       } catch (error) {
-        console.error(error);
-        if (typeof mentorSpeak === 'function') {
-          mentorSpeak(error && error.notFound
-            ? error.message
-            : "My connection to the citadel is lost. Check your internet or backend.");
+        if (error && error.code === 'username-not-found') {
+          handleAnalysisError(error, username);
+        } else if (cachedGames) {
+          if (typeof mentorSpeak === 'function') {
+            mentorSpeak('I could not refresh your game list. Check your connection, then pick a game.');
+          }
+        } else {
+          // No list at all: keep the old way, one random recent game.
+          try {
+            if (typeof mentorSpeak === 'function') {
+              mentorSpeak("Commander, I am fetching your latest game from the archives and running Stockfish. Give me a moment...");
+            }
+            setAnalysisButtons('ANALYZING GAMES... ⏳');
+            const analysis = await requestAnalysis(username, '');
+            saveAnalysis(username, analysis.gameUrl, analysis);
+            showAnalysis(analysis, false);
+          } catch (inner) {
+            handleAnalysisError(inner, username);
+          }
         }
-        allButtons.forEach((b) => { b.innerHTML = "ERROR. TRY AGAIN."; });
       } finally {
-        // Reset the button after 4 seconds so it can be clicked again
-        setTimeout(() => {
-          mentorAnalysisBusy = false;
-          if (card) { card.style.opacity = "1"; card.style.pointerEvents = ""; }
-          allButtons.forEach((b) => {
-            b.style.color = b === reviewBtn ? "var(--lime)" : "";
-            b.innerHTML = b.dataset.originalText || "REVIEW YOUR GAMES →";
-            delete b.dataset.busy;
-            delete b.dataset.originalText;
-          });
-        }, 4000);
+        mentorAnalysisBusy = false;
+        if (card) { card.style.opacity = "1"; card.style.pointerEvents = ""; }
+        setTimeout(resetAnalysisButtons, 1500);
       }
     }
 

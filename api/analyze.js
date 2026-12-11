@@ -260,6 +260,88 @@ async function collectRecentGames(archives) {
   return pool;
 }
 
+// One small line per recent game, for the player to choose from.
+function summarizeGame(game, name) {
+  const whiteName = (game.white && game.white.username) || '';
+  const isWhite = whiteName.toLowerCase() === name.toLowerCase();
+  const me = isWhite ? game.white : game.black;
+  const opponent = isWhite ? game.black : game.white;
+  const raw = (me && me.result) || 'unknown';
+
+  return {
+    url: game.url || '',
+    opponent: (opponent && opponent.username) || 'your opponent',
+    opponentRating: (opponent && opponent.rating) || null,
+    myRating: (me && me.rating) || null,
+    color: isWhite ? 'white' : 'black',
+    result: DRAW_RESULTS.includes(raw) ? 'draw' : raw,
+    rawResult: raw,
+    endTime: game.end_time || null,
+    timeClass: game.time_class || ''
+  };
+}
+
+// Read the number from a chess.com game link, like https://www.chess.com/game/live/123456.
+function gameIdFromUrl(url) {
+  const match = /^https?:\/\/(?:www\.)?chess\.com\/game\/(?:live|daily)\/(\d+)/i.exec(String(url || ''));
+  return match ? match[1] : '';
+}
+
+// Analyze one chosen game and return the report the page shows.
+async function analyzeOneGame(game, cleanName, deadline) {
+  const whiteName = (game.white && game.white.username) || '';
+  const isWhite = whiteName.toLowerCase() === cleanName.toLowerCase();
+  const me = isWhite ? game.white : game.black;
+  const opponent = isWhite ? game.black : game.white;
+
+  if (!me || !opponent) throw new Error('The chosen game has no player names');
+
+  const opponentName = (opponent.username || '').toLowerCase();
+  const myName = (me.username || '').toLowerCase();
+  if (opponentName !== cleanName.toLowerCase() && myName !== cleanName.toLowerCase()) {
+    const error = new Error('That game is not yours');
+    error.code = 'not-your-game';
+    throw error;
+  }
+
+  const rawResult = me.result || 'unknown';
+  const result = DRAW_RESULTS.includes(rawResult) ? 'draw' : rawResult;
+
+  // Run Stockfish over the player's own moves.
+  const playerMoves = collectPlayerMoves(game.pgn || '', isWhite ? 'w' : 'b');
+  let mistakes = [];
+  let checked = 0;
+  let engineFailed = false;
+
+  if (playerMoves.length > 0) {
+    const scan = await findMistakes(playerMoves, deadline);
+    mistakes = scan.mistakes;
+    checked = scan.checked;
+    engineFailed = scan.engineFailed;
+  }
+
+  // Rough accuracy from the size of the mistakes found.
+  const totalLoss = mistakes.reduce((sum, item) => sum + item.cpLoss, 0);
+  const accuracy = Math.max(10, Math.min(100, Math.round(100 - totalLoss / 60)));
+
+  return {
+    accuracy,
+    movesChecked: checked,
+    movesTotal: playerMoves.length,
+    partial: checked < playerMoves.length,
+    engineFailed,
+    gameUrl: game.url || '',
+    opponent: opponent.username || 'your opponent',
+    opponentRating: opponent.rating || null,
+    color: isWhite ? 'white' : 'black',
+    result,
+    rawResult,
+    endTime: game.end_time || null,
+    timeClass: game.time_class || '',
+    blunders: mistakes
+  };
+}
+
 module.exports = async function handler(req, res) {
   // Allow CORS
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -273,6 +355,8 @@ module.exports = async function handler(req, res) {
   const { platform, username, exclude } = body;
   const cleanName = typeof username === 'string' ? username.trim() : '';
   const skipUrl = typeof exclude === 'string' ? exclude : '';
+  const action = String(body.action || 'analyze').toLowerCase();
+  const requestedGame = typeof body.gameUrl === 'string' ? body.gameUrl : '';
 
   if (!cleanName) {
     return res.status(400).json({ error: 'Username is required' });
@@ -292,75 +376,60 @@ module.exports = async function handler(req, res) {
       archives = archiveData.archives;
     } catch (error) {
       if (error.status === 404) {
-        return res.status(404).json({ error: 'Chess.com username not found', username: cleanName });
+        return res.status(404).json({ error: 'Chess.com username not found', code: 'username-not-found', username: cleanName });
       }
       throw error;
     }
 
     if (!Array.isArray(archives) || archives.length === 0) {
-      return res.status(404).json({ error: 'This player has no games on chess.com yet', username: cleanName });
+      return res.status(404).json({ error: 'This player has no games on chess.com yet', code: 'no-games', username: cleanName });
     }
 
-    // 2. Pick a recent game. The last reviewed game is skipped, so the result changes.
+    // 2. The recent games. The page uses them for the picker.
     const pool = await collectRecentGames(archives);
     if (pool.length === 0) {
-      return res.status(404).json({ error: 'No games found for this player', username: cleanName });
+      return res.status(404).json({ error: 'No games found for this player', code: 'no-games', username: cleanName });
     }
 
-    const fresh = pool.filter((game) => game.url !== skipUrl);
-    const choices = fresh.length > 0 ? fresh : pool;
-    const latestGame = choices[Math.floor(Math.random() * choices.length)];
-
-    // 3. Learn which side the player had, and read the opponent and the result.
-    const whiteName = (latestGame.white && latestGame.white.username) || '';
-    const blackName = (latestGame.black && latestGame.black.username) || '';
-    const isWhite = whiteName.toLowerCase() === cleanName.toLowerCase();
-    const me = isWhite ? latestGame.white : latestGame.black;
-    const opponent = isWhite ? latestGame.black : latestGame.white;
-
-    if (!me || !opponent) throw new Error('The chosen game has no player names');
-
-    const rawResult = me.result || 'unknown';
-    const result = DRAW_RESULTS.includes(rawResult) ? 'draw' : rawResult;
-
-    // 4. Run Stockfish over the player's own moves.
-    const playerMoves = collectPlayerMoves(latestGame.pgn || '', isWhite ? 'w' : 'b');
-    let mistakes = [];
-    let checked = 0;
-    let engineFailed = false;
-
-    if (playerMoves.length > 0) {
-      const scan = await findMistakes(playerMoves, deadline);
-      mistakes = scan.mistakes;
-      checked = scan.checked;
-      engineFailed = scan.engineFailed;
+    if (action === 'list') {
+      return res.status(200).json({
+        status: 'ok',
+        username: cleanName,
+        games: pool.map((game) => summarizeGame(game, cleanName))
+      });
     }
 
-    // 5. Rough accuracy from the size of the mistakes found.
-    const totalLoss = mistakes.reduce((sum, item) => sum + item.cpLoss, 0);
-    const accuracy = Math.max(10, Math.min(100, Math.round(100 - totalLoss / 60)));
+    // 3. Read the game the player picked. Without a pick, take a random recent game
+    //    and skip the last one we showed, so an old button still gives a new game.
+    let chosenGame = null;
+    if (requestedGame) {
+      const gameId = gameIdFromUrl(requestedGame);
+      if (!gameId) {
+        return res.status(400).json({ error: 'That is not a chess.com game link', code: 'bad-game-url' });
+      }
+      // The game is already in the recent list, with its PGN.
+      chosenGame = pool.find((game) => game.url === requestedGame) || null;
+      if (!chosenGame) {
+        return res.status(404).json({
+          error: 'That game is not in your recent list. Pick another one.',
+          code: 'game-not-found',
+          username: cleanName
+        });
+      }
+    } else {
+      const fresh = pool.filter((game) => game.url !== skipUrl);
+      const choices = fresh.length > 0 ? fresh : pool;
+      chosenGame = choices[Math.floor(Math.random() * choices.length)];
+    }
 
-    const analysis = {
-      accuracy,
-      movesChecked: checked,
-      movesTotal: playerMoves.length,
-      partial: checked < playerMoves.length,
-      engineFailed,
-      gameUrl: latestGame.url || '',
-      opponent: opponent.username || 'your opponent',
-      opponentRating: opponent.rating || null,
-      color: isWhite ? 'white' : 'black',
-      result,
-      rawResult,
-      endTime: latestGame.end_time || null,
-      timeClass: latestGame.time_class || '',
-      pgn: latestGame.pgn || '',
-      blunders: mistakes
-    };
-
+    // 4. Run Stockfish over the chosen game and send the report.
+    const analysis = await analyzeOneGame(chosenGame, cleanName, deadline);
     return res.status(200).json({ status: 'analyzed', username: cleanName, analysis });
   } catch (error) {
     console.error('Backend Error:', error);
+    if (error.code === 'not-your-game') {
+      return res.status(403).json({ error: 'That game is not yours', code: error.code });
+    }
     const status = error.status >= 500 ? 502 : 500;
     return res.status(status).json({ error: 'Failed to fetch game', details: error.message });
   }
