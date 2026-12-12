@@ -361,6 +361,8 @@
     .feature-mentor img { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; object-position: 50% 20%; flex: 0 0 auto; }
     .feature-mentor p { font-size: 0.82rem; line-height: 1.55; color: #fff; }
     .chess-name { display: block; margin-bottom: 12px; }
+    /* The block display above would otherwise show this box on every page. */
+    .chess-name[hidden] { display: none; }
     .chess-name span { display: block; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
     .chess-name input {
       width: 100%; padding: 12px 14px; border-radius: 10px; font-family: inherit; font-size: 0.95rem;
@@ -2784,9 +2786,6 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
         title: "Personal AI Chess Mentor",
         sub: "Your own coach on call — reviews, opening plans and plain-language answers, at any hour.",
         items: [
-          { t: "Opening plans built around you", d: "Tell me your repertoire once and every recommendation stays inside lines you actually play." },
-          { t: "Ideas, not engine dumps", d: "Each suggestion comes with the reason, the plan behind it and the next few moves to aim for." },
-          { t: "Post-game debriefs", d: "Walk through the turning point of a game and leave with one concrete thing to practise." },
           { t: "Ask anything", d: "Stuck on a structure or a rook ending? Describe the position and I'll set it up with you." }
         ],
         note: "Ask me anything after a game and I'll turn it into something you can practise today."
