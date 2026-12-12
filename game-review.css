@@ -16,6 +16,11 @@
 }
 .gr-mentor-entry h3 { margin: 0; }
 
+/* The line that talks about a move you try on the review board. */
+.gr-try-note { color: var(--lime); font-weight: 700; }
+/* The board is yours to move on, so show a pointer and no text selection. */
+#gr-board .sq { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
 .gr-card {
   min-width: 0;
   display: flex;

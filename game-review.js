@@ -45,7 +45,13 @@
     report: null,         // the end report built from it
     ply: 0,               // position shown on the board
     arrows: true,
-    spoke: false
+    spoke: false,
+    sel: null,            // the square you picked to move a piece
+    dots: [],             // squares that piece can go to
+    trying: false,        // a try move is with the engine
+    tryFen: null,         // the board after your own move
+    tryInfo: null,        // { san, uci, color, basePly }
+    tryResult: null       // { bestUci, replySan, cp }
   };
 
   const $ = (id) => document.getElementById(id);
@@ -402,9 +408,15 @@
     };
   }
 
+  function stopEngine() {
+    if (state.engine) { try { state.engine.terminate(); } catch (e) {} }
+    state.engine = null;
+  }
+
   async function runAnalysis(parsed) {
     state.running = true;
     state.cancelled = false;
+    stopEngine();
     show($('gr-progress-card'), true);
     show($('gr-review'), false);
     show($('gr-report'), false);
@@ -430,9 +442,7 @@
         await new Promise((resolve) => setTimeout(resolve, 0));
       }
 
-      try { state.engine.terminate(); } catch (e) {}
-      state.engine = null;
-
+      // The engine stays alive, so the board can answer your own try moves.
       if (state.cancelled) {
         show($('gr-progress-card'), false);
         note('Review cancelled. Nothing was saved.');
@@ -443,6 +453,7 @@
       analysis.pgnHash = hashPgn(state.pgn);
       state.analysis = analysis;
       state.report = buildReport(analysis, state.side);
+      clearTry();
       state.ply = analysis.moves.length;
 
       show($('gr-progress-card'), false);
@@ -476,29 +487,69 @@
     return { x, y };
   }
 
-  function drawArrows(uci) {
+  const ARROW_BEST = '#a3ff12';   // the best move
+  const ARROW_PLAYED = '#ff4d4d'; // the move that was played
+  const ARROW_TRY = '#ffa733';    // a move you try on the board
+
+  // Draw one arrow per item: [{ uci, color }]. Best move is green.
+  function drawArrows(list) {
     const svg = $('gr-arrows');
     if (!svg) return;
     svg.innerHTML = '';
-    if (!state.arrows || !uci || uci.length < 4) return;
-    const a = squarePoint(uci.slice(0, 2), state.side);
-    const b = squarePoint(uci.slice(2, 4), state.side);
-    const dx = b.x - a.x;
-    const dy = b.y - a.y;
-    const len = Math.sqrt(dx * dx + dy * dy) || 1;
-    const ux = dx / len;
-    const uy = dy / len;
-    const x1 = a.x + ux * 32;
-    const y1 = a.y + uy * 32;
-    const x2 = b.x - ux * 34;
-    const y2 = b.y - uy * 34;
-    svg.innerHTML =
-      '<defs><marker id="gr-arrow-head" viewBox="0 0 10 10" refX="6" refY="5" ' +
-      'markerWidth="4" markerHeight="4" orient="auto-start-reverse">' +
-      '<path d="M 0 0 L 10 5 L 0 10 z" fill="#a3ff12" opacity="0.9"></path></marker></defs>' +
-      `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" ` +
-      'stroke="#a3ff12" stroke-width="14" stroke-linecap="round" opacity="0.85" ' +
-      'marker-end="url(#gr-arrow-head)"></line>';
+    if (!state.arrows || !list || !list.length) return;
+    let defs = '';
+    let lines = '';
+    list.forEach((item, i) => {
+      const uci = item && item.uci;
+      if (!uci || uci.length < 4) return;
+      const color = item.color || ARROW_BEST;
+      const a = squarePoint(uci.slice(0, 2), state.side);
+      const b = squarePoint(uci.slice(2, 4), state.side);
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const len = Math.sqrt(dx * dx + dy * dy) || 1;
+      const ux = dx / len;
+      const uy = dy / len;
+      const x1 = a.x + ux * 32;
+      const y1 = a.y + uy * 32;
+      const x2 = b.x - ux * 34;
+      const y2 = b.y - uy * 34;
+      const head = 'gr-arrow-head-' + i;
+      defs +=
+        `<marker id="${head}" viewBox="0 0 10 10" refX="6" refY="5" ` +
+        'markerWidth="4" markerHeight="4" orient="auto-start-reverse">' +
+        `<path d="M 0 0 L 10 5 L 0 10 z" fill="${color}" opacity="0.9"></path></marker>`;
+      lines +=
+        `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" ` +
+        `stroke="${color}" stroke-width="14" stroke-linecap="round" opacity="0.85" ` +
+        `marker-end="url(#${head})"></line>`;
+    });
+    svg.innerHTML = '<defs>' + defs + '</defs>' + lines;
+  }
+
+  // The arrows for the position on the board.
+  // At a bad move: red for what you played, green for what you should have played.
+  function reviewArrows() {
+    const analysis = state.analysis;
+    if (!analysis) return [];
+    if (state.tryInfo) {
+      const list = [{ uci: state.tryInfo.uci, color: ARROW_TRY }];
+      if (state.tryResult && state.tryResult.bestUci) {
+        list.push({ uci: state.tryResult.bestUci, color: ARROW_BEST });
+      }
+      return list;
+    }
+    const played = state.ply > 0 ? analysis.moves[state.ply - 1] : null;
+    const bad = played && (played.cls === 'inaccuracy' || played.cls === 'mistake' || played.cls === 'blunder');
+    if (bad) {
+      const before = analysis.engines[state.ply - 1] || {};
+      return [
+        { uci: played.uci, color: ARROW_PLAYED },
+        { uci: played.bestUci || before.uci, color: ARROW_BEST }
+      ];
+    }
+    const position = analysis.engines[state.ply];
+    return position && position.uci ? [{ uci: position.uci, color: ARROW_BEST }] : [];
   }
 
   function badgeFor(cls) {
@@ -510,15 +561,27 @@
     return span;
   }
 
+  // The position on the board: your own try move, or the game at this ply.
+  function displayedGame() {
+    if (state.tryFen) {
+      try { return new Chess(state.tryFen); } catch (e) { return null; }
+    }
+    return state.analysis ? gameAtPly(state.analysis, state.ply) : null;
+  }
+
   function renderReviewBoard() {
     const boardEl = $('gr-board');
     if (!boardEl || !state.analysis) return;
     const analysis = state.analysis;
-    const game = gameAtPly(analysis, state.ply);
+    const trying = !!state.tryInfo;
+    const game = displayedGame();
+    if (!game) return;
     const board = game.board();
     const orientation = state.side;
-    const lastMove = state.ply > 0 ? analysis.moves[state.ply - 1] : null;
-    const lastSquares = lastMove ? [lastMove.uci.slice(0, 2), lastMove.uci.slice(2, 4)] : [];
+    const lastMove = !trying && state.ply > 0 ? analysis.moves[state.ply - 1] : null;
+    const lastSquares = trying && state.tryInfo
+      ? [state.tryInfo.uci.slice(0, 2), state.tryInfo.uci.slice(2, 4)]
+      : (lastMove ? [lastMove.uci.slice(0, 2), lastMove.uci.slice(2, 4)] : []);
 
     boardEl.innerHTML = '';
     const rows = orientation === 'w' ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0];
@@ -565,12 +628,15 @@
         }
 
         if (lastMove && square === lastMove.uci.slice(2, 4)) sq.appendChild(badgeFor(lastMove.cls));
+        if (state.sel === square) sq.classList.add('hl');
+        if (state.dots.indexOf(square) !== -1) {
+          sq.classList.add(piece ? 'move-cap' : 'move-dot');
+        }
         boardEl.appendChild(sq);
       }
     }
 
-    const position = analysis.engines[state.ply];
-    drawArrows(position && position.uci ? position.uci : '');
+    drawArrows(reviewArrows());
   }
 
   function evalText(position) {
@@ -672,8 +738,131 @@
     }
   }
 
+  // -------------------------------------- 5b. move a piece on the review board
+  function tryNote(text, showIt) {
+    const box = $('gr-try-note');
+    if (!box) return;
+    box.textContent = text || '';
+    box.hidden = showIt === false || !text;
+    const reset = $('gr-try-reset');
+    if (reset) reset.hidden = !state.tryInfo;
+  }
+
+  function clearTry() {
+    state.tryFen = null;
+    state.tryInfo = null;
+    state.tryResult = null;
+    state.trying = false;
+    state.sel = null;
+    state.dots = [];
+    tryNote('');
+  }
+
+  function handleBoardClick(event) {
+    if (!state.analysis || state.trying) return;
+    const cell = event.target && event.target.closest ? event.target.closest('.sq') : null;
+    if (!cell || !cell.dataset) return;
+    const square = cell.dataset.square;
+    const game = displayedGame();
+    if (!game) return;
+
+    if (state.sel) {
+      const legal = game.moves({ square: state.sel, verbose: true }).filter((m) => m.to === square);
+      if (legal.length) { playTryMove(game, state.sel, square); return; }
+      if (square === state.sel) { state.sel = null; state.dots = []; renderReviewBoard(); return; }
+    }
+
+    const piece = game.get(square);
+    if (piece && piece.color === game.turn()) {
+      state.sel = square;
+      state.dots = game.moves({ square, verbose: true }).map((m) => m.to);
+    } else {
+      state.sel = null;
+      state.dots = [];
+    }
+    renderReviewBoard();
+  }
+
+  function playTryMove(game, from, to) {
+    const legal = game.moves({ square: from, verbose: true }).filter((m) => m.to === to)[0];
+    if (!legal) return;
+    const basePly = state.ply;
+    const mv = game.move({ from, to, promotion: legal.promotion ? 'q' : undefined });
+    if (!mv) return;
+    state.tryFen = game.fen();
+    state.tryInfo = {
+      san: mv.san,
+      uci: mv.from + mv.to + (mv.promotion || ''),
+      color: mv.color,
+      basePly
+    };
+    state.tryResult = null;
+    state.sel = null;
+    state.dots = [];
+    renderReviewBoard();
+    tryNote(`You tried ${mv.san}. Checking the reply…`, true);
+    runTrySearch();
+  }
+
+  // One quick engine search, so the board can show the answer to your move.
+  async function runTrySearch() {
+    const info = state.tryInfo;
+    if (!info) return;
+    state.trying = true;
+    try {
+      if (!window.createEngine) throw new Error('engine-missing');
+      if (!state.engine) {
+        const created = await window.createEngine();
+        state.engine = created.engine;
+      }
+      const depth = Math.min(state.depth, 12);
+      const res = await state.engine.analyze(state.tryFen, depth, 2500);
+      if (!state.tryInfo) return;
+      let replySan = '';
+      if (res.uci && res.uci.length >= 4) {
+        try {
+          const reply = new Chess(state.tryFen).move({
+            from: res.uci.slice(0, 2),
+            to: res.uci.slice(2, 4),
+            promotion: res.uci.length > 4 ? res.uci.charAt(4) : undefined
+          });
+          replySan = (reply && reply.san) || '';
+        } catch (e) { replySan = ''; }
+      }
+      state.tryResult = { bestUci: res.uci || '', replySan, cp: res.cp };
+    } catch (e) {
+      state.tryResult = null;
+      tryNote('The engine could not check that move. Try another one.', true);
+    } finally {
+      state.trying = false;
+      renderReviewBoard();
+      describeTry();
+    }
+  }
+
+  function describeTry() {
+    const info = state.tryInfo;
+    if (!info || !state.analysis) return;
+    const before = state.analysis.engines[info.basePly];
+    const move = state.analysis.moves[info.basePly];
+    const bestSan = (move && move.bestSan) || '';
+    const mover = info.color === 'w' ? 'White' : 'Black';
+    // The engine score is from White's side, so flip it for a Black move.
+    const share = (cp) => Math.round(info.color === 'w' ? winChance(cp) : 100 - winChance(cp));
+    let text = `You tried ${info.san}.`;
+    if (state.tryResult) {
+      const pctBefore = before ? share(before.cp) : null;
+      const pctAfter = share(state.tryResult.cp);
+      if (pctBefore !== null) text += ` ${mover}'s winning chance: ${pctBefore}% to ${pctAfter}%.`;
+      if (state.tryResult.replySan) text += ` The engine would answer ${state.tryResult.replySan} (green).`;
+    }
+    if (bestSan) text += ` The review's best move here was ${bestSan}.`;
+    tryNote(text, true);
+  }
+
   function goToPly(ply) {
     if (!state.analysis) return;
+    clearTry();
     state.ply = clamp(ply, 0, state.analysis.moves.length);
     renderReview();
   }
@@ -1264,6 +1453,7 @@
 
   function closeGameReview() {
     if (state.running) cancelReview();
+    stopEngine();
     if (typeof window.showPage === 'function') window.showPage('page-dashboard');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -1285,6 +1475,12 @@
   window.grSetDepth = setDepth;
   window.grPrev = () => goToPly(state.ply - 1);
   window.grNext = () => goToPly(state.ply + 1);
+  window.grResetTry = () => {
+    clearTry();
+    renderReviewBoard();
+  };
+  const reviewBoardEl = $('gr-board');
+  if (reviewBoardEl) reviewBoardEl.addEventListener('click', handleBoardClick);
   window.grLoadChessCom = loadChessComGames;
   window.grToggleArrows = () => {
     state.arrows = !state.arrows;

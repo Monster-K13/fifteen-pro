@@ -833,10 +833,13 @@
             <svg class="gr-arrows" id="gr-arrows" viewBox="0 0 800 800" aria-hidden="true"></svg>
           </div>
           <p class="gr-note" id="gr-current-move"></p>
+          <p class="gr-note gr-try-note" id="gr-try-note" role="status" hidden></p>
+          <p class="gr-note">Tap your piece, then a square, to try your own move. A pawn on the last rank becomes a queen. Green arrow: the best move. Red arrow: the move that was played.</p>
           <div class="gr-nav">
             <button class="icon-btn" type="button" onclick="grPrev()">← Back</button>
             <button class="icon-btn" type="button" onclick="grNext()">Forward →</button>
             <button class="icon-btn" type="button" id="gr-arrow-toggle" aria-pressed="true" onclick="grToggleArrows()">Arrows: on</button>
+            <button class="icon-btn" type="button" id="gr-try-reset" onclick="grResetTry()" hidden>Back to the game</button>
           </div>
         </div>
         <div style="min-width:0;">
