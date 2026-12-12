@@ -71,8 +71,8 @@
     .dash-brand { font-weight: 900; font-size: 1.15rem; letter-spacing: 0.02em; display: flex; align-items: center; gap: 10px; }
     .dash-brand span { color: var(--lime); }
     .dash-badge { font-size: 0.62rem; font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase; color: var(--lime); border: 1px solid rgba(163, 255, 18, 0.5); background: rgba(163, 255, 18, 0.08); padding: 4px 8px; border-radius: 999px; }
-    .dash-actions { display: flex; align-items: center; gap: 12px; }
-    .dash-email { color: var(--muted); font-size: 0.78rem; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dash-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .dash-email { color: var(--muted); font-size: 0.78rem; max-width: 220px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .btn-logout { background: transparent; border: 1px solid #ff6b6b; color: #ff6b6b; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 0.75rem; white-space: nowrap; }
 
     .stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
@@ -329,13 +329,6 @@
       font-size: 0.72rem; font-weight: 900;
     }
     .mc-play { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 18px; align-items: start; margin-top: 12px; }
-    @media (max-width: 980px) {
-      .legends-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .mc-play { grid-template-columns: 1fr; }
-    }
-    @media (max-width: 760px) {
-      .legends-grid { grid-template-columns: 1fr; }
-    }
 
     /* ============ FEATURE VIEW ============ */
     #page-feature { max-width: 900px; }
@@ -409,7 +402,6 @@
       border: 1px solid rgba(163, 255, 18, 0.4); border-radius: 999px; padding: 3px 9px;
     }
     .blunder-main { color: var(--text); align-self: center; }
-    .blunder-plan { grid-column: 1 / -1; color: var(--muted); font-weight: 600; font-size: 0.72rem; }
     .blunder-box:hover { border-color: #3f444a; }
     .blunder-box:hover .blunder-main { color: #fff; }
     .blunder-box.on { border-color: rgba(163, 255, 18, 0.55); background: rgba(163, 255, 18, 0.05); }
@@ -449,25 +441,19 @@
     }
     .bank-fill:hover { border-color: rgba(163, 255, 18, 0.75); background: rgba(163, 255, 18, 0.05); }
 
-    @media (max-width: 760px) {
-      .feature-grid, .feature-list { grid-template-columns: 1fr; }
-      .feature-hero { padding: 16px; }
-      .feature-hero h2 { font-size: 1.15rem; }
-    }
-
     /* ERROR BANNER */
     .auth-error { display: none; width: 100%; max-width: 400px; padding: 12px 14px; border: 1px solid #ff6b6b; border-radius: 10px; background: #1a0d0d; color: #ffb3b3; font-size: 0.78rem; line-height: 1.5; margin-bottom: 8px; }
     .auth-error.show { display: block; }
 
     @media (max-width: 980px) {
+      .legends-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .mc-play { grid-template-columns: 1fr; }
       .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .daily-body { grid-template-columns: 1fr; }
       .mascot-panel { flex-direction: row; flex-wrap: wrap; align-items: center; }
       .mascot-frame { flex: 0 0 96px; }
       .mascot-logo { height: 96px; width: 96px; object-position: 50% 20%; }
-      .mentor-name { flex: 1 1 100%; }
-      .mentor-bubble { flex: 1 1 100%; }
-      #setup-area, #again-btn { flex: 1 1 100%; }
+      .mentor-name, .mentor-bubble, #setup-area, #again-btn { flex: 1 1 100%; }
       .board-stage { min-height: 0; }
 
       .daily-box.fs { padding: 10px 12px 14px; overflow-y: auto; }
@@ -479,14 +465,20 @@
       .daily-box.fs .board { width: 100%; height: auto; margin: 0 auto; }
     }
 
+    @media (max-width: 760px) {
+      .legends-grid, .feature-grid, .feature-list { grid-template-columns: 1fr; }
+      .feature-hero { padding: 16px; }
+      .feature-hero h2 { font-size: 1.15rem; }
+    }
+
     @media (max-width: 480px) {
       .page { padding: 12px; }
       .stat-grid { grid-template-columns: 1fr; }
       .daily-tools { justify-content: center; }
+      .daily-box:not(.fs) { padding: 12px; }
       .settings-row { flex-direction: column; align-items: stretch; }
-      .settings-row label { justify-content: space-between; }
+      .settings-row label { flex-direction: column; align-items: stretch; gap: 4px; }
       .settings-row select { width: 100%; }
-      .daily-box { padding: 12px; }
     }
   </style>
 </head>
