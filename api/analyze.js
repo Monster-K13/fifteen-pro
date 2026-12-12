@@ -277,7 +277,9 @@ function summarizeGame(game, name) {
     result: DRAW_RESULTS.includes(raw) ? 'draw' : raw,
     rawResult: raw,
     endTime: game.end_time || null,
-    timeClass: game.time_class || ''
+    timeClass: game.time_class || '',
+    // The game text, so the browser can review the moves on its own engine.
+    pgn: game.pgn || ''
   };
 }
 

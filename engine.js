@@ -58,6 +58,46 @@
       });
     }
 
+    // One search with the best move, the score and the main line.
+    // The score is from White's side, which is what a game review needs.
+    analyze(fen, depth, movetime) {
+      return new Promise((resolve, reject) => {
+        let score = null;
+        let pv = [];
+        const stopTimer = setTimeout(() => this.send("stop"), movetime + 3000);
+        const failTimer = setTimeout(() => { cleanup(); reject(new Error("engine timeout")); }, movetime + 12000);
+        const cleanup = () => { clearTimeout(stopTimer); clearTimeout(failTimer); this.listeners.delete(fn); };
+        const fn = (line) => {
+          if (line.startsWith("info") && line.includes(" score ") && !/bound/.test(line)) {
+            const m = line.match(/score (cp|mate) (-?\d+)/);
+            if (m) score = { type: m[1], v: Number(m[2]) };
+            const p = line.match(/ pv (.+)$/);
+            if (p) pv = p[1].trim().split(/\s+/);
+          } else if (line.startsWith("bestmove")) {
+            cleanup();
+            const raw = line.split(/\s+/)[1] || "";
+            const uci = /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(raw) ? raw : "";
+            const whiteToMove = fen.split(" ")[1] === "w";
+            let cp = 0;
+            let mate = null;
+            if (score) {
+              if (score.type === "cp") cp = score.v;
+              else { mate = score.v; cp = score.v > 0 ? 10000 - score.v : -10000 - score.v; }
+            }
+            resolve({
+              uci,
+              cp: whiteToMove ? cp : -cp,
+              mate: mate === null ? null : (whiteToMove ? mate : -mate),
+              pv
+            });
+          }
+        };
+        this.listeners.add(fn);
+        this.send("position fen " + fen);
+        this.send(`go depth ${depth} movetime ${movetime}`);
+      });
+    }
+
     evaluate(fen, depth, movetime) {
       return new Promise((resolve, reject) => {
         let last = null;

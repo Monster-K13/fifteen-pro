@@ -1,0 +1,258 @@
+/* KnightsWatch — Game Review page.
+   Mobile first: every block is a single column until the screen is wide. */
+#page-game-review { max-width: 1180px; }
+
+/* The paste box that lives on the Personal AI Mentor page. */
+.gr-mentor-entry {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #101214 0%, #0a0b0c 100%);
+}
+.gr-mentor-entry h3 { margin: 0; }
+
+.gr-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #101214 0%, #0a0b0c 100%);
+}
+.gr-card h3 { font-size: 0.95rem; font-weight: 900; letter-spacing: 0.01em; }
+
+.gr-label {
+  color: var(--muted);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.gr-pgn,
+.gr-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #0f1113;
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+.gr-pgn { min-height: 128px; resize: vertical; }
+.gr-pgn:focus,
+.gr-input:focus { outline: none; border-color: var(--lime); }
+
+.gr-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.gr-row > .gr-input { flex: 1 1 180px; }
+.gr-row > .icon-btn { flex: 0 0 auto; }
+
+.gr-note {
+  color: var(--muted);
+  font-size: 0.74rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.gr-save-note {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid #5c2a2a;
+  background: #1a0d0d;
+  color: #ffb3b3;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.gr-error {
+  padding: 10px 12px;
+  border: 1px solid #ca3431;
+  border-radius: 10px;
+  background: #1a0d0d;
+  color: #ffb3b3;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.gr-side { display: flex; flex-direction: column; gap: 6px; }
+.gr-seg {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.gr-seg-btn {
+  min-height: 44px;
+  flex: 1 1 auto;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #0f1113;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.gr-seg-btn.on { border-color: var(--lime); color: var(--lime); background: rgba(163, 255, 18, 0.08); }
+
+/* Progress */
+.gr-bar {
+  height: 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #0f1113;
+  overflow: hidden;
+}
+.gr-bar-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #6fae0e, var(--lime));
+  transition: width 0.2s linear;
+}
+.gr-progress-text { font-size: 0.82rem; font-weight: 700; color: var(--text); }
+
+/* Review layout */
+.gr-review-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+@media (min-width: 980px) {
+  .gr-review-grid { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
+}
+
+.gr-board-wrap { position: relative; width: 100%; max-width: 640px; margin: 0 auto; min-width: 0; }
+.gr-board-wrap .board { width: 100%; }
+.gr-arrows {
+  position: absolute; inset: 4px;
+  width: calc(100% - 8px); height: calc(100% - 8px);
+  pointer-events: none;
+}
+
+.gr-badge {
+  position: absolute; top: -18%; right: -18%;
+  width: 40%; height: 40%; min-width: 22px; min-height: 22px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  color: #fff; font-size: clamp(9px, 2.1vw, 15px); font-weight: 900;
+  z-index: 6; pointer-events: none; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+}
+.gr-badge.brilliant { background: #1baca6; }
+.gr-badge.great { background: #5c8bb0; }
+.gr-badge.best { background: #81b64c; }
+.gr-badge.good { background: #6f9e4a; }
+.gr-badge.inaccuracy { background: #e6a23c; color: #1a1200; }
+.gr-badge.mistake { background: #e06b3f; }
+.gr-badge.blunder { background: #ca3431; }
+
+.gr-evalrow { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.gr-eval-text { flex: 0 0 auto; font-size: 0.78rem; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--text); }
+.gr-evalbar {
+  position: relative;
+  flex: 1 1 auto;
+  height: 12px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #16181a;
+  overflow: hidden;
+}
+.gr-evalbar-white {
+  height: 100%; width: 50%;
+  background: linear-gradient(90deg, #d9d9d1, #ffffff);
+  transition: width 0.2s linear;
+}
+.gr-evalbar::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 50%;
+  width: 1px; background: rgba(0, 0, 0, 0.35);
+}
+
+.gr-nav { display: flex; gap: 8px; flex-wrap: wrap; }
+.gr-nav .icon-btn { flex: 1 1 auto; }
+
+.gr-graph {
+  width: 100%; height: 92px; display: block;
+  border: 1px solid var(--line); border-radius: 10px; background: #0b0c0d;
+}
+
+.gr-moves {
+  display: flex; flex-direction: column; gap: 4px;
+  max-height: 300px; overflow-y: auto; min-width: 0;
+  padding-right: 2px;
+}
+.gr-move-row { display: grid; grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1fr); gap: 6px; align-items: center; }
+.gr-move-num { color: var(--muted); font-size: 0.7rem; font-weight: 800; text-align: right; }
+.gr-move {
+  display: flex; align-items: center; gap: 6px;
+  min-width: 0; min-height: 40px; padding: 6px 8px;
+  border: 1px solid transparent; border-radius: 8px;
+  background: #0f1113; color: var(--text);
+  font-family: inherit; font-size: 0.8rem; font-weight: 700;
+  cursor: pointer; text-align: left; overflow: hidden;
+  touch-action: manipulation;
+}
+.gr-move .san { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gr-move.on { border-color: var(--lime); background: rgba(163, 255, 18, 0.08); }
+.gr-move .icon { flex: 0 0 auto; width: 16px; text-align: center; font-size: 0.66rem; font-weight: 900; }
+.gr-move .icon.brilliant { color: #1baca6; }
+.gr-move .icon.great { color: #7fb0d8; }
+.gr-move .icon.best { color: #81b64c; }
+.gr-move .icon.good { color: #8bbf5e; }
+.gr-move .icon.inaccuracy { color: #e6a23c; }
+.gr-move .icon.mistake { color: #e06b3f; }
+.gr-move .icon.blunder { color: #e0574f; }
+
+/* Report */
+.gr-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+@media (min-width: 760px) {
+  .gr-split { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+}
+.gr-block {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #0f1113;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.gr-block h4 { font-size: 0.74rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.gr-block ul { display: flex; flex-direction: column; gap: 6px; padding-left: 16px; }
+.gr-block li { font-size: 0.8rem; line-height: 1.55; color: #dfe3e6; overflow-wrap: anywhere; }
+
+.gr-blunder {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: #0f1113;
+  min-width: 0;
+}
+.gr-blunder-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.gr-tag {
+  padding: 3px 8px;
+  border: 1px solid rgba(202, 52, 49, 0.6);
+  border-radius: 999px;
+  color: #ff8d86;
+  font-size: 0.58rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.gr-blunder-head b { font-size: 0.88rem; }
+.gr-kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; font-size: 0.8rem; line-height: 1.5; }
+.gr-kv span { color: var(--muted); }
+.gr-kv b { color: var(--text); font-weight: 700; overflow-wrap: anywhere; }
+.gr-blunder .gr-note { font-size: 0.8rem; }
+.gr-try { align-self: flex-start; }
+
+.gr-tips { display: flex; flex-direction: column; gap: 8px; padding-left: 18px; }
+.gr-tips li { font-size: 0.84rem; line-height: 1.6; color: #e7ebee; overflow-wrap: anywhere; }
+
+.gr-meta { display: flex; gap: 10px; flex-wrap: wrap; font-size: 0.74rem; color: var(--muted); }
+.gr-meta b { color: var(--text); }

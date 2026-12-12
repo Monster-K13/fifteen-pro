@@ -2,9 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>KnightsWatch Premium</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="game-review.css">
 
   <!-- Supabase Library -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -25,7 +26,8 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 24px max(16px, env(safe-area-inset-left, 0px)) 24px max(16px, env(safe-area-inset-right, 0px));
+      /* Keep content clear of notches and home bars on phones. */
+      padding: max(24px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, env(safe-area-inset-left, 0px));
       padding-bottom: max(24px, env(safe-area-inset-bottom, 0px));
       background: radial-gradient(circle at 50% 0%, #111a05 0%, #050505 60%);
       overflow-x: hidden;
@@ -248,7 +250,8 @@
     /* ============ FULL-SCREEN BOARD ============ */
     .daily-box.fs {
       position: fixed; inset: 0; z-index: 80; border-radius: 0; border: none; border-top: 3px solid var(--lime);
-      padding: 16px 22px 20px; gap: 12px; overflow: hidden;
+      padding: max(16px, env(safe-area-inset-top, 0px)) max(22px, env(safe-area-inset-right, 0px)) max(20px, env(safe-area-inset-bottom, 0px)) max(22px, env(safe-area-inset-left, 0px));
+      gap: 12px; overflow: hidden;
       background: radial-gradient(circle at 50% 0%, #101807 0%, #050505 62%);
     }
     .daily-box.fs .daily-body { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 26px; }
@@ -257,7 +260,7 @@
     .daily-box.fs .mentor-bubble { min-height: 96px; font-size: 0.9rem; }
     .daily-box.fs .board-stage { flex: 1 1 auto; min-width: 0; min-height: 0; height: 100%; }
     /* Square, and never taller than the space under the header. */
-    .daily-box.fs .board { width: min(100%, calc(100vh - 132px)); height: auto; }
+    .daily-box.fs .board { width: min(100%, calc(100vh - 132px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))); height: auto; }
     .daily-box.fs .board-empty { min-height: 0; }
 
     /* ============ FEATURE CARDS ============ */
@@ -456,7 +459,10 @@
       .mentor-name, .mentor-bubble, #setup-area, #again-btn { flex: 1 1 100%; }
       .board-stage { min-height: 0; }
 
-      .daily-box.fs { padding: 10px 12px 14px; overflow-y: auto; }
+      .daily-box.fs {
+        padding: max(10px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(14px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+        overflow-y: auto;
+      }
       .daily-box.fs .daily-body { flex-direction: column; gap: 12px; align-items: stretch; }
       .daily-box.fs .mascot-panel { width: auto; flex: 0 0 auto; }
       .daily-box.fs .mascot-frame { flex: 0 0 60px; }
@@ -755,6 +761,108 @@
   </div>
 
 
+  <!-- PAGE: GAME REVIEW -->
+  <div id="page-game-review" class="page">
+    <div class="feature-top">
+      <button class="back-btn" type="button" onclick="closeGameReview()">← Dashboard</button>
+      <span class="dash-badge">Premium</span>
+    </div>
+    <div class="feature-hero">
+      <div class="feature-icon" aria-hidden="true">⌕</div>
+      <div>
+        <h2>Game Review</h2>
+        <p>Paste a game. I check every move and tell you what to fix.</p>
+      </div>
+    </div>
+
+    <section class="gr-card">
+      <h3>1. Your game</h3>
+      <label class="gr-label" for="gr-pgn">Paste a PGN</label>
+      <textarea id="gr-pgn" class="gr-pgn" rows="6" spellcheck="false" autocapitalize="none" placeholder="[Event &quot;Casual game&quot;] 1. e4 e5 2. Nf3 Nc6 ..."></textarea>
+
+      <div class="gr-side">
+        <span class="gr-label">Chess.com game</span>
+        <div class="gr-row">
+          <input id="gr-chess-name" class="gr-input" type="text" autocapitalize="none" autocomplete="username" spellcheck="false" placeholder="your chess.com name">
+          <button class="icon-btn" type="button" onclick="grLoadChessCom()">Load a game</button>
+        </div>
+        <p class="gr-note" id="gr-chesscom-note" hidden></p>
+        <div class="gr-moves" id="gr-game-list" hidden></div>
+      </div>
+
+      <div class="gr-side">
+        <span class="gr-label">I played</span>
+        <div class="gr-seg" role="group" aria-label="The side you played">
+          <button type="button" class="gr-seg-btn on" id="gr-side-w" aria-pressed="true" onclick="grSetSide('w')">White</button>
+          <button type="button" class="gr-seg-btn" id="gr-side-b" aria-pressed="false" onclick="grSetSide('b')">Black</button>
+        </div>
+      </div>
+
+      <div class="gr-side">
+        <span class="gr-label">Check depth</span>
+        <div class="gr-seg" role="group" aria-label="Check depth">
+          <button type="button" class="gr-seg-btn on" id="gr-depth-10" aria-pressed="true" onclick="grSetDepth(10)">10 — fast</button>
+          <button type="button" class="gr-seg-btn" id="gr-depth-12" aria-pressed="false" onclick="grSetDepth(12)">12 — deeper</button>
+        </div>
+        <p class="gr-note">Depth 10 is quick. Depth 12 takes longer. Both are estimates, not perfect play.</p>
+      </div>
+
+      <p class="gr-error" id="gr-error" role="alert" hidden></p>
+      <button class="btn" type="button" onclick="grStart()">Review this game</button>
+    </section>
+
+    <section class="gr-card" id="gr-progress-card" hidden>
+      <h3>2. Checking your game</h3>
+      <div class="gr-bar" role="progressbar" aria-label="Check progress"><div class="gr-bar-fill" id="gr-bar-fill"></div></div>
+      <p class="gr-progress-text" id="gr-progress-text">Checked 0/0 moves</p>
+      <button class="icon-btn" type="button" onclick="grCancel()">Cancel</button>
+    </section>
+
+    <section class="gr-card" id="gr-review" hidden>
+      <h3>3. Move by move</h3>
+      <div class="gr-review-grid">
+        <div>
+          <div class="gr-evalrow">
+            <span class="gr-eval-text" id="gr-eval-text">0.0</span>
+            <div class="gr-evalbar" aria-hidden="true"><div class="gr-evalbar-white" id="gr-evalbar-white"></div></div>
+          </div>
+          <div class="gr-board-wrap">
+            <div class="board" id="gr-board"></div>
+            <svg class="gr-arrows" id="gr-arrows" viewBox="0 0 800 800" aria-hidden="true"></svg>
+          </div>
+          <p class="gr-note" id="gr-current-move"></p>
+          <div class="gr-nav">
+            <button class="icon-btn" type="button" onclick="grPrev()">← Back</button>
+            <button class="icon-btn" type="button" onclick="grNext()">Forward →</button>
+            <button class="icon-btn" type="button" id="gr-arrow-toggle" aria-pressed="true" onclick="grToggleArrows()">Arrows: on</button>
+          </div>
+        </div>
+        <div style="min-width:0;">
+          <svg class="gr-graph" id="gr-graph" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Evaluation graph"></svg>
+          <p class="gr-note">The green line is White's winning chance. Tap a move to jump there.</p>
+          <div class="gr-moves" id="gr-moves" aria-label="Move list"></div>
+          <p class="gr-note" id="gr-depth-note"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="gr-card" id="gr-report" hidden>
+      <h3>4. What to fix</h3>
+      <p class="gr-note gr-save-note" id="gr-save-note" role="status" hidden></p>
+      <div class="gr-meta" id="gr-report-meta"></div>
+      <div class="gr-split" id="gr-blunders"></div>
+      <div class="gr-split" id="gr-findings"></div>
+      <div class="gr-block">
+        <h4>Three things to work on</h4>
+        <ol class="gr-tips" id="gr-tips"></ol>
+      </div>
+      <div class="feature-mentor">
+        <img src="assets/mascot-knight.jpg" alt="Sir Knight, your KnightsWatch mentor">
+        <p id="gr-mentor-text" aria-live="polite"></p>
+      </div>
+    </section>
+  </div>
+
   <!-- PAGE 4: FEATURE VIEW -->
   <div id="page-feature" class="page">
     <div class="feature-top">
@@ -794,6 +902,17 @@
       <img src="assets/mascot-knight.jpg" alt="Sir Knight, your KnightsWatch mentor">
       <p id="feature-mentor-note"></p>
     </div>
+    <!-- Game Review sits inside the mentor: paste a game and he checks it. -->
+    <section class="gr-mentor-entry" id="gr-mentor-entry" hidden>
+      <h3>Review a game</h3>
+      <p class="gr-note">Paste a PGN from any site. I check every move, show the best move, and tell you what to fix.</p>
+      <textarea class="gr-input gr-pgn" id="gr-mentor-pgn" spellcheck="false" autocapitalize="none" aria-label="Paste your PGN here" placeholder="[Event &quot;...&quot;]&#10;1. e4 e5 2. Nf3 Nc6 ..."></textarea>
+      <p class="gr-error" id="gr-mentor-error" hidden></p>
+      <div class="gr-row">
+        <button class="btn" type="button" onclick="startMentorReview()">Review my game →</button>
+        <button class="icon-btn" type="button" onclick="openGameReview()">Load a chess.com game</button>
+      </div>
+    </section>
     <section class="review-board-wrap" id="review-board-wrap" hidden>
       <p class="board-label" id="review-board-label">Practice board</p>
       <div class="board" id="review-board"></div>
@@ -809,6 +928,8 @@
 
   <!-- Load Chess.js Library (needed by the Daily 5 board) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+  <!-- Stockfish in a web worker, for the Game Review (client-side only). -->
+  <script src="engine.js"></script>
 
   <script>
 const mentorMasterclass = [
@@ -1116,6 +1237,8 @@ const mentorMasterclass = [
         storageKey: 'kw-auth'
       }
     });
+    // game-review.js runs in its own file and needs the same Supabase client.
+    window.kwDb = sb;
 
     // ==========================================
     // 2. AUTH LOGIC
@@ -1414,6 +1537,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
         const featurePage = document.getElementById('page-feature');
         if (featurePage && featurePage.classList.contains('active')) el = document.getElementById('feature-mentor-note');
       }
+      const grPage = document.getElementById('page-game-review');
+      if (!el && grPage && grPage.classList.contains('active')) el = document.getElementById('gr-mentor-text');
       if (!el) el = document.getElementById('mentor-text');
       if (!el) el = document.getElementById('mc-mentor-text');
       if (!el) el = document.getElementById('mm-mentor-text');
@@ -2718,6 +2843,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       if (analyzeBtn) analyzeBtn.hidden = key !== 'mistakes';
       const nameWrap = document.getElementById('chess-name-field');
       if (nameWrap) nameWrap.hidden = key !== 'mistakes';
+      // Game Review is part of the mentor, so it shows only there.
+      const grEntry = document.getElementById('gr-mentor-entry');
+      if (grEntry) grEntry.hidden = key !== 'mentor';
       // The mistakes page shows a practice board instead of the four text cards.
       const listWrap = document.getElementById('feature-list');
       if (listWrap) listWrap.style.display = key === 'mistakes' ? 'none' : '';
@@ -4087,5 +4215,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
     })();
     checkKey();
   </script>
+  <!-- Game Review: needs the helpers above (mentorSpeak, showPage, kwDb). -->
+  <script src="game-review.js"></script>
 </body>
 </html>
