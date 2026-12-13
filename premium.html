@@ -6,6 +6,7 @@
   <title>KnightsWatch Premium</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="game-review.css">
+  <link rel="stylesheet" href="recap.css">
 
   <!-- Supabase Library -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -591,6 +592,12 @@
         <p>Your own coach on call — game reviews, opening plans and plain-language answers for any position you're stuck in.</p>
         <span class="feature-cta">Open your mentor →</span>
       </button>
+      <button class="feature-card" type="button" onclick="openRecap()">
+        <div class="feature-icon" aria-hidden="true">♛</div>
+        <h4>Recap your journey</h4>
+        <p>Your last 15 chess.com games as one story: rating, best win, accuracy, streaks and what to fix.</p>
+        <span class="feature-cta">Open your recap →</span>
+      </button>
       <button class="feature-card" type="button" onclick="openDaily()">
         <div class="feature-icon" aria-hidden="true">♟</div>
         <h4>Daily Puzzles and streak</h4>
@@ -887,6 +894,81 @@
     </section>
   </div>
 
+  <!-- PAGE: RECAP YOUR JOURNEY -->
+  <div id="page-recap" class="page">
+    <div class="feature-top">
+      <button class="back-btn" type="button" onclick="closeRecap()">← Dashboard</button>
+      <span class="dash-badge">Recap</span>
+    </div>
+    <h2 class="rc-title">Recap your journey</h2>
+    <div class="rc-panel accent">
+      <p class="rc-sub">Type a chess.com username. I read the last 15 games, check every move, and turn the numbers into a story.</p>
+      <form id="recap-form" class="rc-form" autocomplete="off">
+        <label class="rc-field"><span>chess.com username</span>
+          <input id="recap-user" type="text" required spellcheck="false" autocapitalize="none" autocomplete="username" placeholder="e.g. hikaru"></label>
+        <div class="rc-two">
+          <label class="rc-field"><span>Games</span>
+            <select id="recap-type">
+              <option value="all" selected>All time controls</option>
+              <option value="rapid">Rapid</option>
+              <option value="blitz">Blitz</option>
+              <option value="bullet">Bullet</option>
+              <option value="daily">Daily</option>
+            </select></label>
+          <label class="rc-field"><span>Engine depth</span>
+            <select id="recap-depth">
+              <option value="quick">Quick</option>
+              <option value="standard" selected>Standard</option>
+              <option value="thorough">Thorough</option>
+            </select></label>
+        </div>
+        <button type="submit" class="btn" id="recap-run">Run my recap</button>
+      </form>
+      <p class="rc-err" id="recap-err" role="alert" hidden></p>
+    </div>
+    <div class="rc-panel">
+      <h3 class="rc-h3">Your recap</h3>
+      <ol class="rc-road" id="recap-road">
+        <li data-k="rating" class="wait"><i></i><div><b>Highest-rated win</b><small>Waiting</small></div></li>
+        <li data-k="accuracy" class="wait"><i></i><div><b>Most accurate game</b><small>Waiting</small></div></li>
+        <li data-k="brilliant" class="wait"><i></i><div><b>Brilliant moves</b><small>Waiting</small></div></li>
+        <li data-k="mate" class="wait"><i></i><div><b>Fastest checkmate</b><small>Waiting</small></div></li>
+      </ol>
+      <p class="rc-badge" id="recap-badge" hidden></p>
+      <progress id="recap-progress" max="1" value="0" hidden></progress>
+      <p class="rc-status" id="recap-status" role="status">Enter your chess.com name and run your recap.</p>
+      <button class="btn" id="recap-open" type="button" hidden>View my recap →</button>
+    </div>
+  </div>
+
+  <!-- The recap story: a full-screen player. -->
+  <div id="recap-story" hidden>
+    <div class="rc-bars" id="rc-bars" aria-label="Recap cards"></div>
+    <div class="rc-top">
+      <button class="rc-btn" id="rc-dl" type="button">⬇ Save image</button>
+      <button class="rc-btn" id="rc-share" type="button">↗ Share</button>
+      <button class="rc-btn" id="rc-close" type="button">✕ Close</button>
+    </div>
+    <div class="rc-stage" id="rc-stage"></div>
+    <p class="rc-hint" id="rc-hint">Hold to pause · tap for the next card</p>
+    <div class="rc-end" id="rc-end" hidden>
+      <div class="rc-video" id="rc-video-box" aria-label="KnightsWatch trailer">
+        <video id="rc-video" controls playsinline preload="metadata" src="assets/Trailer.mp4"></video>
+        <div class="rc-video-empty"><span aria-hidden="true">▶</span><b>Trailer</b><small>assets/Trailer.mp4</small></div>
+      </div>
+      <p class="rc-eyebrow">That's your story</p>
+      <h2 class="rc-end-title">Ready to win more?</h2>
+      <p class="rc-meta">Now fix the pattern: review the games you lost and train the positions you got wrong.</p>
+      <div class="rc-end-actions">
+        <button class="rc-btn" id="rc-home" type="button">← Back to dashboard</button>
+        <button class="rc-btn" id="rc-share-end" type="button">↗ Share + link</button>
+        <button class="rc-btn" id="rc-replay" type="button">↻ Watch it again</button>
+        <button class="rc-btn" id="rc-again" type="button">Run another recap</button>
+      </div>
+      <p class="rc-fine">Accuracy uses the Lichess win-probability curve, so it will not match chess.com's number exactly. A brilliant move here is a real material sacrifice that the engine still rates as sound.</p>
+    </div>
+  </div>
+
   <!-- PAGE 4: FEATURE VIEW -->
   <div id="page-feature" class="page">
     <div class="feature-top">
@@ -956,6 +1038,12 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
   <!-- Stockfish in a web worker, for the Game Review (client-side only). -->
   <script src="engine.js"></script>
+  <!-- Boards, and image export for the recap cards. -->
+  <script src="board.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script>window.html2canvas || document.write('<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"><\/script>')</script>
+  <!-- Recap your journey: chess.com username, analysis and the story. -->
+  <script src="recap.js"></script>
 
   <script>
 const mentorMasterclass = [
