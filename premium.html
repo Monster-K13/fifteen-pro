@@ -403,6 +403,8 @@
     .game-main b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .game-main span { display: block; color: var(--muted); font-size: 0.72rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .game-saved { color: var(--lime); font-size: 0.66rem; font-weight: 800; white-space: nowrap; }
+    .game-picker-note { color: var(--muted); font-size: 0.78rem; font-weight: 600; line-height: 1.5; margin: 0; }
+    .game-picker-all { margin-top: 10px; }
     .review-board-wrap { margin: 4px 0 14px; }
     .review-ask { font-size: 0.82rem; color: var(--muted); text-align: center; margin: 10px 0 0; line-height: 1.5; }
     .review-tools { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
@@ -906,8 +908,10 @@
     <button class="btn" id="feature-analyze-btn" type="button" hidden onclick="fetchMentorAnalysis(this)" style="width:100%; margin-bottom:12px;">REVIEW YOUR GAMES →</button>
     <!-- Recent games, so the player picks the game to review. -->
     <div class="game-picker" id="game-picker" hidden>
-      <p class="game-picker-title" id="game-picker-title">Your recent chess.com games</p>
+      <p class="game-picker-title" id="game-picker-title">New games to review</p>
       <div class="game-picker-list" id="game-picker-list"></div>
+      <p class="game-picker-note" id="game-picker-note" hidden></p>
+      <button class="icon-btn game-picker-all" id="game-picker-all" type="button" hidden></button>
     </div>
     <!-- Old mistakes. Each blunder stays in the browser and comes back when it is due. -->
     <section class="mistake-bank" id="mistake-bank" hidden>
@@ -1635,6 +1639,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
         localStorage.setItem(analysisCacheKey(username, gameUrl), JSON.stringify({ savedAt: Date.now(), analysis }));
         pruneSavedAnalyses();
       } catch (e) { /* a full storage is not worth an error */ }
+      markReviewed(username, gameUrl);
       bankAnalysis(username, analysis);
     }
 
@@ -1672,6 +1677,39 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       try {
         localStorage.setItem(GAME_LIST_PREFIX + username.toLowerCase(), JSON.stringify({ at: Date.now(), games }));
       } catch (e) {}
+    }
+
+    // ---- GAMES THAT WERE ALREADY CHECKED ----
+    // A checked game is not offered again, so the picker holds only new games.
+    // The list is separate from the saved analyses, because those are pruned.
+    const REVIEWED_PREFIX = 'kw-reviewed-v1:';
+    const REVIEWED_MAX = 500;
+
+    function reviewedKey(username) {
+      return REVIEWED_PREFIX + String(username || '').toLowerCase();
+    }
+
+    function readReviewedGames(username) {
+      if (!username) return [];
+      try {
+        const raw = JSON.parse(localStorage.getItem(reviewedKey(username)) || '[]');
+        return Array.isArray(raw) ? raw.filter((url) => typeof url === 'string') : [];
+      } catch (e) { return []; }
+    }
+
+    function markReviewed(username, gameUrl) {
+      if (!username || !gameUrl) return;
+      const rows = readReviewedGames(username);
+      if (rows.indexOf(gameUrl) !== -1) return;
+      rows.push(gameUrl);
+      try { localStorage.setItem(reviewedKey(username), JSON.stringify(rows.slice(-REVIEWED_MAX))); } catch (e) {}
+    }
+
+    // A game counts as checked when it has a saved analysis or it is on the list.
+    function reviewedGame(username, gameUrl) {
+      if (!username || !gameUrl) return false;
+      if (readSavedAnalysis(username, gameUrl)) return true;
+      return readReviewedGames(username).indexOf(gameUrl) !== -1;
     }
 
     // ---- MISTAKE BANK ----
@@ -1991,18 +2029,45 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       } catch (e) { return ''; }
     }
 
-    function showGamePicker(games, username) {
+    // The games of the last request, so the "show old" button can draw them again.
+    let pickerGames = [];
+
+    // Only the games that were not checked yet, unless showAll is true.
+    function showGamePicker(games, username, showAll) {
       const holder = document.getElementById('game-picker');
       const list = document.getElementById('game-picker-list');
       if (!holder || !list) return;
       pickerUsername = username;
+      pickerGames = Array.isArray(games) ? games : [];
       list.innerHTML = '';
       holder.hidden = false;
 
-      const title = document.getElementById('game-picker-title');
-      if (title) title.textContent = 'Your recent chess.com games — pick one to review';
+      const pending = pickerGames.filter((game) => !reviewedGame(username, game.url));
+      const reviewed = pickerGames.length - pending.length;
+      const rows = showAll ? pickerGames : pending;
 
-      (games || []).forEach((game) => {
+      const title = document.getElementById('game-picker-title');
+      if (title) title.textContent = showAll
+        ? 'All your recent chess.com games'
+        : 'New games to review';
+
+      // Say why the list is empty, and offer the old games.
+      const note = document.getElementById('game-picker-note');
+      if (note) {
+        note.hidden = showAll || rows.length > 0;
+        note.textContent = pickerGames.length === 0
+          ? 'I found no games for that name.'
+          : 'You have checked every one of your recent games. Play a new game, or open one you checked before.';
+      }
+
+      const allBtn = document.getElementById('game-picker-all');
+      if (allBtn) {
+        allBtn.hidden = showAll || reviewed === 0;
+        allBtn.textContent = 'Show the ' + reviewed + ' game' + (reviewed === 1 ? '' : 's') + ' you checked before';
+        allBtn.onclick = () => showGamePicker(pickerGames, pickerUsername, true);
+      }
+
+      rows.forEach((game) => {
         const row = document.createElement('button');
         row.type = 'button';
         row.className = 'game-row';
@@ -2088,6 +2153,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       // A saved game opens at once: no Stockfish, no waiting.
       const saved = readSavedAnalysis(username, url);
       if (saved) {
+        markReviewed(username, url);
         bankAnalysis(username, saved);
         showAnalysis(saved, true);
         markGameSaved(url);
@@ -2155,15 +2221,15 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       setAnalysisButtons('LOADING GAMES…');
 
       const cachedGames = readGameList(username);
-      if (cachedGames) showGamePicker(cachedGames, username);
+      if (cachedGames) showGamePicker(cachedGames, username, false);
 
       try {
         const games = await requestGameList(username);
         saveGameList(username, games);
-        showGamePicker(games, username);
+        showGamePicker(games, username, false);
         resetAnalysisButtons();
         if (typeof mentorSpeak === 'function') {
-          mentorSpeak("Here are your recent games, Commander. Choose one and I will check it.");
+          mentorSpeak("Here are your new games, Commander. These are the ones I have not checked yet. Choose one and I will check it.");
         }
       } catch (error) {
         if (error && error.code === 'username-not-found') {
