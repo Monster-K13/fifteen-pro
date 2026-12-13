@@ -151,6 +151,19 @@
     .mentor-name span { color: var(--muted); font-weight: 700; letter-spacing: 0.02em; text-transform: none; }
     .voice-toggle { margin-left: 8px; padding: 2px 9px; background: transparent; color: inherit; border: 1px solid rgba(255,255,255,0.25); border-radius: 999px; font-size: 0.85rem; line-height: 1.4; cursor: pointer; vertical-align: middle; }
     .voice-toggle:hover { border-color: rgba(255,255,255,0.5); }
+    /* One mute button for the whole app, so you can mute on any page. */
+    .mute-float {
+      position: fixed; right: 12px; bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 80;
+      width: 48px; height: 48px; display: grid; place-items: center;
+      font-size: 1.25rem; line-height: 1; cursor: pointer;
+      background: #14171a; color: var(--text); border: 1px solid #565c63; border-radius: 999px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55); touch-action: manipulation;
+    }
+    .mute-float:hover { border-color: var(--lime); }
+    .mute-float[aria-pressed="true"] { border-color: var(--lime); color: var(--lime); }
+    .mute-float[hidden] { display: none; }
+    /* Keep the last button on a page clear of the floating mute button. */
+    body:has(.mute-float:not([hidden])) .page { padding-bottom: 78px; }
     .mentor-bubble {
       background: #131517; border: 1px solid #2a2e32; border-left: 3px solid var(--lime);
       border-radius: 12px; padding: 12px 14px; min-height: 74px;
@@ -493,6 +506,10 @@
 <body>
 
   <div id="auth-error" class="auth-error" role="alert"></div>
+
+  <!-- Mute for every page that makes a sound (effects and mentor voice). -->
+  <button type="button" id="mute-all" class="mute-float" onclick="toggleSound()"
+          aria-label="Mute all sound" aria-pressed="false" title="Mute all sound" hidden>🔊</button>
 
   <!-- PAGE 1A: SIGN UP -->
   <div id="page-signup" class="page active">
@@ -1502,6 +1519,7 @@ function mentorVoiceSay(text) {
 }
 
 function updateVoiceButtons() {
+  if (typeof updateMuteIcon === 'function') updateMuteIcon();
   document.querySelectorAll('.voice-toggle').forEach(b => {
     b.textContent = voiceOn ? '🔊' : '🔇';
     b.setAttribute('aria-pressed', String(voiceOn));
@@ -2527,17 +2545,32 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       soundVolume = Math.max(0, Math.min(1, v));
       try { localStorage.setItem('kw-sound-volume', String(soundVolume)); } catch (e) {}
     }
-    function toggleSound() {
-      setSoundEnabled(!soundEnabled);
+    // The mute button and the dashboard button share one state: both turn the
+    // sound effects and the mentor voice off together.
+    function updateMuteIcon() {
+      const b = document.getElementById('mute-all');
+      if (b) {
+        const muted = !soundEnabled && !voiceOn;
+        b.textContent = muted ? '🔇' : '🔊';
+        b.setAttribute('aria-pressed', String(muted));
+        b.setAttribute('aria-label', muted ? 'Sound is off. Turn sound on' : 'Mute all sound');
+        b.title = muted ? 'Sound is off' : 'Mute all sound';
+      }
       const btn = document.getElementById('sound-toggle');
       if (btn) btn.textContent = 'Sound: ' + (soundEnabled ? 'On' : 'Off');
+    }
+    function toggleSound() {
+      const on = !(soundEnabled && voiceOn);
+      setSoundEnabled(on);
+      voiceOn = on;
+      try { localStorage.setItem('kw-voice', on ? 'on' : 'off'); } catch (e) {}
+      if (!on) stopMentorVoice();
+      if (typeof updateVoiceButtons === 'function') updateVoiceButtons();
+      updateMuteIcon();
       playSound('click');
     }
-    // Sync the button label on load.
-    setTimeout(() => {
-      const btn = document.getElementById('sound-toggle');
-      if (btn) btn.textContent = 'Sound: ' + (soundEnabled ? 'On' : 'Off');
-    }, 0);
+    // Sync both buttons on load.
+    setTimeout(updateMuteIcon, 0);
     function playTone(freq, dur, type, gain, delay) {
       if (!soundEnabled) return;
       const ctx = audioCtx(); if (!ctx) return;
@@ -4193,11 +4226,15 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
     // ==========================================
     // UTILS
     // ==========================================
+    // Pages that make a sound get the mute button. The sign-in pages do not.
+    const MUTE_PAGES = ['page-dashboard', 'page-daily', 'page-masterclass', 'page-legends', 'page-game-review', 'page-feature'];
     function showPage(pageId) {
       document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
       const target = document.getElementById(pageId);
       if (target) target.classList.add('active');
       setFullscreen(false);
+      const muteBtn = document.getElementById('mute-all');
+      if (muteBtn) muteBtn.hidden = MUTE_PAGES.indexOf(pageId) === -1;
     }
 
     // Listen for auth changes (like when they come back from Google)

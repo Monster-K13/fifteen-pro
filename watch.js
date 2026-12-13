@@ -26,7 +26,30 @@
   const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 
   let audioCtx = null;
+  // One mute choice, kept on the device. It also silences the intro sound.
+  let muted = false;
+  try { muted = localStorage.getItem("kw-watch-muted") === "true"; } catch (_) { }
+  function paintMute() {
+    const b = $("#mute-btn");
+    if (b) {
+      b.textContent = muted ? "🔇" : "🔊";
+      b.setAttribute("aria-pressed", String(muted));
+      b.setAttribute("aria-label", muted ? "Sound is off. Turn sound on" : "Mute all sound");
+      b.title = muted ? "Sound is off" : "Mute all sound";
+    }
+    const v = $("#short-video");
+    if (v) v.muted = muted;
+  }
+  function toggleMute() {
+    muted = !muted;
+    try { localStorage.setItem("kw-watch-muted", String(muted)); } catch (_) { }
+    paintMute();
+  }
+  paintMute();
+  $("#mute-btn").addEventListener("click", toggleMute);
+
   function playSound(kind) {
+    if (muted) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -972,7 +995,7 @@
   const svBox = $("#short-video-box"), svEl = $("#short-video");
   if (svBox && svEl) {
     const showVideo = () => svBox.classList.add("has-video");
-    svEl.addEventListener("loadeddata", showVideo);
+    svEl.addEventListener("loadeddata", () => { showVideo(); paintMute(); });
     svEl.addEventListener("canplay", showVideo);
     svEl.addEventListener("error", () => svBox.classList.remove("has-video"));
     if (svEl.readyState >= 2) showVideo();

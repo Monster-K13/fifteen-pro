@@ -48,6 +48,12 @@ h1, h2, .logo, .cta, .btn, .tab, .chip, .headline { font-weight: 900; letter-spa
   border: 0; background: transparent; color: var(--muted); cursor: pointer;
 }
 .tab.on { background: var(--lime); color: var(--lime-ink); box-shadow: 0 0 26px rgba(163,255,18,.3); }
+.mute-btn {
+  font: inherit; font-weight: 800; font-size: 1.05rem; padding: 10px 14px; min-height: 44px;
+  border-radius: 6px; border: 1px solid var(--line); background: transparent; color: var(--ink);
+  cursor: pointer; touch-action: manipulation;-webkit-tap-highlight-color: transparent;
+}
+.mute-btn[aria-pressed="true"] { border-color: var(--lime); color: var(--lime); }
 
 main { max-width: 720px; margin: 0 auto; padding: 22px 20px 60px; display: flex; flex-direction: column; gap: 20px; }
 .view { display: flex; flex-direction: column; gap: 20px; }
