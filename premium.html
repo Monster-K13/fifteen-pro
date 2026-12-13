@@ -834,7 +834,7 @@
           </div>
           <p class="gr-note" id="gr-current-move"></p>
           <p class="gr-note gr-try-note" id="gr-try-note" role="status" hidden></p>
-          <p class="gr-note">Tap your piece, then a square, to try your own move. A pawn on the last rank becomes a queen. Green arrow: the best move. Red arrow: the move that was played.</p>
+          <p class="gr-note">Tap your piece, then a square, to try your own move. A pawn on the last rank becomes a queen. Green arrow: the best move. Red arrow: the move that was played. With a keyboard, use the arrow keys to pick a square and Enter to move.</p>
           <div class="gr-nav">
             <button class="icon-btn" type="button" onclick="grPrev()">← Back</button>
             <button class="icon-btn" type="button" onclick="grNext()">Forward →</button>
@@ -843,8 +843,8 @@
           </div>
         </div>
         <div style="min-width:0;">
-          <svg class="gr-graph" id="gr-graph" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Evaluation graph"></svg>
-          <p class="gr-note">The green line is White's winning chance. Tap a move to jump there.</p>
+          <svg class="gr-graph" id="gr-graph" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" tabindex="0" aria-label="Evaluation graph. Tap a point, or use the left and right arrow keys, to jump to a move."></svg>
+          <p class="gr-note">The green line is White's winning chance. Tap the line or a move to jump there.</p>
           <div class="gr-moves" id="gr-moves" aria-label="Move list"></div>
           <p class="gr-note" id="gr-depth-note"></p>
         </div>

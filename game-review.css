@@ -20,6 +20,14 @@
 .gr-try-note { color: var(--lime); font-weight: 700; }
 /* The board is yours to move on, so show a pointer and no text selection. */
 #gr-board .sq { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* A clear ring, so keyboard users can see the square they are on. */
+#gr-board .sq:focus-visible {
+  outline: 3px solid var(--lime);
+  outline-offset: -3px;
+  z-index: 2;
+}
+/* The evaluation graph jumps to a move when you tap it. */
+.gr-graph { cursor: pointer; touch-action: manipulation; }
 
 .gr-card {
   min-width: 0;

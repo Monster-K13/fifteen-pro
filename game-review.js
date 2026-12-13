@@ -491,6 +491,42 @@
   const ARROW_PLAYED = '#ff4d4d'; // the move that was played
   const ARROW_TRY = '#ffa733';    // a move you try on the board
 
+  // The square that holds the keyboard focus in the review board.
+  let boardFocus = 'e2';
+
+  const PIECE_WORD = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' };
+
+  // What a screen reader says for one square.
+  function squareLabel(piece, square, selected, target) {
+    let text = piece
+      ? (piece.color === 'w' ? 'White ' : 'Black ') + PIECE_WORD[piece.type] + ' on ' + square
+      : 'Empty square ' + square;
+    if (selected) text += ', picked';
+    if (target) text += ', you can move here';
+    return text;
+  }
+
+  // Move the keyboard focus like the eye moves across the drawn board.
+  function stepBoardFocus(square, key) {
+    const dir = state.side === 'b' ? -1 : 1;
+    let file = FILES.indexOf(square.charAt(0));
+    let rank = Number(square.charAt(1)) - 1;
+    if (key === 'ArrowRight') file += dir;
+    else if (key === 'ArrowLeft') file -= dir;
+    else if (key === 'ArrowUp') rank += dir;
+    else if (key === 'ArrowDown') rank -= dir;
+    else return;
+    if (file < 0 || file > 7 || rank < 0 || rank > 7) return;
+    boardFocus = FILES[file] + (rank + 1);
+    const boardEl = $('gr-board');
+    if (!boardEl) return;
+    boardEl.querySelectorAll('.sq').forEach((el) => {
+      el.tabIndex = el.dataset.square === boardFocus ? 0 : -1;
+    });
+    const cell = boardEl.querySelector(`.sq[data-square="${boardFocus}"]`);
+    if (cell) cell.focus();
+  }
+
   // Draw one arrow per item: [{ uci, color }]. Best move is green.
   function drawArrows(list) {
     const svg = $('gr-arrows');
@@ -572,6 +608,9 @@
   function renderReviewBoard() {
     const boardEl = $('gr-board');
     if (!boardEl || !state.analysis) return;
+    // The board is drawn again below. Keep the keyboard focus where it was.
+    const active = document.activeElement;
+    const keepFocus = active && active.dataset && boardEl.contains(active) ? active.dataset.square : '';
     const analysis = state.analysis;
     const trying = !!state.tryInfo;
     const game = displayedGame();
@@ -594,6 +633,7 @@
         const sq = document.createElement('div');
         sq.className = 'sq ' + ((r + c) % 2 === 0 ? 'light' : 'dark');
         sq.dataset.square = square;
+        sq.tabIndex = square === boardFocus ? 0 : -1;
         if (lastSquares.indexOf(square) !== -1) sq.classList.add('last');
 
         if (piece) {
@@ -632,11 +672,18 @@
         if (state.dots.indexOf(square) !== -1) {
           sq.classList.add(piece ? 'move-cap' : 'move-dot');
         }
+        sq.setAttribute('role', 'button');
+        sq.setAttribute('aria-label', squareLabel(piece, square, state.sel === square, state.dots.indexOf(square) !== -1));
         boardEl.appendChild(sq);
       }
     }
 
     drawArrows(reviewArrows());
+    if (keepFocus) {
+      boardFocus = keepFocus;
+      const again = boardEl.querySelector(`.sq[data-square="${keepFocus}"]`);
+      if (again) again.focus();
+    }
   }
 
   function evalText(position) {
@@ -722,7 +769,8 @@
     const move = state.analysis.moves[state.ply - 1];
     const tag = LABELS[move.cls] || LABELS.good;
     const played = move.color === 'w' ? `${move.moveNumber}. ${move.san}` : `${move.moveNumber}... ${move.san}`;
-    label.textContent = `${played} — ${tag.text}` + (move.bestSan && move.cls !== 'best' ? `. Best was ${move.bestSan}.` : '.');
+    const other = move.bestSan && move.bestSan !== move.san ? `. Best was ${move.bestSan}.` : '.';
+    label.textContent = `${played} — ${tag.text}` + other;
   }
 
   function renderReview() {
@@ -760,9 +808,15 @@
 
   function handleBoardClick(event) {
     if (!state.analysis || state.trying) return;
+    // After a failed check, wait for the reset button instead of guessing.
+    if (state.tryInfo && !state.tryResult) {
+      tryNote('Press "Back to the game" before you try another move.', true);
+      return;
+    }
     const cell = event.target && event.target.closest ? event.target.closest('.sq') : null;
     if (!cell || !cell.dataset) return;
     const square = cell.dataset.square;
+    boardFocus = square;
     const game = displayedGame();
     if (!game) return;
 
@@ -783,10 +837,60 @@
     renderReviewBoard();
   }
 
+  // Keyboard use of the board: arrows move the focus, Enter picks or moves.
+  function handleBoardKey(event) {
+    if (!on('page-game-review')) return;
+    const cell = event.target && event.target.closest ? event.target.closest('.sq') : null;
+    if (!cell || !cell.dataset) return;
+    const square = cell.dataset.square;
+    if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
+      event.preventDefault();
+      event.stopPropagation();
+      handleBoardClick({ target: cell });
+      // The board is drawn again, so put the focus back on the same square.
+      const boardEl = $('gr-board');
+      const next = boardEl && boardEl.querySelector(`.sq[data-square="${square}"]`);
+      if (next) next.focus();
+      return;
+    }
+    if (event.key === 'Escape') {
+      if (!state.tryInfo) return;
+      event.preventDefault();
+      event.stopPropagation();
+      clearTry();
+      renderReviewBoard();
+      const boardEl = $('gr-board');
+      const next = boardEl && boardEl.querySelector(`.sq[data-square="${square}"]`);
+      if (next) next.focus();
+      return;
+    }
+    if (event.key.indexOf('Arrow') === 0) {
+      event.preventDefault();
+      event.stopPropagation();
+      stepBoardFocus(square, event.key);
+    }
+  }
+
+  // The move number under a point of the graph.
+  function graphPlyAt(event) {
+    const svg = $('gr-graph');
+    if (!svg || !state.analysis) return null;
+    const box = svg.getBoundingClientRect();
+    if (!box.width) return null;
+    const share = clamp((event.clientX - box.left) / box.width, 0, 1);
+    return Math.round(share * (state.analysis.engines.length - 1));
+  }
+
   function playTryMove(game, from, to) {
     const legal = game.moves({ square: from, verbose: true }).filter((m) => m.to === to)[0];
-    if (!legal) return;
+    if (!legal || !state.analysis) return;
     const basePly = state.ply;
+    const earlier = state.tryInfo;
+    const root = state.analysis.engines[basePly];
+    // A line of try moves starts at the score of the review position. Each
+    // later move is compared with the position it came from, not the old ply.
+    const baseCp = earlier && state.tryResult ? state.tryResult.cp : (root ? root.cp : 0);
+    const first = !earlier;
     const mv = game.move({ from, to, promotion: legal.promotion ? 'q' : undefined });
     if (!mv) return;
     state.tryFen = game.fen();
@@ -794,7 +898,9 @@
       san: mv.san,
       uci: mv.from + mv.to + (mv.promotion || ''),
       color: mv.color,
-      basePly
+      basePly,
+      baseCp,
+      first
     };
     state.tryResult = null;
     state.sel = null;
@@ -832,7 +938,7 @@
       state.tryResult = { bestUci: res.uci || '', replySan, cp: res.cp };
     } catch (e) {
       state.tryResult = null;
-      tryNote('The engine could not check that move. Try another one.', true);
+      tryNote('The engine could not check that move. Press "Back to the game" and try again.', true);
     } finally {
       state.trying = false;
       renderReviewBoard();
@@ -843,17 +949,14 @@
   function describeTry() {
     const info = state.tryInfo;
     if (!info || !state.analysis) return;
-    const before = state.analysis.engines[info.basePly];
     const move = state.analysis.moves[info.basePly];
-    const bestSan = (move && move.bestSan) || '';
+    const bestSan = info.first ? ((move && move.bestSan) || '') : '';
     const mover = info.color === 'w' ? 'White' : 'Black';
     // The engine score is from White's side, so flip it for a Black move.
     const share = (cp) => Math.round(info.color === 'w' ? winChance(cp) : 100 - winChance(cp));
-    let text = `You tried ${info.san}.`;
+    let text = info.first ? `You tried ${info.san}.` : `Then ${info.san}.`;
     if (state.tryResult) {
-      const pctBefore = before ? share(before.cp) : null;
-      const pctAfter = share(state.tryResult.cp);
-      if (pctBefore !== null) text += ` ${mover}'s winning chance: ${pctBefore}% to ${pctAfter}%.`;
+      text += ` ${mover}'s winning chance: ${share(info.baseCp)}% to ${share(state.tryResult.cp)}%.`;
       if (state.tryResult.replySan) text += ` The engine would answer ${state.tryResult.replySan} (green).`;
     }
     if (bestSan) text += ` The review's best move here was ${bestSan}.`;
@@ -875,7 +978,7 @@
     return pawns.toFixed(1) + ' pawns';
   }
 
-  function consequenceText(move, sideName) {
+  function consequenceText(move) {
     const before = Math.round(move.wpBefore);
     const after = Math.round(move.wpAfter);
     let base;
@@ -899,6 +1002,7 @@
     const phases = analysis.phases[side];
 
     const worst = mine
+      .filter((m) => m.bestUci && m.bestUci !== m.uci)
       .filter((m) => m.cpLoss >= 100 || m.cls === 'blunder' || m.cls === 'mistake')
       .sort((a, b) => b.wpLoss - a.wpLoss || b.cpLoss - a.cpLoss)
       .slice(0, 3)
@@ -913,7 +1017,7 @@
         wpBefore: move.wpBefore,
         wpAfter: move.wpAfter,
         cls: move.cls,
-        consequence: consequenceText(move, sideName),
+        consequence: consequenceText(move),
         reason: `You played ${move.san}. The engine wanted ${move.bestSan || 'another move'}. `
           + `Your winning chance fell from ${Math.round(move.wpBefore)}% to ${Math.round(move.wpAfter)}%.`
       }));
@@ -1141,6 +1245,9 @@
   // Turn one blunder into a puzzle on the practice board.
   function tryBlunder(item) {
     if (!item || !item.fen || !item.bestUci) return;
+    // The practice board has its own engine, so let this one go.
+    clearTry();
+    stopEngine();
     if (typeof window.openFeature === 'function') window.openFeature('mistakes');
     if (typeof window.showMistakes === 'function') {
       window.showMistakes([{
@@ -1480,7 +1587,17 @@
     renderReviewBoard();
   };
   const reviewBoardEl = $('gr-board');
-  if (reviewBoardEl) reviewBoardEl.addEventListener('click', handleBoardClick);
+  if (reviewBoardEl) {
+    reviewBoardEl.addEventListener('click', handleBoardClick);
+    reviewBoardEl.addEventListener('keydown', handleBoardKey);
+  }
+  const graphEl = $('gr-graph');
+  if (graphEl) {
+    graphEl.addEventListener('click', (event) => {
+      const ply = graphPlyAt(event);
+      if (ply !== null) goToPly(ply);
+    });
+  }
   window.grLoadChessCom = loadChessComGames;
   window.grToggleArrows = () => {
     state.arrows = !state.arrows;
