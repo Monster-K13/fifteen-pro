@@ -1530,7 +1530,8 @@ let voiceOn = true;
 try { voiceOn = localStorage.getItem('kw-voice') !== 'off'; } catch (e) {}
 let mentorAudio = null;
 let mentorVoice = null;
-let mentorVoiceIsMale = false;   // false when the device has no male English voice
+// The deepest setting a browser voice still reads clearly at. 1 is the normal pitch.
+const MENTOR_PITCH = 0.5;
 
 function pickMentorVoice() {
   if (!('speechSynthesis' in window)) return;
@@ -1545,17 +1546,20 @@ function pickMentorVoice() {
   // A natural or neural voice sounds like a person. The plain ones sound like a robot.
   const natural = v => /natural|neural|online|premium|enhanced|siri|google/i.test(v.name);
   const isMale = v => /male|david|daniel|george|mark|guy|ryan|ravi|prabhat|arthur|fred|thomas|oliver|alex|eric|christopher|roger|steffan|james|andrew|brian|tom/i.test(v.name) && !/female/i.test(v.name);
-  // The mentor is male, so a male English voice comes first, natural ones before the rest.
+  // Voices that already sound low and heavy. These come first for the deep mentor.
+  const deep = v => /deep|low|bass|dark|gordon|rishi|aaron|david|daniel|george|oliver|arthur|thomas|alex/i.test(v.name) && !/female/i.test(v.name);
+  // The mentor is male, so a male English voice comes first, the deepest ones before the rest.
   const men = english.filter(isMale);
   mentorVoice =
+    men.find(deep) ||
     men.find(natural) ||
     men.find(v => /en-(GB|US|IN)/i.test(v.lang)) ||
     men[0] ||
-    // No male English voice: use the best English voice and make it a little deeper.
+    // No male English voice: use the best English voice and make it much deeper.
+    english.find(deep) ||
     english.find(natural) ||
     english.find(v => /en-(GB|US|IN)/i.test(v.lang)) ||
     english[0] || null;
-  mentorVoiceIsMale = !!(mentorVoice && isMale(mentorVoice));
 }
 if ('speechSynthesis' in window) {
   pickMentorVoice();
@@ -1581,7 +1585,7 @@ function speakWithBrowser(text) {
     if (mentorVoice) u.voice = mentorVoice;
     // English even when the device offers no voice at all, so the words are not read wrong.
     u.lang = mentorVoice ? mentorVoice.lang : 'en-US';
-    u.pitch = mentorVoiceIsMale ? 1 : 0.85;   // a little deeper when the voice is not male
+    u.pitch = MENTOR_PITCH;   // the lowest setting the voice still reads clearly at
     u.rate = 1;      // normal talking speed
     u.volume = 1;
     speechSynthesis.speak(u);
