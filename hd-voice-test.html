@@ -58,6 +58,7 @@
   const setStatus = t => { $('status').textContent = t; };
 
   $('load').addEventListener('click', async () => {
+    hd.unlock();            // start the player inside the tap, so iPhone allows it later
     $('load').disabled = true;
     try {
       await hd.load(p => setStatus('Downloading voice… ' + p + '%'));

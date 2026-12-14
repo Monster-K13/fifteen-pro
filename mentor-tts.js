@@ -18,12 +18,33 @@ let loading = null;    // the promise while the model loads
 let audioEl = null;    // the player for the line being spoken
 let url = null;        // the object URL to free
 let line = 0;          // goes up with every new line, so an old line cannot talk
+let ctx = null;        // the sound player that iPhone allows after a tap
+let source = null;     // the sound now playing through ctx
 
 const hd = {
   cfg: CFG,
 
   // True once the model has loaded and can speak.
   get ready() { return !!tts; },
+
+  // Use a player that was already started inside a tap. iPhone then allows it to speak.
+  useContext(c) { if (c) ctx = c; },
+
+  // Call this inside a tap. iPhone only lets a page play sound that follows a tap,
+  // so the player is started here, long before the first line is ready.
+  unlock() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!ctx) ctx = new AC();
+      if (ctx.state === 'suspended') ctx.resume();
+      const silent = ctx.createBuffer(1, 1, ctx.sampleRate);   // one silent sample
+      const s = ctx.createBufferSource();
+      s.buffer = silent;
+      s.connect(ctx.destination);
+      s.start(0);
+    } catch (e) { /* no player on this device, so the audio element is used instead */ }
+  },
 
   // Load the model. onProgress gets a number from 0 to 100.
   // The browser keeps the files in its cache, so later loads are quick and quiet.
@@ -69,6 +90,24 @@ const hd = {
       const audio = await tts.generate(String(text), { voice: CFG.voice, speed: CFG.speed });
       if (mine !== line) return;   // stopped while the model was still working
       const blob = audio.toBlob ? audio.toBlob() : new Blob([audio], { type: 'audio/wav' });
+
+      // First choice: the unlocked player, because iPhone Safari allows it after a tap.
+      if (ctx && ctx.state !== 'closed') {
+        try {
+          if (ctx.state === 'suspended') await ctx.resume();
+          const data = await blob.arrayBuffer();
+          const decoded = await ctx.decodeAudioData(data);
+          if (mine !== line) return;
+          source = ctx.createBufferSource();
+          source.buffer = decoded;
+          source.connect(ctx.destination);
+          source.onended = () => { if (mine === line) hd.stop(); };
+          source.start(0);
+          return;
+        } catch (e) { /* fall through to the audio element below */ }
+      }
+
+      // Second choice: a plain audio element, for browsers without a player here.
       url = URL.createObjectURL(blob);
       audioEl = new Audio(url);
       audioEl.addEventListener('ended', hd.stop);
@@ -81,6 +120,11 @@ const hd = {
   // Stop the current line and free its memory.
   stop() {
     line++;
+    if (source) {
+      try { source.onended = null; source.stop(); } catch (e) {}
+      try { source.disconnect(); } catch (e) {}
+      source = null;
+    }
     if (audioEl) {
       try { audioEl.pause(); } catch (e) {}
       audioEl = null;
