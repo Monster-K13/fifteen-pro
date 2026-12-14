@@ -1540,23 +1540,9 @@ const IS_APPLE_WEBKIT = /iP(hone|ad|od)/.test(navigator.userAgent) ||
 const MENTOR_PITCH = IS_APPLE_WEBKIT ? 0.7 : 0.55;   // 1 is the normal pitch
 const MENTOR_RATE = IS_APPLE_WEBKIT ? 0.95 : 1;      // normal talking speed
 
-// ===== Optional free HD voice (Kokoro, runs in this browser) =====
+// ===== Optional free HD voice (Kokoro, runs in a worker) =====
 let hdVoice = null;
 const HD_BTN_TEXT = 'Enable HD voice (80 MB, one time)';
-
-// iPhone Safari lets a page play sound only when it starts close to a tap, and the
-// HD voice is ready long after the tap. So the sound player is started inside every tap.
-let hdAudioCtx = null;
-function unlockHD() {
-  try {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    if (!hdAudioCtx || hdAudioCtx.state === 'closed') hdAudioCtx = new AC();
-    if (hdAudioCtx.state === 'suspended') hdAudioCtx.resume();
-    if (hdVoice && hdVoice.useContext) hdVoice.useContext(hdAudioCtx);
-  } catch (e) { /* no player here, so the audio element is used instead */ }
-}
-['pointerdown', 'touchend', 'keydown'].forEach(t => document.addEventListener(t, unlockHD, true));
 
 // Every mentor panel has its own copy of the button, so keep them all the same.
 function hdButtons() { return document.querySelectorAll('.hd-voice-btn'); }
@@ -1569,15 +1555,15 @@ function updateHDVoiceButtons() {
 }
 
 async function enableHDVoice(btn) {
-  unlockHD();                        // this tap starts the sound player
   const setText = t => hdButtons().forEach(b => { b.textContent = t; });
   try {
     hdButtons().forEach(b => { b.disabled = true; });
     setText('Downloading voice… 0%');
     const mod = await import('./mentor-tts.js');
     hdVoice = mod.hd;
-    await hdVoice.load(p => setText('Downloading voice… ' + p + '%'));
-    if (hdVoice.useContext) hdVoice.useContext(hdAudioCtx);
+    hdVoice.enabled = true;
+    // The worker reports progress as 0 to 1, so turn it into a percent.
+    await hdVoice.load(p => setText('Downloading voice… ' + (p <= 1 ? Math.round(p * 100) : Math.round(p)) + '%'));
     try { localStorage.setItem('kw-hd-voice', 'on'); } catch (e) {}
     setText('HD voice on');
     setTimeout(updateHDVoiceButtons, 1200);   // put the button away once the voice is ready
@@ -1590,13 +1576,11 @@ async function enableHDVoice(btn) {
   }
 }
 
-// A reload with HD voice on loads it quietly. The browser cache makes this quick.
+// A reload with HD voice on must not download the model again. This imports only
+// the small wrapper and never calls load().
 try {
   if (localStorage.getItem('kw-hd-voice') === 'on') {
-    import('./mentor-tts.js')
-      .then(m => { hdVoice = m.hd; return hdVoice.load(); })
-      .then(() => { hdVoice.useContext(hdAudioCtx); updateHDVoiceButtons(); })
-      .catch(() => { hdVoice = null; updateHDVoiceButtons(); });
+    import('./mentor-tts.js').then(m => { hdVoice = m.hd; hdVoice.enabled = true; });
   }
 } catch (e) {}
 

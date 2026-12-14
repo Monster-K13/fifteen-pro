@@ -1,136 +1,115 @@
-// Optional free HD voice for the mentor.
-// The Kokoro model runs inside the browser, so there is no server, no API key and no cost.
-// The module and the model come from public CDNs. Nothing downloads until the user asks.
-// API used: KokoroTTS.from_pretrained(model, { dtype, device, progress_callback })
-// and tts.generate(text, { voice, speed }) from kokoro-js 1.2.1.
-
+// mentor-tts.js — free in-browser mentor voice (Kokoro, Apache-2.0), runs in a Web Worker.
+// Same API as before: hd.load(onProgress), hd.say(text, onFail), hd.stop(), hd.ready, hd.cfg
+// New: hd.enabled (set true after the user opts in), hd.dispose() frees memory.
+const MODEL = "onnx-community/Kokoro-82M-v1.0-ONNX";
 const CFG = {
-  module: 'https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm',
-  model: 'onnx-community/Kokoro-82M-v1.0-ONNX',
-  dtype: 'q8',              // the small model, about 80 MB
-  device: 'wasm',
-  voice: 'am_fenrir',       // a deep male American voice
-  speed: 1.0                // 1 is normal talking speed
+  voice: "bm_george",
+  speed: 0.95,
+  playbackRate: 0.94,   // below 1 = deeper voice
+  maxChars: 240,        // longer lines use the basic voice (keeps phones smooth)
+  idleMs: 60000,        // free the model after 60 s of silence
 };
 
-let tts = null;        // the loaded model
-let loading = null;    // the promise while the model loads
-let audioEl = null;    // the player for the line being spoken
-let url = null;        // the object URL to free
-let line = 0;          // goes up with every new line, so an old line cannot talk
-let ctx = null;        // the sound player that iPhone allows after a tap
-let source = null;     // the sound now playing through ctx
+let worker = null, loadPromise = null, ticket = 0, current = null, idleTimer = null, nextId = 1;
+let onProgress = null;
+const pending = new Map();
 
-const hd = {
+function lowMemoryDevice() {
+  return typeof navigator.deviceMemory === "number" && navigator.deviceMemory <= 2;
+}
+
+function spawn() {
+  worker = new Worker(new URL("./mentor-tts-worker.js", import.meta.url), { type: "module" });
+  worker.onmessage = (e) => {
+    const m = e.data;
+    if (m.type === "progress" && onProgress) onProgress(m.value);
+    else if (m.type === "audio" || m.type === "error") {
+      const p = pending.get(m.id);
+      if (p) { pending.delete(m.id); m.type === "audio" ? p.resolve(m.wav) : p.reject(new Error(m.message)); }
+    }
+  };
+  worker.onerror = () => { hd.dispose(); };
+}
+
+function resetIdle() {
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => hd.dispose(), CFG.idleMs);
+}
+
+export const hd = {
+  ready: false,
+  enabled: false,
   cfg: CFG,
 
-  // True once the model has loaded and can speak.
-  get ready() { return !!tts; },
-
-  // Use a player that was already started inside a tap. iPhone then allows it to speak.
-  useContext(c) { if (c) ctx = c; },
-
-  // Call this inside a tap. iPhone only lets a page play sound that follows a tap,
-  // so the player is started here, long before the first line is ready.
-  unlock() {
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      if (!ctx) ctx = new AC();
-      if (ctx.state === 'suspended') ctx.resume();
-      const silent = ctx.createBuffer(1, 1, ctx.sampleRate);   // one silent sample
-      const s = ctx.createBufferSource();
-      s.buffer = silent;
-      s.connect(ctx.destination);
-      s.start(0);
-    } catch (e) { /* no player on this device, so the audio element is used instead */ }
-  },
-
-  // Load the model. onProgress gets a number from 0 to 100.
-  // The browser keeps the files in its cache, so later loads are quick and quiet.
-  async load(onProgress) {
-    if (tts) { if (onProgress) onProgress(100); return; }
-    if (loading) return loading;
-    loading = (async () => {
-      const { KokoroTTS } = await import(CFG.module);
-      // The model comes as a few files. Add up the bytes that arrived.
-      const got = new Map();
-      const total = new Map();
-      let last = 0;
-      const progress_callback = (info) => {
-        try {
-          if (!info || info.status !== 'progress' || !info.total) return;
-          got.set(info.file, info.loaded || 0);
-          total.set(info.file, info.total);
-          let a = 0, b = 0;
-          total.forEach((t, f) => { a += got.get(f) || 0; b += t; });
-          const pct = b ? Math.min(99, Math.round((a / b) * 100)) : 0;
-          // Some files are only known once they start, so the number can jump. Never go back.
-          if (pct > last) last = pct;
-          if (onProgress) onProgress(last);
-        } catch (e) { /* progress is only a hint, so a bad report is ignored */ }
-      };
-      tts = await KokoroTTS.from_pretrained(CFG.model, {
-        dtype: CFG.dtype,
-        device: CFG.device,
-        progress_callback
+  load(progressCb) {
+    if (hd.ready) return Promise.resolve();
+    if (lowMemoryDevice()) return Promise.reject(new Error("Not enough memory on this device"));
+    onProgress = progressCb || null;
+    if (!loadPromise) {
+      spawn();
+      loadPromise = new Promise((resolve, reject) => {
+        const w = worker;
+        const prev = w.onmessage;
+        w.onmessage = (e) => {
+          if (e.data.type === "ready") { hd.ready = true; w.onmessage = prev; resetIdle(); resolve(); }
+          else if (e.data.type === "error" && e.data.id === undefined) { loadPromise = null; hd.dispose(); reject(new Error(e.data.message)); }
+          else prev(e);
+        };
+        w.postMessage({ type: "load", model: MODEL });
       });
-      if (onProgress) onProgress(100);
-    })().finally(() => { loading = null; });
-    return loading;
-  },
-
-  // Speak one line. onFail runs when HD speech cannot start, so the caller
-  // can fall back to the browser voice.
-  async say(text, onFail) {
-    if (!tts) { if (onFail) onFail(); return; }
-    hd.stop();                 // never two voices at once
-    const mine = line;
-    try {
-      const audio = await tts.generate(String(text), { voice: CFG.voice, speed: CFG.speed });
-      if (mine !== line) return;   // stopped while the model was still working
-      const blob = audio.toBlob ? audio.toBlob() : new Blob([audio], { type: 'audio/wav' });
-
-      // First choice: the unlocked player, because iPhone Safari allows it after a tap.
-      if (ctx && ctx.state !== 'closed') {
-        try {
-          if (ctx.state === 'suspended') await ctx.resume();
-          const data = await blob.arrayBuffer();
-          const decoded = await ctx.decodeAudioData(data);
-          if (mine !== line) return;
-          source = ctx.createBufferSource();
-          source.buffer = decoded;
-          source.connect(ctx.destination);
-          source.onended = () => { if (mine === line) hd.stop(); };
-          source.start(0);
-          return;
-        } catch (e) { /* fall through to the audio element below */ }
-      }
-
-      // Second choice: a plain audio element, for browsers without a player here.
-      url = URL.createObjectURL(blob);
-      audioEl = new Audio(url);
-      audioEl.addEventListener('ended', hd.stop);
-      await audioEl.play().catch(() => { if (onFail) onFail(); });
-    } catch (e) {
-      if (mine === line && onFail) onFail();
     }
+    return loadPromise;
   },
 
-  // Stop the current line and free its memory.
+  dispose() {
+    clearTimeout(idleTimer);
+    if (worker) { worker.terminate(); worker = null; }
+    pending.forEach((p) => p.reject(new Error("stopped")));
+    pending.clear();
+    hd.ready = false; loadPromise = null;
+  },
+
   stop() {
-    line++;
-    if (source) {
-      try { source.onended = null; source.stop(); } catch (e) {}
-      try { source.disconnect(); } catch (e) {}
-      source = null;
-    }
-    if (audioEl) {
-      try { audioEl.pause(); } catch (e) {}
-      audioEl = null;
-    }
-    if (url) { URL.revokeObjectURL(url); url = null; }
-  }
-};
+    ticket++;
+    if (current) { current.pause(); current = null; }
+  },
 
-export { hd };
+  async say(text, onFail) {
+    const clean = String(text).trim();
+    if (!hd.ready) {
+      if (hd.enabled && !loadPromise) hd.load().catch(() => {});   // wake the model for the next line
+      if (onFail) onFail();
+      return;
+    }
+    if (clean.length > CFG.maxChars) { if (onFail) onFail(); return; }
+    const my = ++ticket;
+    if (current) { current.pause(); current = null; }
+    clearTimeout(idleTimer);
+    const parts = clean.match(/[^.!?…]+[.!?…]*/g) || [clean];
+    try {
+      for (const part of parts) {
+        const piece = part.trim();
+        if (!piece) continue;
+        const wav = await new Promise((resolve, reject) => {
+          const id = nextId++;
+          pending.set(id, { resolve, reject });
+          worker.postMessage({ type: "say", id, text: piece, voice: CFG.voice, speed: CFG.speed });
+        });
+        if (my !== ticket) return;
+        const url = URL.createObjectURL(new Blob([wav], { type: "audio/wav" }));
+        await new Promise((resolve) => {
+          const el = new Audio(url);
+          el.preservesPitch = false; el.mozPreservesPitch = false; el.webkitPreservesPitch = false;
+          el.playbackRate = CFG.playbackRate;
+          current = el;
+          el.onended = el.onerror = () => { URL.revokeObjectURL(url); resolve(); };
+          el.play().catch(resolve);
+        });
+        if (my !== ticket) return;
+      }
+      resetIdle();
+    } catch (e) {
+      if (my === ticket && onFail) onFail();
+    }
+  },
+};
