@@ -1,0 +1,181 @@
+/* KnightsWatch FRESH premium layout. Load AFTER royal.css. Only CSS: no JS/markup changes. */
+:root{--rad:20px;--ease:cubic-bezier(.2,.7,.2,1)}
+body{padding:0 0 calc(40px + env(safe-area-inset-bottom));justify-content:flex-start}
+body::before{content:"";position:fixed;inset:0;z-index:-1;opacity:.05;pointer-events:none;
+  background:conic-gradient(#E8DCC4 25%,transparent 0 50%,#E8DCC4 0 75%,transparent 0) 0 0/96px 96px}
+.page{padding:16px clamp(16px,4vw,32px) 24px}
+
+/* glass top bar */
+.dash-header{position:sticky;top:0;z-index:20;margin:0 calc(-1*clamp(16px,4vw,32px)) 22px;padding:calc(14px + env(safe-area-inset-top)) clamp(16px,4vw,32px) 14px;
+  background:rgba(14,32,22,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--gold-line)}
+.dash-brand{font-family:var(--royal-serif);font-size:1.35rem;letter-spacing:.01em}
+.btn-logout{border-radius:999px;border-color:rgba(255,107,107,.7)}
+.dash-email{font-size:.85rem}
+
+/* stats */
+.stat-grid{gap:14px;margin-bottom:22px}
+.stat-card{border-radius:var(--rad);padding:18px 20px}
+.stat-card strong{font-size:2.1rem;font-weight:700}
+.stat-label{font-size:.72rem}
+
+/* feature grid */
+#page-dashboard .feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+#page-dashboard .feature-card{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;gap:10px;text-align:left;
+  min-height:210px;padding:24px;border-radius:var(--rad);color:var(--text);cursor:pointer;
+  transition:transform .35s var(--ease),border-color .35s var(--ease),box-shadow .35s var(--ease);
+  animation:rise .6s var(--ease) both}
+#page-dashboard .feature-card:nth-child(2){animation-delay:.06s}
+#page-dashboard .feature-card:nth-child(3){animation-delay:.12s}
+#page-dashboard .feature-card:nth-child(4){animation-delay:.18s}
+#page-dashboard .feature-card:nth-child(5){animation-delay:.24s}
+#page-dashboard .feature-card:nth-child(6){animation-delay:.3s}
+#page-dashboard .feature-card:hover{transform:translateY(-4px);border-color:rgba(217,180,90,.65);box-shadow:0 26px 50px -24px rgba(4,12,8,.95),0 0 0 1px rgba(217,180,90,.2)}
+#page-dashboard .feature-card.hero{grid-column:span 2;min-height:210px;
+  background:radial-gradient(120% 140% at 100% 0%,rgba(139,92,246,.28),transparent 55%),linear-gradient(180deg,#1E4030,#12281D)}
+#page-dashboard .feature-card::after{content:"";position:absolute;right:-18px;bottom:-30px;width:150px;height:150px;border-radius:50%;
+  border:1px solid rgba(217,180,90,.14);box-shadow:0 0 0 22px rgba(217,180,90,.04);pointer-events:none}
+.feature-icon{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;font-size:1.5rem;color:var(--gold-2);
+  background:rgba(217,180,90,.1);border:1px solid rgba(217,180,90,.45);font-family:"NW Pieces",serif}
+.feature-card h4{font-family:var(--royal-serif);font-size:1.3rem;font-weight:700;letter-spacing:-.01em;color:var(--sand)}
+.feature-card p{font-size:.95rem;line-height:1.5;color:#B9C2B2}
+.feature-cta{margin-top:auto;display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;
+  background:rgba(217,180,90,.12);border:1px solid rgba(217,180,90,.4);color:var(--gold-2)!important;font-size:.78rem;font-weight:800;letter-spacing:.06em}
+#page-dashboard .feature-card:last-child{grid-column:1/-1;min-height:0}
+#review-games-btn{display:inline-flex!important;align-items:center;min-height:36px;margin-top:auto;font-size:.78rem!important;color:var(--gold-2)!important}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* inner pages */
+.back-btn{border-radius:999px;border:1px solid var(--gold-line);background:rgba(232,220,196,.06);color:var(--sand)}
+.daily-box{border-radius:24px;border-top:3px solid var(--gold);background:linear-gradient(180deg,rgba(26,52,38,.95),rgba(14,32,22,.95))}
+.daily-head h3,.mc-lessons-head h3{font-family:var(--royal-serif);font-size:1.4rem;font-weight:700}
+.dot{width:32px;height:32px;background:rgba(232,220,196,.06);border:1.5px solid rgba(217,180,90,.35);color:#A8B2A3}
+.dot.solved{background:linear-gradient(180deg,var(--gold-2),var(--gold));color:var(--gold-ink);box-shadow:0 0 18px rgba(217,180,90,.45)}
+.icon-btn{border-radius:999px;border-color:var(--gold-line);background:rgba(232,220,196,.06)}
+.legend-card{border-radius:var(--rad);transition:transform .3s var(--ease),border-color .3s var(--ease)}
+.legend-card:hover{transform:translateY(-3px)}
+.legend-avatar,.legend-icon{border:1px solid rgba(217,180,90,.5)}
+.board-label{letter-spacing:.14em;color:var(--gold-2)}
+.board-stage{border-radius:var(--rad)}
+
+/* auth + paywall */
+#page-signup,#page-login,#page-paywall{max-width:440px;text-align:center}
+.auth-box{border-radius:28px;padding:28px 24px}
+.logo{font-size:1.9rem}
+.btn-unlock{border-radius:999px;text-transform:none;letter-spacing:.01em}
+.btn,.btn-google{border-radius:999px}
+
+/* tablet and phone */
+@media (max-width:900px){
+  #page-dashboard .feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #page-dashboard .feature-card.hero{grid-column:span 2}
+  .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .daily-body{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+  #page-dashboard .feature-grid{grid-template-columns:1fr}
+  #page-dashboard .feature-card,#page-dashboard .feature-card.hero{grid-column:auto;min-height:0}
+  .dash-actions{width:100%;justify-content:space-between}
+}
+@media (prefers-reduced-motion:reduce){#page-dashboard .feature-card{animation:none}}
+
+/* =====================================================
+   NEW SCREENS ADDED AFTER THE ZIP (Game Review, Legends
+   lesson pages, the review boards and the recap page).
+   These screens exist only in the repo, so they are not
+   in the zip. They go last so they win over the base skin.
+   ===================================================== */
+
+/* serif headings, same as the older pages */
+#page-game-review .feature-hero h2,
+#page-legends h3, #page-legends .mc-lessons-head h3,
+#page-feature .feature-hero h2,
+.gr-card h3, .gr-block h4,
+.rc-title, .rc-h3, .rc-end-title,
+.mistake-bank h3, .lesson-card h5 {
+  font-family: var(--royal-serif);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* gold hairline panels with the same radius as the dashboard cards */
+#page-game-review .gr-card,
+#page-game-review .gr-block,
+#page-game-review .gr-blunder,
+#page-legends .mascot-panel,
+#page-recap .rc-panel {
+  border-radius: var(--rad);
+  border: 1px solid var(--line-soft);
+  padding: 18px;
+}
+#page-game-review .gr-card { gap: 12px; }
+#page-game-review .feature-hero { border-radius: var(--rad); padding: 22px; }
+#page-game-review .gr-evalbar,
+#page-game-review .gr-bar,
+#page-game-review .gr-graph { border: 1px solid var(--gold-line); }
+
+/* review boards, mistakes and move lists: rounded cards + pill rows */
+#page-game-review .gr-move,
+#page-game-review .bank-row,
+#page-feature .blunder-box,
+#page-feature .game-row,
+#page-feature .lesson-btn { border-radius: 14px; }
+#page-game-review .gr-seg-btn,
+#page-game-review .gr-nav .icon-btn,
+#page-feature .bank-fill { border-radius: 999px; min-height: 44px; }
+#page-game-review .gr-tag,
+#page-feature .bank-tag,
+#page-feature .blunder-tag,
+#page-feature .game-res { border-color: rgba(217,180,90,.45); color: var(--gold-2); }
+#page-game-review .gr-save-note {
+  border-radius: 14px; border-color: rgba(217,180,90,.4);
+  background: rgba(217,180,90,.08); color: var(--gold-2);
+}
+#page-game-review .gr-error {
+  border-radius: 14px; border-color: rgba(224,107,63,.55);
+  background: rgba(26,52,38,.96); color: #F0B9A6;
+}
+#page-game-review .gr-bar-fill { background: linear-gradient(90deg, #9C7A2E, var(--gold-2)); }
+#page-game-review .gr-evalbar-white { background: linear-gradient(90deg, var(--antique), var(--sand)); }
+
+/* the Legends lesson pages use the same sand text and gold labels */
+#page-legends .moment-row,
+#page-legends .legend-game-btn,
+#page-feature .feature-mentor { border-radius: 14px; }
+#page-legends .board-label,
+#page-feature .board-label { color: var(--gold-2); }
+
+/* recap page and story */
+#page-recap .rc-panel.accent { border-left: 3px solid var(--gold); }
+#page-recap .rc-badge { border-radius: 999px; }
+#page-recap .rc-field input,
+#page-recap .rc-field select { border-radius: 14px; }
+#recap-story .rc-btn,
+#recap-story .rc-end-actions .rc-btn { border-radius: 999px; }
+
+/* 44px touch targets and 16px body text on the new screens */
+#page-game-review .gr-move,
+#page-game-review .gr-seg-btn,
+#page-game-review .gr-nav .icon-btn,
+#page-feature .bank-row,
+#page-feature .lesson-btn { min-height: 44px; }
+#page-game-review .gr-note,
+#page-legends p,
+#page-recap .rc-sub { font-size: 1rem; line-height: 1.55; }
+
+/* no sideways scroll at any width */
+#page-game-review, #page-legends, #page-feature, #page-recap,
+#page-game-review .gr-card, #page-game-review .gr-review-grid,
+#page-recap .rc-panel, #page-legends .mc-play { max-width: 100%; min-width: 0; }
+#page-game-review .gr-pgn, #page-game-review .gr-input,
+#page-legends .mc-play > * { min-width: 0; }
+
+@media (max-width: 560px){
+  #page-game-review .gr-card,
+  #page-recap .rc-panel { padding: 14px; }
+}
+@media (prefers-reduced-motion: reduce){
+  #page-game-review *, #page-legends *, #page-recap *, #recap-story * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

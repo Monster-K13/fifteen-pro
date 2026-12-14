@@ -1,0 +1,96 @@
+/* KnightsWatch ROYAL theme.
+   Load AFTER the page's own <style> and BEFORE fresh.css.
+   This file holds colours, type and focus rings only. Layout is in fresh.css. */
+
+:root {
+  /* deep forest */
+  --bg: #0B1A12; --panel: #0E2016; --panel-2: #12281D; --panel-3: #1A3426;
+  --line: #24402F; --line-soft: rgba(217, 180, 90, 0.16);
+
+  /* gold */
+  --gold: #D9B45A; --gold-2: #F0D98C; --gold-ink: #0B1A12;
+  --gold-line: rgba(217, 180, 90, 0.28);
+
+  /* sand */
+  --sand: #F3EBD8; --antique: #E8DCC4; --text: #F3EBD8; --muted: #A8B2A3;
+
+  /* focus ring: purple, focus only */
+  --focus: #8B5CF6;
+
+  --royal-serif: "Fraunces", Georgia, "Times New Roman", serif;
+  --royal-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+html { background: var(--bg); }
+
+body {
+  background: radial-gradient(120% 90% at 50% 0%, #1A3426 0%, #0B1A12 58%, #08120C 100%) fixed;
+  color: var(--text);
+}
+
+::selection { background: rgba(217, 180, 90, 0.3); color: var(--sand); }
+
+/* Serif headings and brand marks */
+h1, h2, h3, h4, h5,
+.logo, .dash-brand, .price, .paywall-title,
+.rc-title, .rc-headline, .rc-end-title, .rc-end-title,
+.mc-lessons-head h3, .feature-hero h2 {
+  font-family: var(--royal-serif);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* Purple focus rings, nothing else uses purple */
+:focus-visible,
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--gold); }
+
+/* Gold hairline panels, same skin on every card */
+.auth-box, .paywall-box,
+.stat-card, .feature-card, .feature-hero, .daily-box,
+.mascot-panel, .mascot-frame,
+.legend-card, .lesson-card, .lesson-btn,
+.game-row, .blunder-box, .bank-row, .mistake-bank,
+.gr-card, .gr-block, .gr-blunder, .gr-mentor-entry,
+.rc-panel {
+  border: 1px solid var(--line-soft);
+  background: linear-gradient(180deg, rgba(26, 52, 38, 0.94), rgba(11, 26, 18, 0.97));
+}
+
+/* Pill buttons */
+.btn, .btn-google, .btn-unlock, .back-btn, .icon-btn {
+  border-radius: 999px;
+}
+
+/* Inputs sit on forest, with a gold edge */
+input, select, textarea {
+  background: #142E21;
+  color: var(--text);
+  border-color: var(--line);
+}
+
+/* The board keeps its classic squares, framed in gold */
+.board {
+  border: 1px solid rgba(217, 180, 90, 0.35);
+  border-radius: 6px;
+  box-shadow: 0 22px 50px -26px rgba(4, 12, 8, 0.95), 0 0 0 5px rgba(11, 26, 18, 0.9);
+}
+
+/* Scrollbars in the royal palette */
+* { scrollbar-color: var(--gold) var(--bg); scrollbar-width: thin; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: rgba(217, 180, 90, 0.5); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: var(--gold); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
