@@ -1530,8 +1530,12 @@ let voiceOn = true;
 try { voiceOn = localStorage.getItem('kw-voice') !== 'off'; } catch (e) {}
 let mentorAudio = null;
 let mentorVoice = null;
-// The deepest setting a browser voice still reads clearly at. 1 is the normal pitch.
-const MENTOR_PITCH = 0.5;
+// iPhone and iPad run every browser on Apple's WebKit engine, and there a very low pitch
+// turns buzzy, so WebKit gets a safer pitch and a slightly slower speed.
+const IS_APPLE_WEBKIT = /iP(hone|ad|od)/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const MENTOR_PITCH = IS_APPLE_WEBKIT ? 0.7 : 0.55;   // 1 is the normal pitch
+const MENTOR_RATE = IS_APPLE_WEBKIT ? 0.95 : 1;      // normal talking speed
 
 function pickMentorVoice() {
   if (!('speechSynthesis' in window)) return;
@@ -1585,8 +1589,8 @@ function speakWithBrowser(text) {
     if (mentorVoice) u.voice = mentorVoice;
     // English even when the device offers no voice at all, so the words are not read wrong.
     u.lang = mentorVoice ? mentorVoice.lang : 'en-US';
-    u.pitch = MENTOR_PITCH;   // the lowest setting the voice still reads clearly at
-    u.rate = 1;      // normal talking speed
+    u.pitch = MENTOR_PITCH;   // the lowest setting the device still reads clearly at
+    u.rate = MENTOR_RATE;
     u.volume = 1;
     speechSynthesis.speak(u);
   });
