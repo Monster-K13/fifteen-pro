@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KnightsWatch · HD voice test</title>
+<style>
+  :root { --forest:#0B1A12; --panel:#12281D; --line:#24402F; --gold:#D9B45A; --sand:#F3EBD8; --muted:#A8B2A3; --focus:#8B5CF6; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--forest); color: var(--sand);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 16px; line-height: 1.55; padding: 20px 16px 40px;
+  }
+  main { max-width: 640px; margin: 0 auto; }
+  h1 { font-size: 1.25rem; margin: 0 0 6px; color: var(--gold); }
+  p.note { color: var(--muted); font-size: 0.95rem; margin: 0 0 18px; }
+  textarea {
+    width: 100%; min-height: 110px; padding: 12px; border-radius: 12px;
+    background: var(--panel); color: var(--sand); border: 1px solid var(--line);
+    font: inherit; resize: vertical;
+  }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  button {
+    min-height: 44px; padding: 10px 16px; border-radius: 999px; cursor: pointer;
+    background: transparent; color: var(--sand); border: 1px solid var(--line);
+    font: inherit; font-weight: 700;
+  }
+  button:hover:not(:disabled) { border-color: var(--gold); color: var(--gold); }
+  button.primary { background: var(--gold); color: #0B1A12; border-color: var(--gold); }
+  button:disabled { opacity: 0.55; cursor: not-allowed; }
+  button:focus-visible, textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  #status { margin-top: 16px; color: var(--muted); font-size: 0.95rem; min-height: 1.5em; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>HD voice test</h1>
+  <p class="note">Kokoro runs inside this browser. The first load downloads about 80 MB, one time. No server and no API key.</p>
+
+  <label for="text" class="note">Line to speak</label>
+  <textarea id="text">Bg5 wins the bishop. Nxe5 drops a pawn, so O-O keeps the king safe. After e8=Q+ the game is over.</textarea>
+
+  <div class="row">
+    <button class="primary" id="load" type="button">Load HD voice</button>
+    <button id="say" type="button" disabled>Speak</button>
+    <button id="stop" type="button" disabled>Stop</button>
+  </div>
+
+  <p id="status" aria-live="polite">Not loaded.</p>
+</main>
+
+<script type="module">
+  import { hd } from './mentor-tts.js';
+
+  const $ = id => document.getElementById(id);
+  const setStatus = t => { $('status').textContent = t; };
+
+  $('load').addEventListener('click', async () => {
+    $('load').disabled = true;
+    try {
+      await hd.load(p => setStatus('Downloading voice… ' + p + '%'));
+      setStatus('HD voice ready.');
+      $('say').disabled = false;
+      $('stop').disabled = false;
+    } catch (e) {
+      setStatus('HD voice failed: ' + (e && e.message ? e.message : 'unknown error'));
+    } finally {
+      $('load').disabled = false;
+    }
+  });
+
+  $('say').addEventListener('click', () => {
+    setStatus('Speaking…');
+    hd.say($('text').value, () => setStatus('HD speech failed. The browser voice would take over here.'));
+  });
+
+  $('stop').addEventListener('click', () => { hd.stop(); setStatus('Stopped.'); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) hd.stop(); });
+  window.addEventListener('pagehide', () => hd.stop());
+</script>
+</body>
+</html>

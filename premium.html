@@ -154,6 +154,9 @@
     .mentor-name span { color: var(--muted); font-weight: 700; letter-spacing: 0.02em; text-transform: none; }
     .voice-toggle { margin-left: 8px; padding: 2px 9px; background: transparent; color: inherit; border: 1px solid rgba(255,255,255,0.25); border-radius: 999px; font-size: 0.85rem; line-height: 1.4; cursor: pointer; vertical-align: middle; }
     .voice-toggle:hover { border-color: rgba(255,255,255,0.5); }
+    /* The optional HD voice button sits next to the voice toggle. 44px tall for a finger. */
+    .hd-voice-btn { margin-left: 8px; margin-top: 6px; min-height: 44px; max-width: 100%; padding: 6px 12px; font-size: 0.8rem; line-height: 1.3; text-align: center; white-space: normal; }
+    .hd-voice-btn[hidden] { display: none; }
     /* One mute button for the whole app, so you can mute on any page. */
     .mute-float {
       position: fixed; right: 12px; bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 80;
@@ -1537,6 +1540,50 @@ const IS_APPLE_WEBKIT = /iP(hone|ad|od)/.test(navigator.userAgent) ||
 const MENTOR_PITCH = IS_APPLE_WEBKIT ? 0.7 : 0.55;   // 1 is the normal pitch
 const MENTOR_RATE = IS_APPLE_WEBKIT ? 0.95 : 1;      // normal talking speed
 
+// ===== Optional free HD voice (Kokoro, runs in this browser) =====
+let hdVoice = null;
+const HD_BTN_TEXT = 'Enable HD voice (80 MB, one time)';
+
+// Every mentor panel has its own copy of the button, so keep them all the same.
+function hdButtons() { return document.querySelectorAll('.hd-voice-btn'); }
+function updateHDVoiceButtons() {
+  const on = !!(hdVoice && hdVoice.ready);
+  hdButtons().forEach(b => {
+    b.hidden = on;
+    if (!b.disabled) b.textContent = HD_BTN_TEXT;
+  });
+}
+
+async function enableHDVoice(btn) {
+  const setText = t => hdButtons().forEach(b => { b.textContent = t; });
+  try {
+    hdButtons().forEach(b => { b.disabled = true; });
+    setText('Downloading voice… 0%');
+    const mod = await import('./mentor-tts.js');
+    hdVoice = mod.hd;
+    await hdVoice.load(p => setText('Downloading voice… ' + p + '%'));
+    try { localStorage.setItem('kw-hd-voice', 'on'); } catch (e) {}
+    setText('HD voice on');
+    setTimeout(updateHDVoiceButtons, 1200);   // put the button away once the voice is ready
+  } catch (e) {
+    hdVoice = null;
+    setText('HD voice failed. Using basic voice.');
+    setTimeout(updateHDVoiceButtons, 5000);   // offer the button again later
+  } finally {
+    hdButtons().forEach(b => { b.disabled = false; });
+  }
+}
+
+// A reload with HD voice on loads it quietly. The browser cache makes this quick.
+try {
+  if (localStorage.getItem('kw-hd-voice') === 'on') {
+    import('./mentor-tts.js')
+      .then(m => { hdVoice = m.hd; return hdVoice.load(); })
+      .then(() => updateHDVoiceButtons())
+      .catch(() => { hdVoice = null; updateHDVoiceButtons(); });
+  }
+} catch (e) {}
+
 function pickMentorVoice() {
   if (!('speechSynthesis' in window)) return;
   const voices = speechSynthesis.getVoices();
@@ -1572,14 +1619,34 @@ if ('speechSynthesis' in window) {
 
 function stopMentorVoice() {
   if (mentorAudio) { mentorAudio.pause(); mentorAudio = null; }
+  if (hdVoice) hdVoice.stop();   // the HD voice stops with everything else
   if ('speechSynthesis' in window) speechSynthesis.cancel();
+}
+
+// Chess moves read wrong by the voice, so turn them into words first:
+// Bg5 becomes "Bishop to g5", Nxe5 becomes "Knight takes e5", O-O becomes
+// "castles kingside", e8=Q becomes "e8 promotes to queen", + becomes "check"
+// and # becomes "checkmate". This changes only what is spoken, never the screen text.
+function speakChess(text) {
+  const PIECE = { K: 'King', Q: 'Queen', R: 'Rook', B: 'Bishop', N: 'Knight' };
+  const PROMO = { Q: 'queen', R: 'rook', B: 'bishop', N: 'knight' };
+  return String(text)
+    .replace(/\b[O0]-[O0]-[O0]\b/gi, 'castles queenside')
+    .replace(/\b[O0]-[O0]\b/gi, 'castles kingside')
+    .replace(/#/g, ' checkmate')
+    .replace(/\+/g, ' check')
+    .replace(/\b([a-h][18])=([QRBN])\b/g, (m, sq, p) => sq + ' promotes to ' + PROMO[p])
+    .replace(/\b([KQRBN])x([a-h][1-8])\b/g, (m, pc, sq) => PIECE[pc] + ' takes ' + sq)
+    .replace(/\b([KQRBN])([a-h][1-8])\b/g, (m, pc, sq) => PIECE[pc] + ' to ' + sq)
+    .replace(/\b([a-h])x([a-h][1-8])\b/g, (m, f, sq) => f + ' takes ' + sq)
+    .replace(/\s{2,}/g, ' ');
 }
 
 function speakWithBrowser(text) {
   if (!('speechSynthesis' in window)) return;
   // A dash or a dot sounds odd when read. Turn both into a comma, so the voice
   // takes a short breath there, the way a person does.
-  const clean = String(text).replace(/[\u{1F000}-\u{1FFFF}\u2600-\u27BF]/gu, '').replace(/[*_#`]/g, '')
+  const clean = speakChess(String(text)).replace(/[\u{1F000}-\u{1FFFF}\u2600-\u27BF]/gu, '').replace(/[*_#`]/g, '')
     .replace(/\s*[—–·]\s*/g, ', ');
   const parts = clean.match(/[^.!?…]+[.!?…]*/g) || [clean];   // short chunks avoid cut-offs
   parts.forEach(part => {
@@ -1619,6 +1686,9 @@ function mentorVoiceSay(text) {
     };
     audio.addEventListener('error', useBrowser);
     audio.play().catch(useBrowser);
+  } else if (hdVoice && hdVoice.ready) {
+    // No MP3 for this line: use the HD voice, and the browser voice if it cannot start.
+    hdVoice.say(speakChess(clean), () => speakWithBrowser(clean));
   } else {
     speakWithBrowser(clean);
   }
@@ -1649,8 +1719,16 @@ function addVoiceButtons() {
     b.setAttribute('aria-label', 'Toggle mentor voice');
     b.addEventListener('click', toggleMentorVoice);
     n.appendChild(b);
+    // The optional HD voice button, next to the toggle. It is never started by itself.
+    const hd = document.createElement('button');
+    hd.type = 'button';
+    hd.className = 'icon-btn hd-voice-btn';
+    hd.textContent = HD_BTN_TEXT;
+    hd.addEventListener('click', () => enableHDVoice(hd));
+    n.appendChild(hd);
   });
   updateVoiceButtons();
+  updateHDVoiceButtons();
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addVoiceButtons);
 else addVoiceButtons();
@@ -4397,9 +4475,13 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
     // Pages that make a sound get the mute button. The sign-in pages do not.
     const MUTE_PAGES = ['page-dashboard', 'page-daily', 'page-masterclass', 'page-legends', 'page-game-review', 'page-feature'];
     function showPage(pageId) {
+      const wasPage = document.querySelector('.page.active');
+      const wasId = wasPage ? wasPage.id : '';
       document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
       const target = document.getElementById(pageId);
       if (target) target.classList.add('active');
+      // A new page stops any speech that is running on the old page.
+      if (wasId !== pageId) stopMentorVoice();
       setFullscreen(false);
       const muteBtn = document.getElementById('mute-all');
       if (muteBtn) muteBtn.hidden = MUTE_PAGES.indexOf(pageId) === -1;
