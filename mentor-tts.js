@@ -97,15 +97,29 @@ export const hd = {
         });
         if (my !== ticket) return;
         const url = URL.createObjectURL(new Blob([wav], { type: "audio/wav" }));
-        await new Promise((resolve) => {
+        // A phone can refuse to play this clip (autoplay lock, bad audio). That must
+        // not end in silence: it counts as a failure, so the caller reads the line.
+        const played = await new Promise((resolve) => {
           const el = new Audio(url);
           el.preservesPitch = false; el.mozPreservesPitch = false; el.webkitPreservesPitch = false;
           el.playbackRate = CFG.playbackRate;
           current = el;
-          el.onended = el.onerror = () => { URL.revokeObjectURL(url); resolve(); };
-          el.play().catch(resolve);
+          let settled = false, guard = null;
+          const finish = (ok) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(guard);
+            URL.revokeObjectURL(url);
+            resolve(ok);
+          };
+          guard = setTimeout(() => finish(true), 60000);   // one long clip must not block the queue
+          el.onended = () => finish(true);
+          el.onerror = () => finish(false);
+          el.play().catch(() => finish(false));
         });
+        if (current) current = null;
         if (my !== ticket) return;
+        if (!played) { if (onFail) onFail(); return; }
       }
       resetIdle();
     } catch (e) {

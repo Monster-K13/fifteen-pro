@@ -78,13 +78,6 @@ p{margin:0}
 .step h3{margin-top:12px;font-size:28px}
 .step p{margin-top:10px;color:var(--ink-2)}
 
-/* legends marquee */
-.legends{background:var(--forest);padding:clamp(56px,8vw,80px) 0 clamp(48px,6vw,72px);overflow:hidden}
-.mq{display:flex;align-items:center;gap:56px;width:max-content;animation:mq 36s linear infinite;font-family:var(--serif);font-weight:700;font-size:clamp(56px,8vw,104px);line-height:1.1;white-space:nowrap}
-.mq i{width:.2em;height:.2em;border-radius:50%;background:var(--purple);flex:none}
-@keyframes mq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-.legends p{margin:40px var(--pad) 0;max-width:640px;font-size:20px}
-
 /* review */
 .review{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
 .review .lead{margin-top:24px;max-width:500px;font-size:19px;color:var(--ink-2)}
@@ -110,7 +103,6 @@ footer div{display:flex;gap:28px}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  .mq{animation:none}
   .hero video{display:none}
 }
 </style>
@@ -121,7 +113,6 @@ footer div{display:flex;gap:28px}
   <a class="logo" href="#">KnightsWatch</a>
   <nav aria-label="Main">
     <a href="#how">How it works</a>
-    <a href="#legends">Legends</a>
     <a href="#review">Game review</a>
     <a class="btn btn-solid" href="premium.html">Go Premium</a>
   </nav>
@@ -154,16 +145,6 @@ footer div{display:flex;gap:28px}
       <div class="step"><b class="num">2</b><h3>See your blunders</h3><p>Every move gets a badge, from Brilliant to Blunder, with the best move shown.</p></div>
       <div class="step"><b class="num">3</b><h3>Fix them tomorrow</h3><p>Your Daily 5 turns your own mistakes into puzzles.</p></div>
     </div>
-  </section>
-
-  <section class="legends" id="legends">
-    <div aria-hidden="true">
-      <div class="mq">
-        <span>Morphy</span><i></i><span>Capablanca</span><i></i><span>Tal</span><i></i><span>Fischer</span><i></i><span>Kasparov</span><i></i><span>Carlsen</span><i></i>
-        <span>Morphy</span><i></i><span>Capablanca</span><i></i><span>Tal</span><i></i><span>Fischer</span><i></i><span>Kasparov</span><i></i><span>Carlsen</span><i></i>
-      </div>
-    </div>
-    <p>15 legends, 5 lessons each. Your mentor walks you through every move they played.</p>
   </section>
 
   <section class="sec sand review" id="review">
