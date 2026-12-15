@@ -351,6 +351,18 @@
       font-size: 0.72rem; font-weight: 900;
     }
     .mc-play { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 18px; align-items: start; margin-top: 12px; }
+    /* World Championship lessons on the Legends page. */
+    .world-lesson-card { width: 100%; justify-content: flex-start; min-height: 44px; }
+    .world-lesson-card .legend-meta { flex: 1 1 auto; }
+    .world-lesson-card .legend-meta h4 { font-family: var(--royal-serif, Georgia, serif); font-weight: 700; }
+    .world-lesson-start {
+      flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+      min-height: 44px; padding: 0 18px; border-radius: 999px;
+      background: linear-gradient(180deg, var(--gold-2, #F0D98C), var(--gold, #D9B45A));
+      color: #0B1A12; font-size: 0.8rem; font-weight: 900; letter-spacing: 0.04em;
+    }
+    #mm-lesson-mount { min-width: 0; width: 100%; }
+    .wc-lesson-error { padding: 16px; border: 1px solid rgba(217, 180, 90, 0.3); border-radius: 14px; color: var(--muted); }
 
     /* ============ FEATURE VIEW ============ */
     #page-feature { max-width: 900px; }
@@ -764,11 +776,11 @@
     </div>
     <div id="legends-tactics-ui">
       <section id="mm-section" style="margin-top:16px;">
-        <h3 style="font-size:1.05rem;font-weight:900;margin:0 0 8px;">Mentor Masterclass Games</h3>
+        <h3 style="font-size:1.05rem;font-weight:900;margin:0 0 8px;">World Championship Games</h3>
         <div id="mm-game-list" class="legends-grid"></div>
         <section id="mm-lesson" hidden>
           <div class="mc-lessons-head">
-            <h3 id="mm-game-title">Mentor Masterclass</h3>
+            <h3 id="mm-game-title">World Championship Lesson</h3>
             <button class="back-btn" type="button" onclick="mmBackToGames()">← Games</button>
           </div>
           <div class="mc-play">
@@ -778,19 +790,8 @@
               </div>
               <div class="mentor-name">Sir Knight <span>· your mentor</span></div>
               <p class="mentor-bubble" id="mm-mentor-text" aria-live="polite">Choose a game to begin.</p>
-              <div class="daily-tools" style="justify-content:flex-start;">
-                <button class="btn" id="mm-play-next" type="button" onclick="mentorPlayNextMove()">Play Next Move</button>
-                <button class="btn btn-ghost" id="mm-test-knowledge" type="button" onclick="mentorTestKnowledge()" hidden>Test Your Knowledge</button>
-                <button class="icon-btn" id="mm-hint" type="button" onclick="mentorHint()" hidden>💡 Hint</button>
-                <button class="icon-btn" id="mm-answer" type="button" onclick="mentorAnswer()" hidden>👁 Answer</button>
-                <button class="icon-btn" id="mm-next-btn" type="button" onclick="mentorNextGame()" hidden>Next Game →</button>
-                <button class="btn" id="mm-complete" type="button" onclick="mentorCompleteLesson()" hidden>Complete Lesson</button>
-              </div>
             </aside>
-            <div class="board-stage">
-              <p class="board-label" id="mm-board-label">Mentor game board</p>
-              <div class="board" id="mentor-board"></div>
-            </div>
+            <div id="mm-lesson-mount"></div>
           </div>
         </section>
       </section>
@@ -1055,112 +1056,6 @@
   <script src="recap.js"></script>
 
   <script>
-const mentorMasterclass = [
-  {
-    legendName: "Paul Morphy",
-    portrait: "assets/legends/330px-paulcharlesmorphy.jpg",
-    gameTitle: "The Opera Game (1858)",
-    introText: "Greetings, Commander. Morphy played this game in a box at the Paris Opera. He shows us how to punish a king that has no safe squares. Watch how he gives up his bishop and then his queen to open the back rank.",
-    teachingSequence: [
-      { fen: "4kb1r/p2rqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 1 14", move: "b5d7", explanation: "Bxd7+! Morphy gives up his bishop to pull the black knight onto d7. The check keeps Black busy, and the rook on d1 gets a clear file." },
-      { fen: "4kb1r/p2B1ppp/4qn2/4p1B1/4P3/1Q6/PPP2PPP/2KR4 b k - 0 15", move: "f6d7", explanation: "Nxd7. Black must take the bishop, but the knight now blocks its own back rank. That block is the trap." },
-      { fen: "4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 16", move: "b3b8", explanation: "Qb8+!! The queen sacrifice. Morphy pulls the knight off d7 with check, so the d-file opens for his rook." },
-      { fen: "1Q2kb1r/p2n1ppp/4q3/4p1B1/4P3/8/PPP2PPP/2KR4 b k - 1 16", move: "d7b8", explanation: "Nxb8. Black takes the queen, but the knight leaves the back rank. Every square around the king is now blocked by Black's own pieces." },
-      { fen: "1n2kb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2KR4 w k - 0 17", move: "d1d8", explanation: "Rd8#. The rook delivers mate. The king cannot move, and no black piece can block the check." }
-    ],
-    trick: "The Trick: When the enemy king has no escape squares, look at the pieces that block them. Give material to remove a defender. A blocked back rank loses the game.",
-    testPuzzle: {
-      introText: "Here is a similar idea. The Black king sits behind its own pawns and the rook is free to enter. Find the mate.",
-      fen: "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1",
-      solution: ["d1d8"],
-      hint: "Look at the back rank. Which white piece can use it?",
-      answer: "Rd8#. The rook takes the back rank, and the Black king is trapped by its own pawns.",
-      successText: "Flawless. You found the mating move just like Morphy. A blocked back rank is the biggest weakness on the board."
-    }
-  },
-  {
-    legendName: "Mikhail Tal",
-    portrait: "assets/legends/330px-mikhail-tal-1962.jpg",
-    gameTitle: "The Magician from Riga (1960)",
-    introText: "Tal played moves that computers hated and humans feared. He gave up material to keep the attack alive. Watch how he throws a knight into the enemy center.",
-    teachingSequence: [
-      { fen: "r1bqk2r/ppp2ppp/2np1n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQK2R w KQkq - 0 6", move: "f3e5", explanation: "Nxe5! Tal gives up a knight in the center. The open lines give him fast play, and the black king has not castled yet." },
-      { fen: "r1bqk2r/ppp2ppp/2np1n2/2b1N3/2B1P3/2PP4/PP3PPP/RNBQK2R b KQkq - 0 6", move: "c6e5", explanation: "Nxe5. Black takes the knight, but that knight leaves the defense of the center. Tal gets the open d-file." },
-      { fen: "r1bqk2r/ppp2ppp/3p1n2/2b1n3/2B1P3/2PP4/PP3PPP/RNBQK2R w KQkq - 0 7", move: "d3d4", explanation: "d4! Tal opens the center at once. The bishop on c5 must move or be lost, and the attack keeps its speed." }
-    ],
-    trick: "The Trick: Tal did not calculate every line to the end. He calculated until he felt the position was terrible for his opponent. With open lines and fast development, give material to keep the initiative.",
-    testPuzzle: {
-      introText: "The Black king is still in the center. Find the Tal-style sacrifice on the weakest square near the king.",
-      fen: "r1bqk2r/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 0 1",
-      solution: ["f3f7"],
-      hint: "Look for a capture on f7. The king must then walk into the open.",
-      answer: "Qxf7#! The queen takes f7 with mate. Black never castled, so the king has no escape.",
-      successText: "Brilliant! You took the chance at once. Tal would be proud of that spirit."
-    }
-  },
-  {
-    legendName: "Bobby Fischer",
-    portrait: "assets/legends/330px-bobby-fischer-1972.jpg",
-    gameTitle: "The Game of the Century (1956)",
-    introText: "Fischer was only 13 years old in this game. He gave up his queen against Donald Byrne. He saw that the white pieces were tied down, so the attack came for free.",
-    teachingSequence: [
-      { fen: "r3r1k1/pp3pbp/1qp3p1/2B5/2BP2b1/Q1n2N2/P4PPP/3R1K1R b - - 3 17", move: "g4e6", explanation: "Be6!! A quiet bishop move with a hidden threat. Fischer offers the queen and opens the c4 diagonal for a check." },
-      { fen: "r3r1k1/pp3pbp/1qp1b1p1/2B5/2BP4/Q1n2N2/P4PPP/3R1K1R w - - 4 18", move: "c5b6", explanation: "Bxb6. White takes the queen, but this costs time. Fischer counted on the checks that follow." },
-      { fen: "r3r1k1/pp3pbp/1Bp1b1p1/8/2BP4/Q1n2N2/P4PPP/3R1K1R b - - 0 18", move: "e6c4", explanation: "Bxc4+! The bishop gives check and attacks the queen on a3. The white king must move again, and White loses the initiative." },
-      { fen: "r3r1k1/pp3pbp/1Bp3p1/8/2bP4/Q1n2N2/P4PPP/3R1K1R w - - 0 19", move: "f1g1", explanation: "Kg1. White must step out of check. Fischer's pieces are now active and White's queen is far from the king." }
-    ],
-    trick: "The Trick: Before you give material, look for a knight fork or a pinned piece. Forcing moves come first. If a fork wins a rook, the material count does not matter.",
-    testPuzzle: {
-      introText: "A black rook sits in the corner. Find the knight move that attacks the king and the rook at the same time.",
-      fen: "r3k2r/ppp2ppp/8/3N4/8/8/PPP2PPP/R3K2R w KQkq - 0 1",
-      solution: ["d5c7"],
-      hint: "The knight on d5 can reach a square that touches both the king on e8 and the rook on a8.",
-      answer: "Nc7+. The knight forks the king and the rook on a8, so White wins the rook.",
-      successText: "Precision! That is Fischer's clarity. A fork does the work of a whole attack."
-    }
-  },
-  {
-    legendName: "Garry Kasparov",
-    portrait: "assets/legends/330px-garri-kasparow-18776605665-cropped-2.jpg",
-    gameTitle: "vs. Veselin Topalov (1999)",
-    introText: "This is Kasparov's Immortal against Topalov. He attacks before he finishes development, and he does not let Black find cover. Watch how he gains space with a pawn and then plants a knight in the center.",
-    teachingSequence: [
-      { fen: "rnbqkb1r/1p3ppp/p2ppn2/8/3NP3/2N1B3/PPP2PPP/R2QKB1R w KQkq - 0 7", move: "g2g4", explanation: "g4! Kasparov starts his attack at once. The pawn push takes space and prepares to chase the knight on f6." },
-      { fen: "rnbqkb1r/1p3ppp/p2ppn2/8/3NP1P1/2N1B3/PPP2P1P/R2QKB1R b KQkq g3 0 7", move: "e6e5", explanation: "e5. Topalov hits the knight on d4 to gain time. Black wants to open the position before White builds the attack." },
-      { fen: "rnbqkb1r/1p3ppp/p2p1n2/4p3/3NP1P1/2N1B3/PPP2P1P/R2QKB1R w KQkq - 0 8", move: "d4f5", explanation: "Nf5! The knight jumps to a strong square. It eyes e7 and h6, and Black cannot take it." },
-      { fen: "rnbqkb1r/1p3ppp/p2p1n2/4pN2/4P1P1/2N1B3/PPP2P1P/R2QKB1R b KQkq - 1 8", move: "h7h5", explanation: "h5. Topalov tries to blunt the pawn storm, but he weakens his own king side. That weakness never goes away." }
-    ],
-    trick: "The Trick: Kasparov looked for forcing moves first: checks, captures and threats. When you attack, take space and put your pieces on strong squares. Do not wait until every piece is placed.",
-    testPuzzle: {
-      introText: "The Black king is still in the center. Find the forcing knight move that aims at f7.",
-      fen: "r1bqk2r/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 1",
-      solution: ["f3g5"],
-      hint: "Point your knight toward the weakest square next to the king.",
-      answer: "Ng5! White threatens mate on f7, so Black must defend. White keeps the initiative.",
-      successText: "Relentless! You took the initiative at once. That is Kasparov's energy."
-    }
-  },
-  {
-    legendName: "Magnus Carlsen",
-    portrait: "assets/legends/330px-magnus-carlsen-tata-2023-71-cropped-v4.jpg",
-    gameTitle: "The Boy Who Was Mature (2004)",
-    introText: "Magnus attacks like a machine. He puts his pieces on squares that cannot be attacked, and he waits for the right moment to strike. Watch how he aims a knight at the king side and then breaks through on f7.",
-    teachingSequence: [
-      { fen: "r1bqk2r/ppp2ppp/2np1n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQK2R w KQkq - 0 6", move: "f3g5", explanation: "Ng5! Magnus looks at the h7 and f7 squares. The knight is close to the king and hard to chase without a pawn move." },
-      { fen: "r1bqk2r/ppp2ppp/2np1n2/2b1p1N1/2B1P3/2PP4/PP3PPP/RNBQK2R b KQkq - 1 6", move: "h7h6", explanation: "h6. Black kicks the knight with a pawn, but that pawn can never return to h7. The king side now has holes." },
-      { fen: "r1bqk2r/ppp2pp1/2np1n1p/2b1p1N1/2B1P3/2PP4/PP3PPP/RNBQK2R w KQkq - 0 7", move: "c4f7", explanation: "Bxf7+! Magnus attacks the weak square f7. The king must move, and White's pieces are ready to follow." }
-    ],
-    trick: "The Trick: Magnus looks for small weaknesses and then squeezes them. A pawn that cannot go back is a hole forever. Attack the hole with your strongest pieces.",
-    testPuzzle: {
-      introText: "The Black king is boxed in on g8. Find the move that uses the back rank.",
-      fen: "6k1/5ppp/8/8/8/8/1Q3PPP/6K1 w - - 0 1",
-      solution: ["b2b8"],
-      hint: "The queen can reach the back rank in one move.",
-      answer: "Qb8#. The queen takes the back rank, and the Black king has nowhere to go.",
-      successText: "Beautiful. That is the geometric squeeze. Magnus would play it without a thought."
-    }
-  }
-];
     const legendsCurriculum = [
   {
     legendId: "morphy",
@@ -1533,6 +1428,7 @@ let voiceOn = true;
 try { voiceOn = localStorage.getItem('kw-voice') !== 'off'; } catch (e) {}
 let mentorAudio = null;
 let mentorVoice = null;
+let browserSpeechToken = 0;   // stops the rest of a browser-voice line
 // iPhone and iPad run every browser on Apple's WebKit engine, and there a very low pitch
 // turns buzzy, so WebKit gets a safer pitch and a slightly slower speed.
 const IS_APPLE_WEBKIT = /iP(hone|ad|od)/.test(navigator.userAgent) ||
@@ -1577,12 +1473,32 @@ async function enableHDVoice(btn) {
 }
 
 // A reload with HD voice on must not download the model again. This imports only
-// the small wrapper and never calls load().
+// the small wrapper and never calls load(). The model itself starts on the first tap.
 try {
   if (localStorage.getItem('kw-hd-voice') === 'on') {
     import('./mentor-tts.js').then(m => { hdVoice = m.hd; hdVoice.enabled = true; });
   }
 } catch (e) {}
+
+// Some phones keep the speaker locked until the page gets a real tap and one
+// short utterance. This unlocks the voice once, and the HD model starts here too
+// so the first lines use it instead of the basic voice.
+let voiceUnlocked = false;
+function unlockVoice() {
+  if (voiceUnlocked) return;
+  voiceUnlocked = true;
+  if ('speechSynthesis' in window) {
+    try { speechSynthesis.resume(); } catch (e) {}
+    try {
+      const u = new SpeechSynthesisUtterance(' ');
+      u.volume = 0;
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  if (hdVoice && hdVoice.enabled && !hdVoice.ready) hdVoice.load().catch(() => {});
+}
+['pointerdown', 'touchstart', 'keydown'].forEach(ev =>
+  window.addEventListener(ev, unlockVoice, { once: true, passive: true }));
 
 function pickMentorVoice() {
   if (!('speechSynthesis' in window)) return;
@@ -1620,7 +1536,12 @@ if ('speechSynthesis' in window) {
 function stopMentorVoice() {
   if (mentorAudio) { mentorAudio.pause(); mentorAudio = null; }
   if (hdVoice) hdVoice.stop();   // the HD voice stops with everything else
-  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  browserSpeechToken++;          // drop the rest of the browser voice line
+  if ('speechSynthesis' in window) {
+    // Only cancel when something is really waiting. A cancel on a quiet engine
+    // can swallow the next line on Safari and on Chrome.
+    try { if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel(); } catch (e) {}
+  }
 }
 
 // Chess moves read wrong by the voice, so turn them into words first:
@@ -1642,25 +1563,50 @@ function speakChess(text) {
     .replace(/\s{2,}/g, ' ');
 }
 
+// The browser voice reads one short chunk at a time. Chrome and Safari lose lines
+// when many utterances go into the queue together, so each chunk starts when the
+// one before it ends. A new line bumps the token and the old queue stops.
 function speakWithBrowser(text) {
-  if (!('speechSynthesis' in window)) return;
+  if (!('speechSynthesis' in window) || !voiceOn) return;
   // A dash or a dot sounds odd when read. Turn both into a comma, so the voice
   // takes a short breath there, the way a person does.
   const clean = speakChess(String(text)).replace(/[\u{1F000}-\u{1FFFF}\u2600-\u27BF]/gu, '').replace(/[*_#`]/g, '')
     .replace(/\s*[—–·]\s*/g, ', ');
-  const parts = clean.match(/[^.!?…]+[.!?…]*/g) || [clean];   // short chunks avoid cut-offs
-  parts.forEach(part => {
-    const piece = part.trim();
-    if (!piece) return;
-    const u = new SpeechSynthesisUtterance(piece);
-    if (mentorVoice) u.voice = mentorVoice;
-    // English even when the device offers no voice at all, so the words are not read wrong.
-    u.lang = mentorVoice ? mentorVoice.lang : 'en-US';
-    u.pitch = MENTOR_PITCH;   // the lowest setting the device still reads clearly at
-    u.rate = MENTOR_RATE;
-    u.volume = 1;
-    speechSynthesis.speak(u);
-  });
+  const parts = (clean.match(/[^.!?…]+[.!?…]*/g) || [clean]).map(p => p.trim()).filter(Boolean);
+  if (!parts.length) return;
+  const my = ++browserSpeechToken;
+  // cancel() is not synchronous in Safari. Speaking in the same tick after a
+  // cancel can lose the whole line, so wait one tick. With no cancel, speak now:
+  // a phone needs the line to start inside the tap that asked for it.
+  let wasSpeaking = false;
+  try { wasSpeaking = speechSynthesis.speaking || speechSynthesis.pending; if (wasSpeaking) speechSynthesis.cancel(); } catch (e) {}
+  const start = () => {
+    if (my !== browserSpeechToken || !voiceOn) return;
+    const sayNext = (i) => {
+      if (i >= parts.length || my !== browserSpeechToken || !voiceOn) return;
+      const u = new SpeechSynthesisUtterance(parts[i]);
+      if (mentorVoice) u.voice = mentorVoice;
+      // English even when the device offers no voice at all, so the words are not read wrong.
+      u.lang = mentorVoice ? mentorVoice.lang : 'en-US';
+      u.pitch = MENTOR_PITCH;   // the lowest setting the device still reads clearly at
+      u.rate = MENTOR_RATE;
+      u.volume = 1;
+      let done = false, watch = null;
+      const next = () => {
+        if (done) return;
+        done = true;
+        if (watch) clearTimeout(watch);
+        sayNext(i + 1);
+      };
+      // onend can go missing when a voice fails, so never wait on one chunk for long.
+      watch = setTimeout(next, 15000);
+      u.onend = next;
+      u.onerror = next;
+      try { speechSynthesis.speak(u); } catch (e) { next(); }
+    };
+    sayNext(0);
+  };
+  if (wasSpeaking) setTimeout(start, 60); else start();
 }
 
 function mentorVoiceSay(text) {
@@ -1690,6 +1636,8 @@ function mentorVoiceSay(text) {
     // No MP3 for this line: use the HD voice, and the browser voice if it cannot start.
     hdVoice.say(speakChess(clean), () => speakWithBrowser(clean));
   } else {
+    // No MP3 and no HD model yet: start the model for the next line.
+    if (hdVoice && hdVoice.enabled && !hdVoice.ready) hdVoice.load().catch(() => {});
     speakWithBrowser(clean);
   }
 }
@@ -1738,7 +1686,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
 
     function mentorSpeak(text) {
       let el = null;
-      if (isMasterclassMode && activeMasterclassData) el = document.getElementById('mm-mentor-text');
+      const legendsPage = document.getElementById('page-legends');
+      if (legendsPage && legendsPage.classList.contains('active')) el = document.getElementById('mm-mentor-text');
+      else if (isMasterclassMode && activeMasterclassData) el = document.getElementById('mm-mentor-text');
       else if (isMasterclassMode) el = document.getElementById('mc-mentor-text');
       if (!el) {
         const featurePage = document.getElementById('page-feature');
@@ -3233,31 +3183,87 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       mentorSpeak(lesson.mentorText);
     }
 
-    // ============ MENTOR MASTERCLASS (story-driven) ============
+    // ============ WORLD CHAMPIONSHIP LESSONS (Legends & Their Tactics) ============
+    // Add one entry here for each JSON file in lessons/. No HTML change is needed.
+    const worldChampionshipLessons = [
+      { file: 'lessons/fischer-spassky-1972-g6.json', title: 'Fischer vs Spassky, 1972, Game 6', event: 'World Championship, Reykjavik' },
+      { file: 'lessons/karpov-kasparov-1985-g16.json', title: 'Karpov vs Kasparov, 1985, Game 16', event: 'World Championship, Moscow' }
+    ];
+    let worldLesson = null;
+    let worldLessonToken = 0;
+    let worldLessonModule = null;
+
+    function stopWorldLesson() {
+      worldLessonToken++;
+      if (worldLesson) { try { worldLesson.stop(); } catch (e) {} worldLesson = null; }
+      if (typeof stopMentorVoice === 'function') stopMentorVoice();
+    }
+
     function renderMentorGameList() {
       const container = document.getElementById('mm-game-list');
       if (!container) return;
-      container.innerHTML = mentorMasterclass.map((g, i) =>
-        `<button class="legend-card" type="button" onclick="selectMentorGame(${i})">
-           <img class="legend-avatar" src="${g.portrait || ''}" alt="${g.legendName}" loading="lazy" onerror="this.style.display='none'">
+      container.innerHTML = worldChampionshipLessons.map((g, i) =>
+        `<button class="legend-card world-lesson-card" type="button" onclick="openWorldLesson(${i})">
            <div class="legend-icon" aria-hidden="true">♚</div>
            <div class="legend-meta">
-             <h4>${g.legendName}</h4>
-             <p>${g.gameTitle}</p>
+             <h4>${g.title}</h4>
+             <p>${g.event}</p>
            </div>
+           <span class="world-lesson-start">Start</span>
          </button>`
       ).join('');
     }
 
-    function closeMentorMasterclass() {
+    async function openWorldLesson(index) {
+      const item = worldChampionshipLessons[index];
+      if (!item) return;
+      stopWorldLesson();
+      const my = ++worldLessonToken;
       isMasterclassMode = false;
-      isTestingMode = false;
       activeMasterclassData = null;
-      history.pushState(null, '', location.pathname + location.search);
-      showPage('page-dashboard');
+      isTestingMode = false;
+      const list = document.getElementById('mm-game-list');
+      const lesson = document.getElementById('mm-lesson');
+      const title = document.getElementById('mm-game-title');
+      const mount = document.getElementById('mm-lesson-mount');
+      const mentor = document.getElementById('mm-mentor-text');
+      if (list) list.style.display = 'none';
+      if (lesson) lesson.hidden = false;
+      if (title) title.textContent = item.title;
+      if (mentor) mentor.textContent = 'Loading the lesson...';
+      if (mount) mount.innerHTML = '';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      try {
+        const mod = worldLessonModule || (worldLessonModule = import('./game-lesson.js'));
+        const [lessonModule, res] = await Promise.all([mod, fetch(item.file)]);
+        if (!res.ok) throw new Error('Lesson file not found');
+        const data = await res.json();
+        if (my !== worldLessonToken || !mount) return;
+        if (title) title.textContent = data.title || item.title;
+        const root = document.createElement('div');
+        mount.appendChild(root);
+        // Pause must also stop the voice of the line that is still being read.
+        root.addEventListener('click', (e) => {
+          const a = e.target.closest('[data-a]');
+          if (a && a.dataset.a === 'play' && a.textContent.trim() === 'Pause') {
+            if (typeof stopMentorVoice === 'function') stopMentorVoice();
+          }
+        }, true);
+        const handle = await lessonModule.mountLesson(root, data, {
+          speak: (t) => { if (typeof mentorSpeak === 'function') mentorSpeak(t); }
+        });
+        if (my !== worldLessonToken) { handle.stop(); root.remove(); return; }
+        worldLesson = handle;
+        handle.go(0, true);
+      } catch (err) {
+        if (my !== worldLessonToken) return;
+        if (mount) mount.innerHTML = '<p class="wc-lesson-error">This lesson could not load. Check your connection and try again.</p>';
+        if (typeof mentorSpeak === 'function') mentorSpeak('This lesson could not load. Check your connection, then try again.');
+      }
     }
 
     function mmBackToGames() {
+      stopWorldLesson();
       isMasterclassMode = false;
       isTestingMode = false;
       activeMasterclassData = null;
@@ -3265,181 +3271,11 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       const lesson = document.getElementById('mm-lesson');
       if (list) list.style.display = '';
       if (lesson) lesson.hidden = true;
-      hideMentorNext();
+      const mount = document.getElementById('mm-lesson-mount');
+      if (mount) mount.innerHTML = '';
       const mentor = document.getElementById('mm-mentor-text');
       if (mentor) mentor.textContent = 'Choose a game to begin.';
-    }
-
-    function selectMentorGame(index) {
-      activeMasterclassData = mentorMasterclass[index];
-      isMasterclassMode = true;
-      isTestingMode = false;
-      currentStep = 0;
-      mmSelected = null;
-      mmLastMove = [];
-      mmDone = false;
-      hideMentorNext();
-      const g = activeMasterclassData;
-      try {
-        game = new Chess(g.teachingSequence[0].fen);
-      } catch (err) {
-        game = new Chess();
-        mentorSpeak('This game could not load. Choose another game.');
-        return;
-      }
-      mmOrientation = game.turn() === 'b' ? 'b' : 'w';
-      const list = document.getElementById('mm-game-list');
-      const lesson = document.getElementById('mm-lesson');
-      if (list) list.style.display = 'none';
-      if (lesson) lesson.hidden = false;
-      const title = document.getElementById('mm-game-title');
-      if (title) title.textContent = g.legendName + ' — ' + g.gameTitle;
-      const boardLabel = document.getElementById('mm-board-label');
-      if (boardLabel) boardLabel.innerHTML = `Mentor game board · <b>${g.legendName}</b> · ${g.gameTitle}`;
-      const playBtn = document.getElementById('mm-play-next');
-      const testBtn = document.getElementById('mm-test-knowledge');
-      const hintBtn = document.getElementById('mm-hint');
-      const ansBtn = document.getElementById('mm-answer');
-      const compBtn = document.getElementById('mm-complete');
-      if (playBtn) playBtn.hidden = false;
-      if (testBtn) testBtn.hidden = true;
-      if (hintBtn) hintBtn.hidden = true;
-      if (ansBtn) ansBtn.hidden = true;
-      if (compBtn) compBtn.hidden = true;
-      renderBoard();
-      mentorSpeak(g.introText);
-    }
-
-    // Load a teaching step, or finish the lesson when there are no more steps.
-    function mentorLoadStep(index) {
-      const seq = activeMasterclassData.teachingSequence;
-      if (index < seq.length) {
-        const next = seq[index];
-        try {
-          game = new Chess(next.fen);
-        } catch (err) {
-          game = new Chess();
-        }
-        mmSelected = null;
-        mmOrientation = game.turn() === 'b' ? 'b' : 'w';
-        mmLastMove = [];
-        renderBoard();
-        return;
-      }
-      mentorSpeak(activeMasterclassData.trick);
-      const playBtn = document.getElementById('mm-play-next');
-      const testBtn = document.getElementById('mm-test-knowledge');
-      if (playBtn) playBtn.hidden = true;
-      if (testBtn) testBtn.hidden = false;
-    }
-
-    function mentorPlayNextMove() {
-      if (!activeMasterclassData || isTestingMode) return;
-      const seq = activeMasterclassData.teachingSequence;
-      if (currentStep >= seq.length) { mentorLoadStep(currentStep); return; }
-      const step = seq[currentStep];
-      let move = null;
-      try {
-        move = game.move({
-          from: step.move.slice(0, 2),
-          to: step.move.slice(2, 4),
-          promotion: step.move.length > 4 ? step.move[4] : 'q'
-        });
-      } catch (err) {
-        move = null;
-      }
-      if (!move) {
-        // Never freeze the game on a bad step: move on to the next position.
-        currentStep++;
-        mentorLoadStep(currentStep);
-        return;
-      }
-      mmLastMove = [move.from, move.to];
-      playSound(move.captured ? 'capture' : 'move');
-      renderBoard();
-      mentorSpeak(step.explanation);
-      currentStep++;
-      mentorLoadStep(currentStep);
-    }
-
-    function mentorTestKnowledge() {
-      if (!activeMasterclassData) return;
-      isTestingMode = true;
-      const tp = activeMasterclassData.testPuzzle;
-      game = new Chess(tp.fen);
-      mmSelected = null;
-      mmOrientation = game.turn() === 'b' ? 'b' : 'w';
-      mmLastMove = [];
-      mmDone = false;
-      mmWrongTries = 0;
-      renderBoard();
-      mentorSpeak(tp.introText);
-      const testBtn = document.getElementById('mm-test-knowledge');
-      const hintBtn = document.getElementById('mm-hint');
-      const ansBtn = document.getElementById('mm-answer');
-      if (testBtn) testBtn.hidden = true;
-      if (hintBtn) hintBtn.hidden = false;
-      if (ansBtn) ansBtn.hidden = false;
-      hideMentorNext();
-    }
-
-    function mentorHint() {
-      if (!activeMasterclassData || !isTestingMode) return;
-      mentorSpeak(activeMasterclassData.testPuzzle.hint);
-    }
-
-    function mentorAnswer() {
-      if (!activeMasterclassData || !isTestingMode) return;
-      const tp = activeMasterclassData.testPuzzle;
-      const uci = String((tp.solution && tp.solution[0]) || '');
-      if (!uci) return;
-      const move = game.move({
-        from: uci.slice(0, 2),
-        to: uci.slice(2, 4),
-        promotion: uci.length > 4 ? uci[4] : 'q'
-      });
-      if (move) {
-        mmLastMove = [move.from, move.to];
-        playSound(move.captured ? 'capture' : 'move');
-      }
-      renderBoard();
-      mentorSpeak(tp.answer);
-      mmDone = true;
-      const hintBtn = document.getElementById('mm-hint');
-      const ansBtn = document.getElementById('mm-answer');
-      const compBtn = document.getElementById('mm-complete');
-      if (hintBtn) hintBtn.hidden = true;
-      if (ansBtn) ansBtn.hidden = true;
-      if (compBtn) compBtn.hidden = false;
-      showMentorNext();
-    }
-
-    function showMentorNext() {
-      const btn = document.getElementById('mm-next-btn');
-      if (!btn) return;
-      const idx = mentorMasterclass.indexOf(activeMasterclassData);
-      btn.hidden = false;
-      btn.textContent = idx >= 0 && idx < mentorMasterclass.length - 1 ? 'Next Game →' : 'Games →';
-    }
-
-    function hideMentorNext() {
-      const btn = document.getElementById('mm-next-btn');
-      if (btn) btn.hidden = true;
-    }
-
-    function mentorNextGame() {
-      const idx = mentorMasterclass.indexOf(activeMasterclassData);
-      if (idx >= 0 && idx < mentorMasterclass.length - 1) {
-        selectMentorGame(idx + 1);
-        return;
-      }
-      mentorSpeak('That was the last game. Choose another game to review.');
-      mmBackToGames();
-    }
-
-    function mentorCompleteLesson() {
-      mentorSpeak('Lesson complete. Choose another game whenever you are ready.');
-      mmBackToGames();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function nextMasterclassLesson() {
@@ -3559,6 +3395,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
     }
 
     function openLegendsTactics() {
+      stopWorldLesson();
       isMasterclassMode = false;
       activeMasterclassData = null;
       isTestingMode = false;
@@ -3567,6 +3404,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       const lesson = document.getElementById('mm-lesson');
       if (list) { list.style.display = ''; }
       if (lesson) lesson.hidden = true;
+      const mount = document.getElementById('mm-lesson-mount');
+      if (mount) mount.innerHTML = '';
       renderMentorGameList();
       const mmMentor = document.getElementById('mm-mentor-text');
       if (mmMentor) mmMentor.textContent = 'Choose a game to begin.';
@@ -3576,6 +3415,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
     }
 
     function closeLegendsTactics() {
+      stopWorldLesson();
       activeMasterclassData = null;
       isTestingMode = false;
       isMasterclassMode = false;
@@ -4481,6 +4321,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
       const target = document.getElementById(pageId);
       if (target) target.classList.add('active');
       // A new page stops any speech that is running on the old page.
+      if (wasId === 'page-legends' && pageId !== 'page-legends') stopWorldLesson();
       if (wasId !== pageId) stopMentorVoice();
       setFullscreen(false);
       const muteBtn = document.getElementById('mute-all');

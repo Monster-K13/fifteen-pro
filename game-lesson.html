@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Game lesson</title>
+<style>
+body{margin:0;padding:16px;background:#0E2016;color:#F3EBD8;font:17px/1.5 system-ui,sans-serif}
+select{width:100%;max-width:560px;display:block;margin:0 auto 14px;padding:12px;border-radius:12px;border:1px solid #4A6656;background:#14291D;color:#F3EBD8;font:inherit}
+</style></head><body>
+<select id="pick">
+  <option value="lessons/karpov-kasparov-1985-g16.json">Karpov vs Kasparov, 1985, Game 16</option>
+  <option value="lessons/fischer-spassky-1972-g6.json">Fischer vs Spassky, 1972, Game 6</option>
+</select>
+<div id="lesson"></div>
+<script type="module">
+import { mountLesson } from "./game-lesson.js";
+const root = document.getElementById("lesson");
+const load = () => mountLesson(root, document.getElementById("pick").value, {
+  speak: (t) => { if ("speechSynthesis" in window) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.pitch = 0.4; u.rate = 0.95; speechSynthesis.speak(u); } }
+});
+document.getElementById("pick").onchange = () => { speechSynthesis.cancel(); load(); };
+load();
+</script></body></html>
