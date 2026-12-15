@@ -514,8 +514,15 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="royal.css">
   <link rel="stylesheet" href="fresh.css">
+  <link rel="stylesheet" href="dither-veil.css">
 </head>
 <body>
+
+  <!-- Fixed non-interactive DitherVeil background -->
+  <div class="dither-bg" id="dither-bg" aria-hidden="true">
+    <div class="dither-veil-container"></div>
+    <div class="dither-hint"><b>The Knight</b>Move to reveal · light follows you</div>
+  </div>
 
   <div id="auth-error" class="auth-error" role="alert"></div>
 
@@ -4506,5 +4513,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
   </script>
   <!-- Game Review: needs the helpers above (mentorSpeak, showPage, kwDb). -->
   <script src="game-review.js"></script>
+  <!-- Dithered knight background (vanilla canvas, no dependencies). -->
+  <script src="dither-veil.js"></script>
+  <script>window.initDitherBackground && window.initDitherBackground();</script>
 </body>
 </html>
