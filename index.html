@@ -51,15 +51,22 @@ p{margin:0}
 .btn-line:hover{background:rgba(232,220,196,0.1)}
 
 /* top bar */
-.bar{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:calc(18px + env(safe-area-inset-top)) var(--pad) 18px;background:rgba(24,48,34,0.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.bar{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:calc(18px + env(safe-area-inset-top)) var(--pad) 18px;background:rgba(10,10,14,0.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,0.08)}
 .logo{font-family:var(--serif);font-weight:700;font-size:26px}
 .bar nav{display:flex;align-items:center;gap:30px;font-weight:500;font-size:17px}
 .bar .btn{min-height:46px;padding:0 22px;font-size:17px}
 
 /* hero */
-.hero{position:relative;min-height:min(100svh,760px);display:flex;align-items:center;overflow:hidden;background:var(--forest) url("assets/pieces-poster.jpg") center/cover no-repeat}
-.hero video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.7;mix-blend-mode:luminosity}
-.hero::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(31,61,43,.94) 0%,rgba(31,61,43,.86) 30%,rgba(31,61,43,.55) 60%,rgba(31,61,43,.3) 100%)}
+.hero{position:relative;min-height:min(100svh,780px);display:flex;align-items:center;overflow:hidden;background:#000}
+
+/* Dithered knight behind the hero: same engine as the dashboard. */
+.dither-bg{position:absolute;inset:0;z-index:0;pointer-events:none;background:#000;overflow:hidden}
+.dither-veil-container{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.dither-veil-container canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.dither-hint{position:absolute;right:var(--pad);bottom:calc(24px + env(safe-area-inset-bottom));z-index:2;font:500 10px/1.6 var(--sans);letter-spacing:.28em;text-transform:uppercase;color:#6d6880;pointer-events:none;transition:opacity .6s ease}
+.dither-hint b{display:block;color:#b9b3cc;font-weight:600;letter-spacing:.34em}
+
+.hero::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(0,0,0,.92) 0%,rgba(0,0,0,.84) 32%,rgba(0,0,0,.42) 62%,rgba(0,0,0,.2) 100%)}
 .hero-in{position:relative;z-index:2;width:100%;padding:72px var(--pad) 96px;display:flex;flex-direction:column;align-items:flex-start;gap:24px}
 .eyebrow{font-size:15px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--sand-2)}
 .hero h1{max-width:12.5em;font-size:clamp(46px,7.4vw,92px);line-height:1.03}
@@ -96,14 +103,16 @@ footer div{display:flex;gap:28px}
   .steps,.review{grid-template-columns:1fr}
   .steps{gap:40px}
   .card{flex-direction:column;align-items:flex-start}
-  .hero::before{background:linear-gradient(180deg,rgba(31,61,43,.9) 0%,rgba(31,61,43,.78) 55%,rgba(31,61,43,.6) 100%)}
+  .hero::before{background:linear-gradient(180deg,rgba(0,0,0,.9) 0%,rgba(0,0,0,.78) 55%,rgba(0,0,0,.6) 100%)}
+  /* the scroll cue owns the bottom of the hero on small screens */
+  .dither-hint{display:none}
 }
 @media (max-width:480px){
   .row .btn{flex:1 1 100%}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  .hero video{display:none}
+  .dither-hint{transition:none}
 }
 </style>
 </head>
@@ -120,9 +129,11 @@ footer div{display:flex;gap:28px}
 
 <main>
   <section class="hero">
-    <video autoplay muted loop playsinline preload="metadata" poster="assets/pieces-poster.jpg" aria-hidden="true" tabindex="-1">
-      <source src="assets/pieces-loop.mp4" type="video/mp4">
-    </video>
+    <!-- Dithered knight: black and white at rest, colour under the pointer. -->
+    <div class="dither-bg" id="dither-bg" aria-hidden="true">
+      <div class="dither-veil-container"></div>
+      <div class="dither-hint"><b>The Knight</b>Move to reveal · light follows you</div>
+    </div>
     <div class="hero-in">
       <div class="eyebrow">Personal AI chess mentor</div>
       <h1>Your mistakes, finally <span class="mark">explained.</span></h1>
@@ -172,6 +183,9 @@ footer div{display:flex;gap:28px}
   <span>KnightsWatch</span>
   <div><a href="#">Privacy</a><a href="#">Terms</a><a href="#">Contact</a></div>
 </footer>
+
+<script src="dither-veil.js"></script>
+<script>window.initDitherBackground && window.initDitherBackground();</script>
 
 </body>
 </html>
