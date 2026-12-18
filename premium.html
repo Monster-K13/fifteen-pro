@@ -352,16 +352,23 @@
     }
     .mc-play { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 18px; align-items: start; margin-top: 12px; }
     /* World Championship lessons on the Legends page. */
+    #mm-game-list { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
     .world-lesson-card { width: 100%; justify-content: flex-start; min-height: 44px; }
-    .world-lesson-card .legend-meta { flex: 1 1 auto; }
-    .world-lesson-card .legend-meta h4 { font-family: var(--royal-serif, Georgia, serif); font-weight: 700; }
+    .world-lesson-card .legend-meta { flex: 1 1 150px; min-width: 0; }
+    .world-lesson-card .legend-meta h4 { font-family: var(--royal-serif, Georgia, serif); font-weight: 700; font-size: 0.9rem; line-height: 1.35; }
+    .world-lesson-card .world-lesson-players { font-size: 0.72rem; color: var(--gold); margin-top: 2px; }
     .world-lesson-start {
       flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+      margin-left: auto;
       min-height: 44px; padding: 0 18px; border-radius: 999px;
       background: linear-gradient(180deg, var(--gold-2, #F0D98C), var(--gold, #D9B45A));
       color: #0B1A12; font-size: 0.8rem; font-weight: 900; letter-spacing: 0.04em;
     }
+    /* The lesson sits on a dark panel so its text stays readable over the knight background. */
+    #mm-lesson { background: rgba(10, 26, 18, 0.86); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
     #mm-lesson-mount { min-width: 0; width: 100%; }
+    /* The lesson header already names the game, so skip the copy inside the board. */
+    #mm-lesson-mount .gl-title { display: none; }
     .wc-lesson-error { padding: 16px; border: 1px solid rgba(217, 180, 90, 0.3); border-radius: 14px; color: var(--muted); }
 
     /* ============ FEATURE VIEW ============ */
@@ -1463,7 +1470,10 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 else addVoiceButtons();
 
 window.addEventListener('pagehide', stopMentorVoice);
-document.addEventListener('visibilitychange', () => { if (document.hidden) stopMentorVoice(); });
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) return;
+  if (typeof pauseWorldLesson === 'function') pauseWorldLesson(); else stopMentorVoice();
+});
 
     function mentorSpeak(text) {
       let el = null;
@@ -2897,8 +2907,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
     // ============ WORLD CHAMPIONSHIP LESSONS (Legends & Their Tactics) ============
     // Add one entry here for each JSON file in lessons/. No HTML change is needed.
     const worldChampionshipLessons = [
-      { file: 'lessons/fischer-spassky-1972-g6.json', title: 'Fischer vs Spassky, 1972, Game 6', event: 'World Championship, Reykjavik' },
-      { file: 'lessons/karpov-kasparov-1985-g16.json', title: 'Karpov vs Kasparov, 1985, Game 16', event: 'World Championship, Moscow' }
+      { file: 'lessons/byrne-fischer-1956.json', title: 'Byrne vs Fischer, 1956 (Game of the Century)', event: 'Rosenwald Trophy, New York', white: 'Byrne', black: 'Fischer', result: '0-1' },
+      { file: 'lessons/fischer-spassky-1972-g6.json', title: 'Fischer vs Spassky, 1972, Game 6', event: 'World Championship, Reykjavik', white: 'Fischer', black: 'Spassky', result: '1-0' },
+      { file: 'lessons/karpov-kasparov-1985-g16.json', title: 'Karpov vs Kasparov, 1985, Game 16', event: 'World Championship, Moscow', white: 'Karpov', black: 'Kasparov', result: '0-1' }
     ];
     let worldLesson = null;
     let worldLessonToken = 0;
@@ -2907,6 +2918,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
     function stopWorldLesson() {
       worldLessonToken++;
       if (worldLesson) { try { worldLesson.stop(); } catch (e) {} worldLesson = null; }
+      if (typeof stopMentorVoice === 'function') stopMentorVoice();
+    }
+
+    // Stops auto-play and speech but keeps the lesson where it is (hidden tab, sign-out).
+    function pauseWorldLesson() {
+      if (worldLesson) { try { worldLesson.stop(); } catch (e) {} }
       if (typeof stopMentorVoice === 'function') stopMentorVoice();
     }
 
@@ -2919,6 +2936,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopM
            <div class="legend-meta">
              <h4>${g.title}</h4>
              <p>${g.event}</p>
+             <p class="world-lesson-players">${g.white} vs ${g.black}${g.result ? ' · ' + g.result : ''}</p>
            </div>
            <span class="world-lesson-start">Start</span>
          </button>`
