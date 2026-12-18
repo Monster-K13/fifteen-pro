@@ -370,6 +370,33 @@
     /* The lesson header already names the game, so skip the copy inside the board. */
     #mm-lesson-mount .gl-title { display: none; }
     .wc-lesson-error { padding: 16px; border: 1px solid rgba(217, 180, 90, 0.3); border-radius: 14px; color: var(--muted); }
+    /* Grade legend and the "Say the grade aloud" setting under a graded lesson. */
+    .mm-lesson-col { min-width: 0; width: 100%; }
+    .mm-grade-legend { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .mm-grade-legend[hidden], .mm-grade-settings[hidden] { display: none !important; }
+    .mm-grade-chip {
+      display: inline-flex; align-items: center; gap: 6px; min-height: 28px;
+      padding: 3px 10px 3px 4px; border-radius: 999px;
+      background: rgba(232, 220, 196, 0.06); border: 1px solid var(--line-soft);
+      color: var(--sand); font-size: 0.76rem; font-weight: 700; line-height: 1.2;
+    }
+    .mm-grade-sym {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 22px; height: 22px; padding: 0 4px; border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.85); color: #fff;
+      font: 700 0.72rem/1 system-ui, sans-serif;
+    }
+    .mm-grade-settings { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .mm-toggle {
+      display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px;
+      border-radius: 999px; border: 1px solid var(--gold-line);
+      background: rgba(232, 220, 196, 0.06); color: var(--sand);
+      font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer;
+    }
+    .mm-toggle:hover { border-color: var(--gold); }
+    .mm-toggle[aria-pressed="true"] { border-color: var(--gold); background: rgba(217, 180, 90, 0.18); color: var(--gold-2); }
+    .mm-toggle-state { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em; color: var(--muted); text-transform: uppercase; }
+    .mm-toggle[aria-pressed="true"] .mm-toggle-state { color: var(--gold-2); }
 
     /* ============ FEATURE VIEW ============ */
     #page-feature { max-width: 900px; }
@@ -761,7 +788,16 @@
               <div class="mentor-name">Sir Knight <span>· your mentor</span></div>
               <p class="mentor-bubble" id="mm-mentor-text" aria-live="polite">Choose a game to begin.</p>
             </aside>
-            <div id="mm-lesson-mount"></div>
+            <div class="mm-lesson-col">
+              <div id="mm-lesson-mount"></div>
+              <div id="mm-grade-legend" class="mm-grade-legend" role="list" aria-label="Move grade legend" hidden></div>
+              <div id="mm-grade-settings" class="mm-grade-settings" hidden>
+                <button type="button" id="mm-speak-grades" class="mm-toggle" aria-pressed="false" onclick="toggleSpeakGrades()">
+                  <span>Say the grade aloud</span>
+                  <span class="mm-toggle-state" aria-hidden="true">Off</span>
+                </button>
+              </div>
+            </div>
           </div>
         </section>
       </section>
@@ -2907,6 +2943,8 @@ document.addEventListener('visibilitychange', () => {
     // ============ WORLD CHAMPIONSHIP LESSONS (Legends & Their Tactics) ============
     // Add one entry here for each JSON file in lessons/. No HTML change is needed.
     const worldChampionshipLessons = [
+      { file: 'lessons/anderssen-kieseritzky-1851.json', title: 'Anderssen vs Kieseritzky, 1851 (The Immortal Game)', event: 'London, friendly game', white: 'Anderssen', black: 'Kieseritzky', result: '1-0' },
+      { file: 'lessons/steinitz-bardeleben-1895.json', title: 'Steinitz vs von Bardeleben, 1895', event: 'Hastings', white: 'Steinitz', black: 'von Bardeleben', result: '1-0' },
       { file: 'lessons/byrne-fischer-1956.json', title: 'Byrne vs Fischer, 1956 (Game of the Century)', event: 'Rosenwald Trophy, New York', white: 'Byrne', black: 'Fischer', result: '0-1' },
       { file: 'lessons/fischer-spassky-1972-g6.json', title: 'Fischer vs Spassky, 1972, Game 6', event: 'World Championship, Reykjavik', white: 'Fischer', black: 'Spassky', result: '1-0' },
       { file: 'lessons/karpov-kasparov-1985-g16.json', title: 'Karpov vs Kasparov, 1985, Game 16', event: 'World Championship, Moscow', white: 'Karpov', black: 'Kasparov', result: '0-1' }
@@ -2914,9 +2952,53 @@ document.addEventListener('visibilitychange', () => {
     let worldLesson = null;
     let worldLessonToken = 0;
     let worldLessonModule = null;
+    let worldLessonOpts = null;
+
+    // "Say the grade aloud" setting for graded lessons, kept in the browser.
+    const SPEAK_GRADES_KEY = 'kw-speak-grades';
+    function readSpeakGrades() {
+      try { return localStorage.getItem(SPEAK_GRADES_KEY) === 'true'; } catch (e) { return false; }
+    }
+    function saveSpeakGrades(on) {
+      try { localStorage.setItem(SPEAK_GRADES_KEY, on ? 'true' : 'false'); } catch (e) {}
+    }
+    function paintSpeakGradesButton() {
+      const btn = document.getElementById('mm-speak-grades');
+      if (!btn) return;
+      const on = readSpeakGrades();
+      btn.setAttribute('aria-pressed', String(on));
+      const state = btn.querySelector('.mm-toggle-state');
+      if (state) state.textContent = on ? 'On' : 'Off';
+    }
+    function toggleSpeakGrades() {
+      const on = !readSpeakGrades();
+      saveSpeakGrades(on);
+      if (worldLessonOpts) worldLessonOpts.speakGrades = on;
+      paintSpeakGradesButton();
+    }
+    function hideGradeExtras() {
+      const legend = document.getElementById('mm-grade-legend');
+      const settings = document.getElementById('mm-grade-settings');
+      if (legend) { legend.hidden = true; legend.innerHTML = ''; }
+      if (settings) settings.hidden = true;
+    }
+    function showGradeExtras(GRADES) {
+      const legend = document.getElementById('mm-grade-legend');
+      const settings = document.getElementById('mm-grade-settings');
+      if (legend && GRADES) {
+        legend.innerHTML = Object.keys(GRADES).map((key) => {
+          const g = GRADES[key];
+          return `<span class="mm-grade-chip" role="listitem"><span class="mm-grade-sym" aria-hidden="true" style="background:${g.color}">${g.sym}</span>${g.label}</span>`;
+        }).join('');
+        legend.hidden = false;
+      }
+      if (settings) settings.hidden = false;
+      paintSpeakGradesButton();
+    }
 
     function stopWorldLesson() {
       worldLessonToken++;
+      worldLessonOpts = null;
       if (worldLesson) { try { worldLesson.stop(); } catch (e) {} worldLesson = null; }
       if (typeof stopMentorVoice === 'function') stopMentorVoice();
     }
@@ -2960,6 +3042,7 @@ document.addEventListener('visibilitychange', () => {
       if (title) title.textContent = item.title;
       if (mentor) mentor.textContent = 'Loading the lesson...';
       if (mount) mount.innerHTML = '';
+      hideGradeExtras();
       window.scrollTo({ top: 0, behavior: 'smooth' });
       try {
         const mod = worldLessonModule || (worldLessonModule = import('./game-lesson.js'));
@@ -2977,14 +3060,21 @@ document.addEventListener('visibilitychange', () => {
             if (typeof stopMentorVoice === 'function') stopMentorVoice();
           }
         }, true);
-        const handle = await lessonModule.mountLesson(root, data, {
-          speak: (t) => { if (typeof mentorSpeak === 'function') mentorSpeak(t); }
-        });
+        const graded = Array.isArray(data.moves) && !!lessonModule.GRADES && data.moves.some((m) => m.grade && lessonModule.GRADES[m.grade]);
+        if (graded) showGradeExtras(lessonModule.GRADES); else hideGradeExtras();
+        const opts = {
+          speak: (t) => { if (typeof mentorSpeak === 'function') mentorSpeak(t); },
+          speakGrades: readSpeakGrades()
+        };
+        worldLessonOpts = opts;
+        const handle = await lessonModule.mountLesson(root, data, opts);
         if (my !== worldLessonToken) { handle.stop(); root.remove(); return; }
         worldLesson = handle;
         handle.go(0, true);
       } catch (err) {
         if (my !== worldLessonToken) return;
+        worldLessonOpts = null;
+        hideGradeExtras();
         if (mount) mount.innerHTML = '<p class="wc-lesson-error">This lesson could not load. Check your connection and try again.</p>';
         if (typeof mentorSpeak === 'function') mentorSpeak('This lesson could not load. Check your connection, then try again.');
       }
@@ -3000,6 +3090,7 @@ document.addEventListener('visibilitychange', () => {
       if (lesson) lesson.hidden = true;
       const mount = document.getElementById('mm-lesson-mount');
       if (mount) mount.innerHTML = '';
+      hideGradeExtras();
       const mentor = document.getElementById('mm-mentor-text');
       if (mentor) mentor.textContent = 'Choose a game to begin.';
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -3076,6 +3167,7 @@ document.addEventListener('visibilitychange', () => {
       if (lesson) lesson.hidden = true;
       const mount = document.getElementById('mm-lesson-mount');
       if (mount) mount.innerHTML = '';
+      hideGradeExtras();
       renderMentorGameList();
       const mmMentor = document.getElementById('mm-mentor-text');
       if (mmMentor) mmMentor.textContent = 'Choose a game to begin.';

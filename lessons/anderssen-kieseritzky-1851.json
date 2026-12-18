@@ -1,0 +1,463 @@
+{
+  "id": "anderssen-kieseritzky-1851",
+  "title": "Anderssen vs Kieseritzky, 1851 (The Immortal Game)",
+  "event": "London, friendly game",
+  "white": "Anderssen",
+  "black": "Kieseritzky",
+  "result": "1-0",
+  "intro": "London, 1851. A friendly game between Adolf Anderssen, White, and Lionel Kieseritzky. It was later named the Immortal Game, and it became the model for romantic, all-out attacking chess.",
+  "outro": "Anderssen gave up two rooks, a bishop and his queen, and checkmated with only two knights and a bishop. This is why people still call it the Immortal Game.",
+  "pgn": "1. e4 e5 2. f4 exf4 3. Bc4 Qh4+ 4. Kf1 b5 5. Bxb5 Nf6 6. Nf3 Qh6 7. d3 Nh5 8. Nh4 Qg5 9. Nf5 c6 10. g4 Nf6 11. Rg1 cxb5 12. h4 Qg6 13. h5 Qg5 14. Qf3 Ng8 15. Bxf4 Qf6 16. Nc3 Bc5 17. Nd5 Qxb2 18. Bd6 Bxg1 19. e5 Qxa1+ 20. Ke2 Na6 21. Nxg7+ Kd8 22. Qf6+ Nxf6 23. Be7#",
+  "moves": [
+    {
+      "ply": 1,
+      "san": "e4",
+      "from": "e2",
+      "to": "e4",
+      "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR",
+      "phase": "opening",
+      "key": false,
+      "say": "Adolf Anderssen, as White, opens with the king's pawn."
+    },
+    {
+      "ply": 2,
+      "san": "e5",
+      "from": "e7",
+      "to": "e5",
+      "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR",
+      "phase": "opening",
+      "key": false,
+      "say": "Lionel Kieseritzky answers in the same way."
+    },
+    {
+      "ply": 3,
+      "san": "f4",
+      "from": "f2",
+      "to": "f4",
+      "fen": "rnbqkbnr/pppp1ppp/8/4p3/4PP2/8/PPPP2PP/RNBQKBNR",
+      "phase": "opening",
+      "key": false,
+      "say": "The King's Gambit. White offers a pawn to open lines and build a big center. It was very popular in the 1800s."
+    },
+    {
+      "ply": 4,
+      "san": "exf4",
+      "from": "e5",
+      "to": "f4",
+      "fen": "rnbqkbnr/pppp1ppp/8/8/4Pp2/8/PPPP2PP/RNBQKBNR",
+      "phase": "opening",
+      "key": false,
+      "say": "Black accepts the pawn."
+    },
+    {
+      "ply": 5,
+      "san": "Bc4",
+      "from": "f1",
+      "to": "c4",
+      "fen": "rnbqkbnr/pppp1ppp/8/8/2B1Pp2/8/PPPP2PP/RNBQK1NR",
+      "phase": "opening",
+      "key": false,
+      "say": "The bishop aims at f7, Black's weak point. But it allows a check."
+    },
+    {
+      "ply": 6,
+      "san": "Qh4+",
+      "from": "d8",
+      "to": "h4",
+      "fen": "rnb1kbnr/pppp1ppp/8/8/2B1Pp1q/8/PPPP2PP/RNBQK1NR",
+      "phase": "opening",
+      "key": false,
+      "say": "Black checks with the queen, and now White can no longer castle."
+    },
+    {
+      "ply": 7,
+      "san": "Kf1",
+      "from": "e1",
+      "to": "f1",
+      "fen": "rnb1kbnr/pppp1ppp/8/8/2B1Pp1q/8/PPPP2PP/RNBQ1KNR",
+      "phase": "opening",
+      "key": false,
+      "say": "The king steps to f1."
+    },
+    {
+      "ply": 8,
+      "san": "b5",
+      "from": "b7",
+      "to": "b5",
+      "fen": "rnb1kbnr/p1pp1ppp/8/1p6/2B1Pp1q/8/PPPP2PP/RNBQ1KNR",
+      "phase": "opening",
+      "key": false,
+      "say": "The Bryan Countergambit. Black offers a pawn to drag the bishop away from f7."
+    },
+    {
+      "ply": 9,
+      "san": "Bxb5",
+      "from": "c4",
+      "to": "b5",
+      "fen": "rnb1kbnr/p1pp1ppp/8/1B6/4Pp1q/8/PPPP2PP/RNBQ1KNR",
+      "phase": "opening",
+      "key": false,
+      "say": "White takes the pawn and restores the balance in material."
+    },
+    {
+      "ply": 10,
+      "san": "Nf6",
+      "from": "g8",
+      "to": "f6",
+      "fen": "rnb1kb1r/p1pp1ppp/5n2/1B6/4Pp1q/8/PPPP2PP/RNBQ1KNR",
+      "phase": "opening",
+      "key": false,
+      "say": "Black develops the knight and attacks the pawn on e4."
+    },
+    {
+      "ply": 11,
+      "san": "Nf3",
+      "from": "g1",
+      "to": "f3",
+      "fen": "rnb1kb1r/p1pp1ppp/5n2/1B6/4Pp1q/5N2/PPPP2PP/RNBQ1K1R",
+      "phase": "opening",
+      "key": false,
+      "say": "Knight to f3 develops and attacks the queen."
+    },
+    {
+      "ply": 12,
+      "san": "Qh6",
+      "from": "h4",
+      "to": "h6",
+      "fen": "rnb1kb1r/p1pp1ppp/5n1q/1B6/4Pp2/5N2/PPPP2PP/RNBQ1K1R",
+      "phase": "opening",
+      "key": false,
+      "say": "The queen retreats to h6."
+    },
+    {
+      "ply": 13,
+      "san": "d3",
+      "from": "d2",
+      "to": "d3",
+      "fen": "rnb1kb1r/p1pp1ppp/5n1q/1B6/4Pp2/3P1N2/PPP3PP/RNBQ1K1R",
+      "phase": "opening",
+      "key": false,
+      "say": "d3 protects the pawn on e4 and prepares to take back on f4."
+    },
+    {
+      "ply": 14,
+      "san": "Nh5",
+      "from": "f6",
+      "to": "h5",
+      "fen": "rnb1kb1r/p1pp1ppp/7q/1B5n/4Pp2/3P1N2/PPP3PP/RNBQ1K1R",
+      "phase": "opening",
+      "key": false,
+      "say": "Black threatens a knight fork on g3 that would hit the king and the rook."
+    },
+    {
+      "ply": 15,
+      "san": "Nh4",
+      "from": "f3",
+      "to": "h4",
+      "fen": "rnb1kb1r/p1pp1ppp/7q/1B5n/4Pp1N/3P4/PPP3PP/RNBQ1K1R",
+      "phase": "middlegame",
+      "key": false,
+      "say": "Modern engines do not like Nh4, but it leads to a brilliant plan with Nf5."
+    },
+    {
+      "ply": 16,
+      "san": "Qg5",
+      "from": "h6",
+      "to": "g5",
+      "fen": "rnb1kb1r/p1pp1ppp/8/1B4qn/4Pp1N/3P4/PPP3PP/RNBQ1K1R",
+      "phase": "middlegame",
+      "key": false,
+      "say": "The queen attacks the knight on h4 and the pawn on g2."
+    },
+    {
+      "ply": 17,
+      "san": "Nf5",
+      "from": "h4",
+      "to": "f5",
+      "fen": "rnb1kb1r/p1pp1ppp/8/1B3Nqn/4Pp2/3P4/PPP3PP/RNBQ1K1R",
+      "phase": "middlegame",
+      "key": false,
+      "say": "The knight lands on f5, a strong outpost, and attacks the pawn on g7."
+    },
+    {
+      "ply": 18,
+      "san": "c6",
+      "from": "c7",
+      "to": "c6",
+      "fen": "rnb1kb1r/p2p1ppp/2p5/1B3Nqn/4Pp2/3P4/PPP3PP/RNBQ1K1R",
+      "phase": "middlegame",
+      "key": false,
+      "say": "Black plays c6 to attack the bishop on b5."
+    },
+    {
+      "ply": 19,
+      "san": "g4",
+      "from": "g2",
+      "to": "g4",
+      "fen": "rnb1kb1r/p2p1ppp/2p5/1B3Nqn/4PpP1/3P4/PPP4P/RNBQ1K1R",
+      "phase": "middlegame",
+      "key": false,
+      "say": "g4 attacks the knight on h5."
+    },
+    {
+      "ply": 20,
+      "san": "Nf6",
+      "from": "h5",
+      "to": "f6",
+      "fen": "rnb1kb1r/p2p1ppp/2p2n2/1B3Nq1/4PpP1/3P4/PPP4P/RNBQ1K1R",
+      "phase": "middlegame",
+      "key": false,
+      "say": "The knight retreats to f6 and attacks the pawn on g4."
+    },
+    {
+      "ply": 21,
+      "san": "Rg1",
+      "from": "h1",
+      "to": "g1",
+      "fen": "rnb1kb1r/p2p1ppp/2p2n2/1B3Nq1/4PpP1/3P4/PPP4P/RNBQ1KR1",
+      "phase": "middlegame",
+      "key": false,
+      "say": "Rook to g1 supports the g-pawn. White is ready to push g5."
+    },
+    {
+      "ply": 22,
+      "san": "cxb5",
+      "from": "c6",
+      "to": "b5",
+      "fen": "rnb1kb1r/p2p1ppp/5n2/1p3Nq1/4PpP1/3P4/PPP4P/RNBQ1KR1",
+      "phase": "middlegame",
+      "key": true,
+      "say": "Black takes the bishop. White has sacrificed a piece, and the real attack begins."
+    },
+    {
+      "ply": 23,
+      "san": "h4",
+      "from": "h2",
+      "to": "h4",
+      "fen": "rnb1kb1r/p2p1ppp/5n2/1p3Nq1/4PpPP/3P4/PPP5/RNBQ1KR1",
+      "phase": "middlegame",
+      "key": false,
+      "say": "h4 attacks the queen."
+    },
+    {
+      "ply": 24,
+      "san": "Qg6",
+      "from": "g5",
+      "to": "g6",
+      "fen": "rnb1kb1r/p2p1ppp/5nq1/1p3N2/4PpPP/3P4/PPP5/RNBQ1KR1",
+      "phase": "middlegame",
+      "key": false,
+      "say": "The queen steps to g6."
+    },
+    {
+      "ply": 25,
+      "san": "h5",
+      "from": "h4",
+      "to": "h5",
+      "fen": "rnb1kb1r/p2p1ppp/5nq1/1p3N1P/4PpP1/3P4/PPP5/RNBQ1KR1",
+      "phase": "middlegame",
+      "key": false,
+      "say": "h5 attacks the queen again."
+    },
+    {
+      "ply": 26,
+      "san": "Qg5",
+      "from": "g6",
+      "to": "g5",
+      "fen": "rnb1kb1r/p2p1ppp/5n2/1p3NqP/4PpP1/3P4/PPP5/RNBQ1KR1",
+      "phase": "middlegame",
+      "key": false,
+      "say": "The queen goes back to g5."
+    },
+    {
+      "ply": 27,
+      "san": "Qf3",
+      "from": "d1",
+      "to": "f3",
+      "fen": "rnb1kb1r/p2p1ppp/5n2/1p3NqP/4PpP1/3P1Q2/PPP5/RNB2KR1",
+      "phase": "middlegame",
+      "key": false,
+      "say": "Queen to f3 targets the pawn on f4 and brings the queen into the attack."
+    },
+    {
+      "ply": 28,
+      "san": "Ng8",
+      "from": "f6",
+      "to": "g8",
+      "fen": "rnb1kbnr/p2p1ppp/8/1p3NqP/4PpP1/3P1Q2/PPP5/RNB2KR1",
+      "phase": "middlegame",
+      "key": false,
+      "say": "The knight retreats to g8 to defend the position."
+    },
+    {
+      "ply": 29,
+      "san": "Bxf4",
+      "from": "c1",
+      "to": "f4",
+      "fen": "rnb1kbnr/p2p1ppp/8/1p3NqP/4PBP1/3P1Q2/PPP5/RN3KR1",
+      "phase": "middlegame",
+      "key": false,
+      "say": "The bishop takes on f4 and attacks the queen."
+    },
+    {
+      "ply": 30,
+      "san": "Qf6",
+      "from": "g5",
+      "to": "f6",
+      "fen": "rnb1kbnr/p2p1ppp/5q2/1p3N1P/4PBP1/3P1Q2/PPP5/RN3KR1",
+      "phase": "middlegame",
+      "key": false,
+      "say": "The queen goes to f6, hoping to trade queens."
+    },
+    {
+      "ply": 31,
+      "san": "Nc3",
+      "from": "b1",
+      "to": "c3",
+      "fen": "rnb1kbnr/p2p1ppp/5q2/1p3N1P/4PBP1/2NP1Q2/PPP5/R4KR1",
+      "phase": "middlegame",
+      "key": false,
+      "say": "Anderssen develops another piece with the knight to c3."
+    },
+    {
+      "ply": 32,
+      "san": "Bc5",
+      "from": "f8",
+      "to": "c5",
+      "fen": "rnb1k1nr/p2p1ppp/5q2/1pb2N1P/4PBP1/2NP1Q2/PPP5/R4KR1",
+      "phase": "middlegame",
+      "key": false,
+      "say": "Black develops the bishop and eyes the f2 square."
+    },
+    {
+      "ply": 33,
+      "san": "Nd5",
+      "from": "c3",
+      "to": "d5",
+      "fen": "rnb1k1nr/p2p1ppp/5q2/1pbN1N1P/4PBP1/3P1Q2/PPP5/R4KR1",
+      "phase": "middlegame",
+      "key": false,
+      "say": "The knight to d5 attacks the queen on f6."
+    },
+    {
+      "ply": 34,
+      "san": "Qxb2",
+      "from": "f6",
+      "to": "b2",
+      "fen": "rnb1k1nr/p2p1ppp/8/1pbN1N1P/4PBP1/3P1Q2/PqP5/R4KR1",
+      "phase": "middlegame",
+      "key": false,
+      "say": "Kieseritzky takes the pawn on b2 and attacks the rook on a1. His queen is now far from his king."
+    },
+    {
+      "ply": 35,
+      "san": "Bd6",
+      "from": "f4",
+      "to": "d6",
+      "fen": "rnb1k1nr/p2p1ppp/3B4/1pbN1N1P/4P1P1/3P1Q2/PqP5/R4KR1",
+      "phase": "attack",
+      "key": true,
+      "say": "Bishop to d6! A quiet and brilliant move. It attacks the bishop on c5 and cuts off Black's queen from the defence, while White's rooks are still hanging."
+    },
+    {
+      "ply": 36,
+      "san": "Bxg1",
+      "from": "c5",
+      "to": "g1",
+      "fen": "rnb1k1nr/p2p1ppp/3B4/1p1N1N1P/4P1P1/3P1Q2/PqP5/R4Kb1",
+      "phase": "attack",
+      "key": false,
+      "say": "Black takes the rook on g1, so White has given up one rook. Black's queen and bishop are now far away from the king."
+    },
+    {
+      "ply": 37,
+      "san": "e5",
+      "from": "e4",
+      "to": "e5",
+      "fen": "rnb1k1nr/p2p1ppp/3B4/1p1NPN1P/6P1/3P1Q2/PqP5/R4Kb1",
+      "phase": "attack",
+      "key": true,
+      "say": "e5! Another quiet move. The pawn blocks the queen's way home and prepares the final attack."
+    },
+    {
+      "ply": 38,
+      "san": "Qxa1+",
+      "from": "b2",
+      "to": "a1",
+      "fen": "rnb1k1nr/p2p1ppp/3B4/1p1NPN1P/6P1/3P1Q2/P1P5/q4Kb1",
+      "phase": "attack",
+      "key": false,
+      "say": "Black takes the second rook, with check."
+    },
+    {
+      "ply": 39,
+      "san": "Ke2",
+      "from": "f1",
+      "to": "e2",
+      "fen": "rnb1k1nr/p2p1ppp/3B4/1p1NPN1P/6P1/3P1Q2/P1P1K3/q5b1",
+      "phase": "attack",
+      "key": false,
+      "say": "The king steps to e2."
+    },
+    {
+      "ply": 40,
+      "san": "Na6",
+      "from": "b8",
+      "to": "a6",
+      "fen": "r1b1k1nr/p2p1ppp/n2B4/1p1NPN1P/6P1/3P1Q2/P1P1K3/q5b1",
+      "phase": "attack",
+      "key": false,
+      "say": "The knight goes to a6, heading for c7 to defend."
+    },
+    {
+      "ply": 41,
+      "san": "Nxg7+",
+      "from": "f5",
+      "to": "g7",
+      "fen": "r1b1k1nr/p2p1pNp/n2B4/1p1NP2P/6P1/3P1Q2/P1P1K3/q5b1",
+      "phase": "attack",
+      "key": true,
+      "say": "Knight takes g7 with check! White has given up both rooks and a bishop, but his pieces now close in on the king."
+    },
+    {
+      "ply": 42,
+      "san": "Kd8",
+      "from": "e8",
+      "to": "d8",
+      "fen": "r1bk2nr/p2p1pNp/n2B4/1p1NP2P/6P1/3P1Q2/P1P1K3/q5b1",
+      "phase": "attack",
+      "key": false,
+      "say": "The king has only one move, d8."
+    },
+    {
+      "ply": 43,
+      "san": "Qf6+",
+      "from": "f3",
+      "to": "f6",
+      "fen": "r1bk2nr/p2p1pNp/n2B1Q2/1p1NP2P/6P1/3P4/P1P1K3/q5b1",
+      "phase": "attack",
+      "key": true,
+      "say": "The queen sacrifice! Queen to f6 with check. If the knight takes it, Be7 is checkmate."
+    },
+    {
+      "ply": 44,
+      "san": "Nxf6",
+      "from": "g8",
+      "to": "f6",
+      "fen": "r1bk3r/p2p1pNp/n2B1n2/1p1NP2P/6P1/3P4/P1P1K3/q5b1",
+      "phase": "attack",
+      "key": false,
+      "say": "Black takes the queen. The other try, Ne7, loses at once to mate on e7."
+    },
+    {
+      "ply": 45,
+      "san": "Be7#",
+      "from": "d6",
+      "to": "e7",
+      "fen": "r1bk3r/p2pBpNp/n4n2/1p1NP2P/6P1/3P4/P1P1K3/q5b1",
+      "phase": "attack",
+      "key": true,
+      "say": "Bishop to e7 is checkmate! Anderssen sacrificed two rooks, a bishop and his queen, and won with just two knights and a bishop. Black still has all of his pieces."
+    }
+  ]
+}

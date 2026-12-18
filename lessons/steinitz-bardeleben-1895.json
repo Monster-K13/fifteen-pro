@@ -1,0 +1,503 @@
+{
+  "id": "steinitz-bardeleben-1895",
+  "title": "Steinitz vs von Bardeleben, 1895",
+  "event": "Hastings",
+  "white": "Steinitz",
+  "black": "von Bardeleben",
+  "result": "1-0",
+  "intro": "Hastings, England, 17 August 1895. Wilhelm Steinitz, the first official world champion, has White against the German master Curt von Bardeleben. Black's king never gets to castle, and Steinitz punishes it.",
+  "outro": "Black resigned after 25.Rxh7+. The story says von Bardeleben left the room instead of resigning, but historians have questioned what exactly happened. The game is still taught as a model of how to attack a king stuck in the center.",
+  "pgn": "1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d4 exd4 6. cxd4 Bb4+ 7. Nc3 d5 8. exd5 Nxd5 9. O-O Be6 10. Bg5 Be7 11. Bxd5 Bxd5 12. Nxd5 Qxd5 13. Bxe7 Nxe7 14. Re1 f6 15. Qe2 Qd7 16. Rac1 c6 17. d5 cxd5 18. Nd4 Kf7 19. Ne6 Rhc8 20. Qg4 g6 21. Ng5+ Ke8 22. Rxe7+ Kf8 23. Rf7+ Kg8 24. Rg7+ Kh8 25. Rxh7+",
+  "moves": [
+    {
+      "ply": 1,
+      "san": "e4",
+      "from": "e2",
+      "to": "e4",
+      "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR",
+      "phase": "opening",
+      "key": false,
+      "say": "Wilhelm Steinitz, the first official world champion, plays White. He opens with the king's pawn."
+    },
+    {
+      "ply": 2,
+      "san": "e5",
+      "from": "e7",
+      "to": "e5",
+      "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR",
+      "phase": "opening",
+      "key": false,
+      "say": "Curt von Bardeleben answers in the same way."
+    },
+    {
+      "ply": 3,
+      "san": "Nf3",
+      "from": "g1",
+      "to": "f3",
+      "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R",
+      "phase": "opening",
+      "key": false,
+      "say": "Knight to f3 develops and attacks the pawn on e5."
+    },
+    {
+      "ply": 4,
+      "san": "Nc6",
+      "from": "b8",
+      "to": "c6",
+      "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R",
+      "phase": "opening",
+      "key": false,
+      "say": "Black defends the pawn and develops his own knight."
+    },
+    {
+      "ply": 5,
+      "san": "Bc4",
+      "from": "f1",
+      "to": "c4",
+      "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R",
+      "phase": "opening",
+      "key": false,
+      "say": "The bishop eyes the weak f7 square. This is the Italian Game."
+    },
+    {
+      "ply": 6,
+      "san": "Bc5",
+      "from": "f8",
+      "to": "c5",
+      "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R",
+      "phase": "opening",
+      "key": false,
+      "say": "Black develops his bishop to the matching square."
+    },
+    {
+      "ply": 7,
+      "san": "c3",
+      "from": "c2",
+      "to": "c3",
+      "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R",
+      "phase": "opening",
+      "key": false,
+      "say": "c3 prepares to build a big pawn center with d4."
+    },
+    {
+      "ply": 8,
+      "san": "Nf6",
+      "from": "g8",
+      "to": "f6",
+      "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R",
+      "phase": "opening",
+      "key": false,
+      "say": "The knight develops and attacks the pawn on e4."
+    },
+    {
+      "ply": 9,
+      "san": "d4",
+      "from": "d2",
+      "to": "d4",
+      "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2BPP3/2P2N2/PP3PPP/RNBQK2R",
+      "phase": "opening",
+      "key": false,
+      "say": "Steinitz strikes in the center."
+    },
+    {
+      "ply": 10,
+      "san": "exd4",
+      "from": "e5",
+      "to": "d4",
+      "fen": "r1bqk2r/pppp1ppp/2n2n2/2b5/2BpP3/2P2N2/PP3PPP/RNBQK2R",
+      "phase": "opening",
+      "key": false,
+      "say": "Black takes the pawn."
+    },
+    {
+      "ply": 11,
+      "san": "cxd4",
+      "from": "c3",
+      "to": "d4",
+      "fen": "r1bqk2r/pppp1ppp/2n2n2/2b5/2BPP3/5N2/PP3PPP/RNBQK2R",
+      "phase": "opening",
+      "key": false,
+      "say": "White takes back and forms a strong center. The pawn on d4 attacks the bishop."
+    },
+    {
+      "ply": 12,
+      "san": "Bb4+",
+      "from": "c5",
+      "to": "b4",
+      "fen": "r1bqk2r/pppp1ppp/2n2n2/8/1bBPP3/5N2/PP3PPP/RNBQK2R",
+      "phase": "opening",
+      "key": false,
+      "say": "The bishop retreats with check."
+    },
+    {
+      "ply": 13,
+      "san": "Nc3",
+      "from": "b1",
+      "to": "c3",
+      "fen": "r1bqk2r/pppp1ppp/2n2n2/8/1bBPP3/2N2N2/PP3PPP/R1BQK2R",
+      "phase": "opening",
+      "key": false,
+      "say": "The knight blocks the check and develops at the same time."
+    },
+    {
+      "ply": 14,
+      "san": "d5",
+      "from": "d7",
+      "to": "d5",
+      "fen": "r1bqk2r/ppp2ppp/2n2n2/3p4/1bBPP3/2N2N2/PP3PPP/R1BQK2R",
+      "phase": "opening",
+      "key": false,
+      "say": "Black strikes back in the center. The pawn attacks the bishop on c4 and the pawn on e4."
+    },
+    {
+      "ply": 15,
+      "san": "exd5",
+      "from": "e4",
+      "to": "d5",
+      "fen": "r1bqk2r/ppp2ppp/2n2n2/3P4/1bBP4/2N2N2/PP3PPP/R1BQK2R",
+      "phase": "opening",
+      "key": false,
+      "say": "White takes the pawn."
+    },
+    {
+      "ply": 16,
+      "san": "Nxd5",
+      "from": "f6",
+      "to": "d5",
+      "fen": "r1bqk2r/ppp2ppp/2n5/3n4/1bBP4/2N2N2/PP3PPP/R1BQK2R",
+      "phase": "opening",
+      "key": false,
+      "say": "Black takes back with the knight."
+    },
+    {
+      "ply": 17,
+      "san": "O-O",
+      "from": "e1",
+      "to": "g1",
+      "fen": "r1bqk2r/ppp2ppp/2n5/3n4/1bBP4/2N2N2/PP3PPP/R1BQ1RK1",
+      "phase": "opening",
+      "key": false,
+      "say": "Steinitz castles. His king is safe, while Black's king will stay in the center for the whole game."
+    },
+    {
+      "ply": 18,
+      "san": "Be6",
+      "from": "c8",
+      "to": "e6",
+      "fen": "r2qk2r/ppp2ppp/2n1b3/3n4/1bBP4/2N2N2/PP3PPP/R1BQ1RK1",
+      "phase": "opening",
+      "key": false,
+      "say": "The bishop develops to e6 and guards the knight on d5."
+    },
+    {
+      "ply": 19,
+      "san": "Bg5",
+      "from": "c1",
+      "to": "g5",
+      "fen": "r2qk2r/ppp2ppp/2n1b3/3n2B1/1bBP4/2N2N2/PP3PPP/R2Q1RK1",
+      "phase": "opening",
+      "key": false,
+      "say": "Bishop to g5 attacks the queen."
+    },
+    {
+      "ply": 20,
+      "san": "Be7",
+      "from": "b4",
+      "to": "e7",
+      "fen": "r2qk2r/ppp1bppp/2n1b3/3n2B1/2BP4/2N2N2/PP3PPP/R2Q1RK1",
+      "phase": "opening",
+      "key": false,
+      "say": "Black blocks with the bishop."
+    },
+    {
+      "ply": 21,
+      "san": "Bxd5",
+      "from": "c4",
+      "to": "d5",
+      "fen": "r2qk2r/ppp1bppp/2n1b3/3B2B1/3P4/2N2N2/PP3PPP/R2Q1RK1",
+      "phase": "opening",
+      "key": false,
+      "say": "Steinitz trades his bishop for the knight on d5."
+    },
+    {
+      "ply": 22,
+      "san": "Bxd5",
+      "from": "e6",
+      "to": "d5",
+      "fen": "r2qk2r/ppp1bppp/2n5/3b2B1/3P4/2N2N2/PP3PPP/R2Q1RK1",
+      "phase": "opening",
+      "key": false,
+      "say": "Black recaptures."
+    },
+    {
+      "ply": 23,
+      "san": "Nxd5",
+      "from": "c3",
+      "to": "d5",
+      "fen": "r2qk2r/ppp1bppp/2n5/3N2B1/3P4/5N2/PP3PPP/R2Q1RK1",
+      "phase": "opening",
+      "key": false,
+      "say": "The knight takes the bishop."
+    },
+    {
+      "ply": 24,
+      "san": "Qxd5",
+      "from": "d8",
+      "to": "d5",
+      "fen": "r3k2r/ppp1bppp/2n5/3q2B1/3P4/5N2/PP3PPP/R2Q1RK1",
+      "phase": "opening",
+      "key": false,
+      "say": "The queen takes back. Black's king is still in the center, and it will stay there."
+    },
+    {
+      "ply": 25,
+      "san": "Bxe7",
+      "from": "g5",
+      "to": "e7",
+      "fen": "r3k2r/ppp1Bppp/2n5/3q4/3P4/5N2/PP3PPP/R2Q1RK1",
+      "phase": "opening",
+      "key": false,
+      "say": "White takes the bishop on e7."
+    },
+    {
+      "ply": 26,
+      "san": "Nxe7",
+      "from": "c6",
+      "to": "e7",
+      "fen": "r3k2r/ppp1nppp/8/3q4/3P4/5N2/PP3PPP/R2Q1RK1",
+      "phase": "opening",
+      "key": false,
+      "say": "Black recaptures with the knight."
+    },
+    {
+      "ply": 27,
+      "san": "Re1",
+      "from": "f1",
+      "to": "e1",
+      "fen": "r3k2r/ppp1nppp/8/3q4/3P4/5N2/PP3PPP/R2QR1K1",
+      "phase": "opening",
+      "key": false,
+      "say": "Rook to e1 takes the open e-file and pins the knight on e7 to the king on e8."
+    },
+    {
+      "ply": 28,
+      "san": "f6",
+      "from": "f7",
+      "to": "f6",
+      "fen": "r3k2r/ppp1n1pp/5p2/3q4/3P4/5N2/PP3PPP/R2QR1K1",
+      "phase": "opening",
+      "key": false,
+      "say": "Black plays f6 to open f7 as a way out for his king."
+    },
+    {
+      "ply": 29,
+      "san": "Qe2",
+      "from": "d1",
+      "to": "e2",
+      "fen": "r3k2r/ppp1n1pp/5p2/3q4/3P4/5N2/PP2QPPP/R3R1K1",
+      "phase": "opening",
+      "key": false,
+      "say": "Queen to e2 joins the rook on the e-file and pins the knight on e7 to the king."
+    },
+    {
+      "ply": 30,
+      "san": "Qd7",
+      "from": "d5",
+      "to": "d7",
+      "fen": "r3k2r/pppqn1pp/5p2/8/3P4/5N2/PP2QPPP/R3R1K1",
+      "phase": "opening",
+      "key": false,
+      "say": "The queen steps to d7 and defends the knight on e7 a second time."
+    },
+    {
+      "ply": 31,
+      "san": "Rac1",
+      "from": "a1",
+      "to": "c1",
+      "fen": "r3k2r/pppqn1pp/5p2/8/3P4/5N2/PP2QPPP/2R1R1K1",
+      "phase": "middlegame",
+      "key": false,
+      "say": "The other rook goes to c1 and takes the half-open c-file, pointing at the pawn on c7."
+    },
+    {
+      "ply": 32,
+      "san": "c6",
+      "from": "c7",
+      "to": "c6",
+      "fen": "r3k2r/pp1qn1pp/2p2p2/8/3P4/5N2/PP2QPPP/2R1R1K1",
+      "phase": "middlegame",
+      "key": false,
+      "say": "Black plays c6 to control d5 and meet d5 with cxd5."
+    },
+    {
+      "ply": 33,
+      "san": "d5",
+      "from": "d4",
+      "to": "d5",
+      "fen": "r3k2r/pp1qn1pp/2p2p2/3P4/8/5N2/PP2QPPP/2R1R1K1",
+      "phase": "middlegame",
+      "key": false,
+      "say": "Steinitz pushes d5, offering a pawn to open the position and free the d4 square for his knight."
+    },
+    {
+      "ply": 34,
+      "san": "cxd5",
+      "from": "c6",
+      "to": "d5",
+      "fen": "r3k2r/pp1qn1pp/5p2/3p4/8/5N2/PP2QPPP/2R1R1K1",
+      "phase": "middlegame",
+      "key": false,
+      "say": "Black takes the pawn on d5."
+    },
+    {
+      "ply": 35,
+      "san": "Nd4",
+      "from": "f3",
+      "to": "d4",
+      "fen": "r3k2r/pp1qn1pp/5p2/3p4/3N4/8/PP2QPPP/2R1R1K1",
+      "phase": "middlegame",
+      "key": false,
+      "say": "The knight jumps to d4 and eyes the e6 square, a strong outpost near the black king."
+    },
+    {
+      "ply": 36,
+      "san": "Kf7",
+      "from": "e8",
+      "to": "f7",
+      "fen": "r6r/pp1qnkpp/5p2/3p4/3N4/8/PP2QPPP/2R1R1K1",
+      "phase": "middlegame",
+      "key": false,
+      "say": "Black's king steps to f7 to leave the e-file and unpin his knight. But it walks closer to the white pieces."
+    },
+    {
+      "ply": 37,
+      "san": "Ne6",
+      "from": "d4",
+      "to": "e6",
+      "fen": "r6r/pp1qnkpp/4Np2/3p4/8/8/PP2QPPP/2R1R1K1",
+      "phase": "attack",
+      "key": true,
+      "say": "Knight to e6! It attacks the pawn on g7 and covers f8, a key square next to the king. Neither the king nor the queen can take it, so the knight stays."
+    },
+    {
+      "ply": 38,
+      "san": "Rhc8",
+      "from": "h8",
+      "to": "c8",
+      "fen": "r1r5/pp1qnkpp/4Np2/3p4/8/8/PP2QPPP/2R1R1K1",
+      "phase": "attack",
+      "key": false,
+      "say": "The rook from h8 goes to c8 and attacks along the open c-file, where White has a rook on c1."
+    },
+    {
+      "ply": 39,
+      "san": "Qg4",
+      "from": "e2",
+      "to": "g4",
+      "fen": "r1r5/pp1qnkpp/4Np2/3p4/6Q1/8/PP3PPP/2R1R1K1",
+      "phase": "attack",
+      "key": false,
+      "say": "Queen to g4 joins the attack and aims at the pawn on g7. It threatens to take the pawn with check."
+    },
+    {
+      "ply": 40,
+      "san": "g6",
+      "from": "g7",
+      "to": "g6",
+      "fen": "r1r5/pp1qnk1p/4Npp1/3p4/6Q1/8/PP3PPP/2R1R1K1",
+      "phase": "attack",
+      "key": false,
+      "say": "Black plays g6 to block the white queen's path to g7."
+    },
+    {
+      "ply": 41,
+      "san": "Ng5+",
+      "from": "e6",
+      "to": "g5",
+      "fen": "r1r5/pp1qnk1p/5pp1/3p2N1/6Q1/8/PP3PPP/2R1R1K1",
+      "phase": "attack",
+      "key": false,
+      "say": "Knight to g5 gives check and uncovers the white queen's attack on d7. The black king has to go back to e8 to defend the queen."
+    },
+    {
+      "ply": 42,
+      "san": "Ke8",
+      "from": "f7",
+      "to": "e8",
+      "fen": "r1r1k3/pp1qn2p/5pp1/3p2N1/6Q1/8/PP3PPP/2R1R1K1",
+      "phase": "attack",
+      "key": false,
+      "say": "The king returns to e8 to defend the queen on d7. Any other reply would lose the queen."
+    },
+    {
+      "ply": 43,
+      "san": "Rxe7+",
+      "from": "e1",
+      "to": "e7",
+      "fen": "r1r1k3/pp1qR2p/5pp1/3p2N1/6Q1/8/PP3PPP/2R3K1",
+      "phase": "attack",
+      "key": true,
+      "say": "Rook takes e7 with check! It captures the knight, and Black cannot take the rook: after Qxe7, Rxc8+ wins; after Kxe7, Re1+ wins as well. So the king has to go to f8."
+    },
+    {
+      "ply": 44,
+      "san": "Kf8",
+      "from": "e8",
+      "to": "f8",
+      "fen": "r1r2k2/pp1qR2p/5pp1/3p2N1/6Q1/8/PP3PPP/2R3K1",
+      "phase": "attack",
+      "key": false,
+      "say": "The king has to step to f8."
+    },
+    {
+      "ply": 45,
+      "san": "Rf7+",
+      "from": "e7",
+      "to": "f7",
+      "fen": "r1r2k2/pp1q1R1p/5pp1/3p2N1/6Q1/8/PP3PPP/2R3K1",
+      "phase": "attack",
+      "key": true,
+      "say": "Rook to f7 is check again, and it also attacks the queen on d7. The king has to go to g8."
+    },
+    {
+      "ply": 46,
+      "san": "Kg8",
+      "from": "f8",
+      "to": "g8",
+      "fen": "r1r3k1/pp1q1R1p/5pp1/3p2N1/6Q1/8/PP3PPP/2R3K1",
+      "phase": "attack",
+      "key": false,
+      "say": "The king runs to g8."
+    },
+    {
+      "ply": 47,
+      "san": "Rg7+",
+      "from": "f7",
+      "to": "g7",
+      "fen": "r1r3k1/pp1q2Rp/5pp1/3p2N1/6Q1/8/PP3PPP/2R3K1",
+      "phase": "attack",
+      "key": true,
+      "say": "Rook to g7 is check again, right in front of the king. Taking the rook loses: after Kxg7, Qxd7+ wins the queen; after Qxg7, Rxc8+ wins."
+    },
+    {
+      "ply": 48,
+      "san": "Kh8",
+      "from": "g8",
+      "to": "h8",
+      "fen": "r1r4k/pp1q2Rp/5pp1/3p2N1/6Q1/8/PP3PPP/2R3K1",
+      "phase": "attack",
+      "key": false,
+      "say": "The king is pushed into the corner on h8."
+    },
+    {
+      "ply": 49,
+      "san": "Rxh7+",
+      "from": "g7",
+      "to": "h7",
+      "fen": "r1r4k/pp1q3R/5pp1/3p2N1/6Q1/8/PP3PPP/2R3K1",
+      "phase": "attack",
+      "key": true,
+      "say": "Rook takes h7 with check, and the knight on g5 protects the rook. Black is lost, and the game ended here."
+    }
+  ]
+}
